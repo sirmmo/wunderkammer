@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wunderkammer cover</title>
+<!-- Wavedash cover art, 1920 × 1080: the title on a frontispiece, the only words; around it a claret
+     wall hung with the game's works and a cabinet of lit niches. -->
+<link rel="stylesheet" href="art.css">
+</head>
+<body>
+<script type="module">
+import { wall, pic, plate, cabinet } from './scene.js';
+window.ready = false;
+const add = (...nodes) => document.body.append(...nodes);
+add(...wall({ height: 780 }));
+const works = [
+  // left
+  { id: 'met-435802', x: 40, y: 62, w: 200 },
+  { id: 'aic-123402', x: 268, y: 74, w: 122, fw: 12 },
+  { id: 'met-435809', x: 40, y: 344, w: 262 },
+  { id: 'aic-136314', x: 326, y: 330, w: 112, fw: 12, mount: true },
+  { id: 'met-435904', x: 64, y: 576, w: 236, ebony: true },
+  { id: 'aic-139865', x: 326, y: 590, w: 120, fw: 12, oval: true },
+  // over the plate
+  { id: 'met-39664', x: 744, y: 52, w: 432 },
+  { id: 'aic-25364', x: 556, y: 86, w: 150, fw: 14, oval: true },
+  { id: 'met-194007', x: 1214, y: 86, w: 150, fw: 14, oval: true },
+  // right
+  { id: 'met-436101', x: 1484, y: 62, w: 192 },
+  { id: 'met-436485', x: 1700, y: 70, w: 172, ebony: true },
+  { id: 'met-436637', x: 1484, y: 346, w: 252, ebony: true },
+  { id: 'met-436575', x: 1758, y: 350, w: 132, fw: 12 },
+  { id: 'aic-127644', x: 1490, y: 590, w: 262 },
+  { id: 'aic-111016', x: 1772, y: 600, w: 120, fw: 12, oval: true },
+  // under the plate
+  { id: 'aic-25361', x: 640, y: 642, w: 126, fw: 12, oval: true },
+  { id: 'met-436650', x: 904, y: 618, w: 112, fw: 11, mount: true },
+  { id: 'met-436516', x: 1154, y: 640, w: 126, fw: 12, oval: true },
+];
+for (const w of works) add(await pic(w).catch(() => document.createComment(w.id)));
+add(plate({ x: 470, y: 296, w: 980, h: 316, size: 130, flourishWidth: 600 }));
+add(...await cabinet({ top: 770, height: 310, ids: ['met-251112', 'met-193582', 'met-24014', 'met-193606', 'aic-10435', 'met-38131', 'met-193623', 'met-22506'] }));
+const light = document.createElement('div'); light.className = 'light'; add(light);
+await document.fonts.load("130px Fell");
+await document.fonts.ready;
+window.ready = true;
+</script>
+</body>
+</html>

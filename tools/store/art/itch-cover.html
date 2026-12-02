@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wunderkammer itch.io cover</title>
+<!-- itch.io cover image, 630 × 500: the cover's scene recomposed, the title the only words. -->
+<link rel="stylesheet" href="art.css">
+<style>
+  .plate svg { width: 330px; height: 30px; }
+  .plate .rules { inset: 8px; } .plate .rules::after { inset: 4px; border-width: 1.6px; }
+  .cornice { box-shadow: 0 6px 12px rgba(0,0,0,.55); }
+  .cabinet .top { height: 22px; }
+  .niche { padding: 6px; }
+  .tag { width: 40px; height: 19px; } .tag svg { left: 11px; top: 3px; transform: scale(.62); transform-origin: 0 0; } .tag::before { left: 4px; width: 4px; height: 4px; margin-top: -2px; }
+</style>
+</head>
+<body>
+<script type="module">
+import { wall, pic, plate, cabinet } from './scene.js';
+window.ready = false;
+const add = (...nodes) => document.body.append(...nodes);
+add(...wall({ height: 310, cornice: 14 }));
+const works = [
+  { id: 'aic-25364', x: 26, y: 34, w: 82, fw: 8, oval: true },
+  { id: 'met-435802', x: 124, y: 24, w: 74, fw: 8 },
+  { id: 'met-39664', x: 216, y: 26, w: 198, fw: 9 },
+  { id: 'met-436101', x: 432, y: 24, w: 74, fw: 8 },
+  { id: 'met-194007', x: 522, y: 34, w: 82, fw: 8, oval: true },
+];
+for (const w of works) add(await pic(w));
+add(plate({ x: 26, y: 130, w: 578, h: 150, size: 70, flourishWidth: 600, corners: 34, pad: 11 }));
+add(...await cabinet({ top: 302, height: 198, margin: 22, gap: 16, nicheTop: 34, nicheH: 148, ids: ['met-251112', 'met-193582', 'met-24014', 'met-193606'] }));
+const light = document.createElement('div'); light.className = 'light'; add(light);
+await document.fonts.load("70px Fell");
+await document.fonts.ready;
+window.ready = true;
+</script>
+</body>
+</html>
