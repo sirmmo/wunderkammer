@@ -39,11 +39,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The same files as Wavedash and itch.io (tools/assemble.sh: the works' images and records in
+      # packs), plus the service worker.
       - name: Assemble site
         run: |
-          mkdir -p _site/vendor/opencurator
-          cp -r index.html style.css manifest.webmanifest sw.js icons js game data fonts _site/
-          cp -r vendor/opencurator/src vendor/opencurator/LICENSE vendor/opencurator/VERSION _site/vendor/opencurator/
+          mkdir -p _site
+          sh tools/assemble.sh _site
+          cp sw.js _site/
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/" _site/sw.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

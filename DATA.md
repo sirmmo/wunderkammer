@@ -45,6 +45,7 @@ every response in a cache outside the repository.
 | `data/export/wunderkammer-artworks.json` | the same, as a JSON array |
 | `data/CREDITS.md` | the institutions, then one line per work with its source link and image credit |
 | `data/stats.json` | counts per facet value and per source, coverage of the references, sizes |
+| `data/packs/` | (built, not kept in the repository) the images and raw records packed for the game's builds by `tools/pack-assets.mjs`: `img-<hash>.bin` (twelve images each), `raw-<hash>.json` (fifty records each), `index.json` (each work's pack, offset and length) |
 
 ## Fields
 

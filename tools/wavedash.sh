@@ -3,7 +3,9 @@
 #   sh tools/wavedash.sh [wunderkammer]
 # wavedash.toml (at the root) says where: _wavedash/, filled here the way the Pages workflow
 # assembles the site (index.html, style.css, the manifest and icons, js/, vendor/opencurator/src, game/, data/, fonts/; no
-# tests, tools or docs, nor sw.js: there the game is not installed as an app).
+# tests, tools or docs, nor sw.js: there the game is not installed as an app). The works' images and
+# raw records go in packs (tools/pack-assets.mjs, with Node), not one file each: itch.io takes at
+# most 1,000 files, and the build must stay under MAX_FILES (900).
 # With the `wavedash` CLI on PATH it then runs `wavedash build push` (WAVEDASH_TOKEN from the
 # environment); without it, or with WAVEDASH_DRY_RUN=1, it only says what it would push.
 # Publishing a build is a separate step. The game id: WAVEDASH_GAME_ID_WUNDERKAMMER or WAVEDASH_GAME_ID,
@@ -17,10 +19,16 @@ case " all $GAMES " in
   *) echo "unknown game '$only': wunderkammer (the only one), or all" >&2; exit 2 ;;
 esac
 
-# Every relative path the build's pages and scripts name must be in it; none may start at /.
+MAX_FILES=${MAX_FILES:-900}
+
+# Every relative path the build's pages and scripts name must be in it; none may start at /; and
+# it must hold no more than MAX_FILES files.
 check() {
   b=$1
   [ -f "$b/index.html" ] || { echo "$b/index.html is missing" >&2; exit 1; }
+  files=$(find "$b" -type f | wc -l | tr -d ' ')
+  echo "$b: $files files (at most $MAX_FILES)"
+  [ "$files" -le "$MAX_FILES" ] || { echo "$b has $files files, more than $MAX_FILES (itch.io takes at most 1,000)" >&2; exit 1; }
   bad=$(find "$b" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' \) ! -path '*/vendor/*' ! -name '*.min.js' |
     while read -r f; do
       d=$(dirname "$f")
@@ -63,7 +71,5 @@ push() {
 
 rm -rf _wavedash
 mkdir _wavedash
-mkdir -p _wavedash/vendor/opencurator
-cp -r index.html style.css manifest.webmanifest icons js game data fonts _wavedash/
-cp -r vendor/opencurator/src vendor/opencurator/LICENSE vendor/opencurator/VERSION _wavedash/vendor/opencurator/
+sh tools/assemble.sh _wavedash
 push wunderkammer . _wavedash

@@ -100,13 +100,21 @@ is measured with OpenCurator's simulator: see
 
 ## Builds
 
+- **Every build** is assembled by `sh tools/assemble.sh <folder>`: the page, code, game folder and
+  data, with the works' images and raw records **packed** by `tools/pack-assets.mjs` (Node) into
+  about two hundred files (images twelve works to a pack, records fifty), instead of one file per
+  work: itch.io takes at most 1,000 files, and the build has about 260. The page (`js/assets.js`)
+  fetches a pack when one of its works is first needed and slices each image into a Blob URL;
+  without `data/packs/` (in development, before `node tools/pack-assets.mjs`) it reads
+  `data/img/` and `data/raw/` directly. The open-data exports stay as they are.
 - **Web**: `.github/workflows/pages.yml` tests, then assembles and deploys the site to GitHub
   Pages (https://ingmmo.com/wunderkammer/), stamping `sw.js` with the commit. The page is an
   installable app that plays offline: the code, rules and data are kept when it is installed; each
-  work's image is kept the first time it is seen, and the menu can keep them all (about
-  25 MB).
+  work's pack of images is kept the first time it is fetched (packs are named by their content, so
+  they outlive a deploy), and the menu can keep them all (about 29 MB).
 - **Wavedash**: `sh tools/wavedash.sh` (and the Wavedash workflow, by hand) builds `_wavedash/`
-  without `sw.js` and pushes it; set `game_id` in `wavedash.toml` (now `SET-ME`) or the repository
+  without `sw.js`, checks it (every path it names is in it; at most 900 files, `MAX_FILES`) and
+  pushes it; set `game_id` in `wavedash.toml` (now `SET-ME`) or the repository
   variable `WAVEDASH_GAME_ID_WUNDERKAMMER`, and the secret `WAVEDASH_TOKEN`.
 - **itch.io**: `sh tools/itch.sh` (and the Itch workflow, by hand) pushes the same build to
   `sirmmo/wunderkammer:html5` with butler; the page must exist first, and the secret

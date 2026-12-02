@@ -2,17 +2,19 @@
 //
 // The page, its code, the game's rules and the works' data are kept when the worker installs, and
 // fetched from the network first afterwards, so a new deploy shows up on the next load (and the
-// copy is used when offline). The works' images (data/img/*.webp, 2,000 of them, ~13 KB
-// each) are kept as they are first seen, and served from the cache from then on; the page can
-// also ask for all of them at once (the menu's "Keep every work for offline play"). Other sites
-// and non-GET requests are never touched.
+// copy is used when offline). The works' images and raw records come in packs
+// (data/packs/img-<hash>.bin, raw-<hash>.json; tools/pack-assets.mjs), named by their content: they
+// are kept as they are first fetched, across builds, and served from the cache from then on; the
+// page can also ask for all of them at once (the menu's "Keep every work for offline play").
+// Unpacked single images (data/img/*.webp, in development) are kept the same way. Other sites and
+// non-GET requests are never touched.
 
 const BUILD = '__BUILD__';            // replaced with the commit id when deploying
 const CACHE = `wunderkammer-${BUILD}`;
 const IMAGES = 'wunderkammer-images'; // kept across builds: the images do not change with the code
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js',
+  'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js', 'js/assets.js',
   'vendor/opencurator/src/browser.js', 'vendor/opencurator/src/index.js', 'vendor/opencurator/src/engine.js',
   'vendor/opencurator/src/game.js', 'vendor/opencurator/src/rules.js', 'vendor/opencurator/src/glassbox.js',
   'vendor/opencurator/src/toml.js', 'vendor/opencurator/src/params.js', 'vendor/opencurator/src/rng.js',
@@ -27,6 +29,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE);
+    await cache.add('data/packs/index.json').catch(() => {});   // absent before packing, in development
     await self.skipWaiting();
   })());
 });
@@ -44,7 +47,8 @@ const inScope = (url) => {
   const scope = new URL(self.registration.scope);
   return url.origin === scope.origin && url.pathname.startsWith(scope.pathname);
 };
-const isImage = (url) => /\/data\/img\/[^/]+\.webp$/.test(url.pathname);
+// The packs and single images: named by content (or by work), so kept across builds.
+const isImage = (url) => /\/data\/(img\/[^/]+\.webp|packs\/(img|raw)-[0-9a-f]+\.(bin|json))$/.test(url.pathname);
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

@@ -6,6 +6,7 @@
 import { engineFromUrl } from '../vendor/opencurator/src/browser.js';
 import { keepForOffline } from './install.js';
 import { el, esc, roman, fmtDate } from './util.js';
+import { initAssets, imageUrl, rawRecord, assetUrls } from './assets.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
@@ -27,7 +28,7 @@ const label = (facet, value) => {
 };
 const facetLabel = (facet) => W.facetById.get(facet)?.label || facet;
 const work = (id) => engine.work(id);
-const img = (w) => `data/${w.image}`;
+const img = (w) => imageUrl(w);   // from the packs (js/assets.js)
 const goalDef = (id) => W.goals.find((g) => g.id === id);
 const themeDef = (id) => W.themes.find((t) => t.id === id);
 const solo = () => st.players.length === 1;
@@ -546,11 +547,10 @@ function openDetail(id) {
 async function loadRaw(w) {
   const box = $('raw');
   try {
-    const res = await fetch(`data/raw/${encodeURIComponent(w.id)}.json`);
-    if (!res.ok) throw new Error(res.status);
-    const rec = await res.json();
+    const rec = await rawRecord(w.id);
+    const json = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' }));
     box.innerHTML = `<table class="raw-table">${rawRows(rec, '')}</table>
-      <p class="hint">${link(`data/raw/${encodeURIComponent(w.id)}.json`, 'The record as JSON')} · the whole dataset: ${link('data/export/wunderkammer-artworks.csv', 'CSV')}, ${link('data/export/wunderkammer-artworks.json', 'JSON')} (CC0).</p>`;
+      <p class="hint">${link(json, 'The record as JSON')} · the whole dataset: ${link('data/export/wunderkammer-artworks.csv', 'CSV')}, ${link('data/export/wunderkammer-artworks.json', 'JSON')} (CC0).</p>`;
   } catch {
     box.innerHTML = '<p class="hint">The record could not be loaded (offline, and not kept yet).</p>';
   }
@@ -667,7 +667,7 @@ async function boot() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.selected !== null && !$('detail').open) { ui.selected = null; ui.pending = null; render(); } });
 
   try {
-    engine = await engineFromUrl(new URL('game/', location.href));
+    [engine] = await Promise.all([engineFromUrl(new URL('game/', location.href)), initAssets()]);
   } catch (e) {
     $('loading').textContent = `The crates would not open: ${e.message}`;
     window.WavedashHook?.ready();
@@ -692,8 +692,8 @@ function keepAll() {
   const note = $('keep-note');
   const sw = navigator.serviceWorker;
   if (!sw || !sw.controller) { note.textContent = 'Offline play needs the installed page (https), not this frame.'; return; }
-  const urls = engine.deck.map((w) => new URL(img(w), location.href).href);
-  note.textContent = `Keeping ${urls.length.toLocaleString('en')} images (about ${Math.round(urls.length * 13 / 1024)} MB)…`;
+  const urls = assetUrls(engine.deck).map((u) => new URL(u, location.href).href);
+  note.textContent = `Keeping every work's image and record, ${urls.length.toLocaleString('en')} files (about ${Math.round(engine.deck.length * 17 / 1024)} MB)…`;
   sw.addEventListener('message', (e) => {
     if (!e.data || e.data.kept === undefined) return;
     note.textContent = e.data.finished ? 'Every work is kept: the cabinet opens without a connection.' : `Kept ${e.data.kept.toLocaleString('en')} of ${urls.length.toLocaleString('en')}…`;
