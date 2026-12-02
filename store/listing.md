@@ -57,9 +57,15 @@ your collection a heap of curiosities, or a wonder of the age? With two to four 
 device passes round one table: hands of seven pass left, then right, and a curtain falls between
 turns. The same seed deals the same game.
 
-**Coming**
+**The campaign**
 
-A long campaign, 1750 to 1850: a museum's century of visitors, expeditions, auctions and new wings.
+Or run a museum for a century, 1750 to 1850, three years a turn. Quality and the public's taste
+bring visitors, and visitors bring money. Send expeditions across an engraved map of the world,
+with permission or for spoils; bid at auction against rival museums; lend, sell, and build new
+wings that cost more each time. History happens around you: the British Museum opens, the Louvre
+becomes the people's, Napoleon carries off Italy's pictures and 1815 sends them back, the Rosetta
+Stone, the Elgin Marbles. Works taken as spoils bring letters asking for them back. Or play a
+history of chance, the same kinds of events shuffled.
 
 **Anywhere**
 
@@ -90,7 +96,7 @@ License. Play it on the web at [ingmmo.com/wunderkammer](https://ingmmo.com/wund
 ### itch.io
 
 - **Kind of project:** HTML, played in the browser.
-- **Release status:** Released (the campaign is described as coming).
+- **Release status:** Released (the quick game and the campaign).
 - **Genre:** Strategy.
 - **Tags** (itch.io allows ten): `board-game`, `card-game`, `drafting`, `turn-based`,
   `hot-seat`, `local-multiplayer`, `singleplayer`, `historical`, `art`, `museum`.
