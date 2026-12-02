@@ -39,3 +39,131 @@ taste_jitter = 1
 taste_exhibit = 0.08
 grand_tour = 0.15
 chinoiserie = 0.1
+
+# ---------------------------------------------------------------------------------------------
+# The long campaign (campaign.toml, campaign.gbx, history.cur, museum.cur). Money is in pounds;
+# a turn is campaign_years years.
+campaign_years = 3
+start_money = 800
+start_reputation = 50
+founding = 10
+
+# A work's fame (from the data), and what it is worth.
+fame_maker = 2
+fame_maker_wikidata = 1
+fame_wikidata = 1
+fame_rare = 1
+fame_rare_below = 75
+fame_antiquity = 3
+fame_late_antiquity = 2
+fame_middle_ages = 1
+fame_renaissance = 1
+value_base = 40
+value_fame = 20
+value_taste = 0.1
+
+# Quality = the plan's score + fame_weight x the fame hung. Visitors = (quality + taste_weight x
+# the public's taste for what is hung) x visitors_per_point x (rep_base + rep_scale x reputation)
+# x the public's appetite. Each pays the ticket.
+fame_weight = 1
+taste_weight = 0.5
+visitors_per_point = 12
+ticket = 0.1
+rep_base = 0.35
+rep_scale = 0.013
+rep_recover = 2
+rep_rest = 50
+unpaid_rep = 5
+return_rep = 6
+move_cost = 10
+
+# Upkeep each turn (GlassBox unit rules in campaign.gbx).
+exhibit_upkeep = 4
+store_upkeep = 3
+wing_upkeep = 40
+expedition_wages = 30
+
+# Wings: the first costs wing_cost; each after it wing_growth times the one before.
+wing_cost = 1200
+wing_growth = 2.8
+court = 2
+
+# Expeditions: cost + step x routes crossed; speed in routes a turn; digging turns; works found.
+expedition_cost = 300
+expedition_step = 80
+expedition_speed = 2
+expedition_dig = 1
+expedition_finds = 3
+expedition_max = 2
+expedition_delay = 0.1
+expedition_emit = 0.5
+spoils_cost = 0.8
+spoils_dig = 0
+spoils_finds = 4
+spoils_rep = 2
+spoils_heat = 0.04
+risk_near = 0.02
+risk_land = 0.04
+risk_sea = 0.04
+risk_caravan = 0.06
+risk_ocean = 0.06
+risk_far = 0.08
+
+# The auction: lots a turn; the reserve and the step of a bid, shares of the estimate; a rival's
+# ceiling = estimate x (interest + like x the tags it likes), give or take jitter.
+auction_lots = 3
+auction_reserve = 0.6
+auction_increment = 0.05
+auction_interest = 0.6
+auction_like = 0.35
+auction_jitter = 0.35
+
+# Loans, sales, commissions.
+loan_turns = 2
+loan_fee = 0.2
+loan_rep = 1
+loan_fame = 1
+loan_min_reputation = 30
+loan_slots = 3
+sale_share = 0.85
+sale_rep = 2
+sale_spoils_share = 0.5
+commission_cost = 160
+
+# Events (history.cur, museum.cur).
+movement = 0.25
+movement_decay = 0.12
+public_step = 0.1
+gift_chance = 0.12
+offer_chance = 0.2
+offer_share = 1.1
+request_chance = 0.25
+return_request_rep = 6
+keep_rep = 2
+debate_chance = 0.2
+debate_rep = 2
+spoils_offer_rep = 2
+praise_rep = 2
+
+# The computer museums.
+rival_money = 600
+rival_stipend = 100
+rival_buy = 0.6
+rival_wing_margin = 1.2
+
+# The campaign's taste (GlassBox maps on the regions).
+campaign_taste_decay = 0.08
+campaign_taste_diffuse = 0.15
+campaign_taste_exhibit = 0.02
+
+# The final assessment: standing = quality + visitors x final_visitors + reputation x
+# final_reputation + (cultures + kinds held) x final_breadth + money x final_money.
+final_quality = 1
+final_visitors = 0.0015
+final_reputation = 4
+final_breadth = 4
+final_money = 0.01
+rank_2 = 400
+rank_3 = 600
+rank_4 = 800
+rank_5 = 1000

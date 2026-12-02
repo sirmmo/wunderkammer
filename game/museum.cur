@@ -1,0 +1,116 @@
+# A museum's fortunes, turn by turn: gifts and bequests (likelier the better its name), dealers'
+# offers, requests for the return of works taken as spoils, public debates over those it keeps,
+# and the questions these ask (decision blocks: the player answers; a computer museum, and an
+# unanswered question, take the highest weight, or the default). Every number is in params.toml.
+
+# ------------------------------------------------------------------------- gifts and bequests
+
+event bequest
+    scope museum
+    group fortune
+    if reputation atLeast 70
+    chance 0.25
+    do gift 2 any
+    do raise bequest
+end
+
+event gift
+    scope museum
+    group fortune
+    if reputation atLeast 45
+    chance $gift_chance
+    do gift 1 any
+    do raise gift
+end
+
+# ------------------------------------------------------------------------- dealers
+
+event dealer-offer
+    scope museum
+    group fortune
+    if player
+    chance $offer_chance
+    do offer sale 1 any
+    do raise dealer-offer
+end
+
+decision buy-it
+    for sale
+    label Buy it
+    if afford $offer_share
+    do buy $offer_share
+    weight 0
+end
+
+decision decline-offer
+    for sale
+    label Decline
+    default
+    weight 1
+end
+
+# ------------------------------------------------------------------------- spoils
+
+decision take-spoils
+    for spoils
+    label Take them, cheaply
+    if afford 0.3
+    do buy 0.3 spoils
+    do reputation add -$spoils_offer_rep
+    weight 0
+end
+
+decision leave-spoils
+    for spoils
+    label Have nothing to do with them
+    default
+    weight 1
+end
+
+# ------------------------------------------------------------------------- requests and debates
+
+event return-request
+    scope museum
+    group conscience
+    if spoils atLeast 1
+    chance $request_chance
+    do request spoils
+    do raise return-request
+end
+
+event public-debate
+    scope museum
+    group conscience
+    if contested atLeast 1
+    chance $debate_chance
+    do reputation add -$debate_rep
+    do raise public-debate
+end
+
+decision return-it
+    for request
+    label Return it
+    do return
+    do reputation add $return_request_rep
+    weight 0
+    weight reputation -0.01
+end
+
+decision keep-it
+    for request
+    label Keep it
+    default
+    do contest
+    do reputation add -$keep_rep
+    weight 1
+end
+
+# ------------------------------------------------------------------------- the visitors' word
+
+event guidebook
+    scope museum
+    if quality atLeast 300
+    chance 0.12
+    do reputation add $praise_rep
+    do raise guidebook
+end

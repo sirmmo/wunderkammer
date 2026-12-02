@@ -1,0 +1,287 @@
+# Wunderkammer's long campaign: a museum's century, 1750 to 1850, on OpenCurator's campaign
+# (https://ingmmo.com/opencurator/campaign.html). game.toml includes this file; the quick game
+# ignores it. Every number is in params.toml.
+#
+# The scripts: campaign.gbx (GlassBox: the upkeep of works, wings and expeditions as unit rules;
+# the movements of taste as map rules), history.cur (the timeline's events, from the British
+# Museum's opening to the revolutions of 1848) and museum.cur (a museum's fortunes: gifts and
+# bequests, dealers' offers, requests for return, public debates). The texts are campaign.json.
+
+[campaign]
+name = "A Century of Museums"
+start = 1750
+end = 1850
+years = $campaign_years
+scripts = ["campaign.gbx", "history.cur", "museum.cur"]
+texts = "campaign.json"
+timelines = ["history", "random"]
+money = $start_money
+reputation = $start_reputation
+founding = $founding
+goals = 3
+first_wing = "The Cabinet"
+ranks = [
+  [0, "A cabinet of curiosities, still"],
+  [$rank_2, "A respectable collection"],
+  [$rank_3, "A museum of note"],
+  [$rank_4, "A national museum"],
+  [$rank_5, "The museum of the age"],
+]
+
+# A work's fame, from the data: a known maker, on Wikidata, its age, a rare culture or kind.
+[campaign.fame]
+maker = $fame_maker
+maker_wikidata = $fame_maker_wikidata
+wikidata = $fame_wikidata
+rare = $fame_rare
+rare_below = $fame_rare_below
+rare_facets = ["culture", "type"]
+age_facet = "era"
+age = { antiquity = $fame_antiquity, late-antiquity = $fame_late_antiquity, middle-ages = $fame_middle_ages, renaissance = $fame_renaissance }
+
+# Quality is the plan's score (as in the quick game) plus the fame of the works hung; visitors
+# come from quality and the public's taste for what is hung, times reputation and the public's
+# appetite; each pays a ticket.
+[campaign.economy]
+fame_weight = $fame_weight
+taste_weight = $taste_weight
+visitors_per_point = $visitors_per_point
+ticket = $ticket
+rep_base = $rep_base
+rep_scale = $rep_scale
+value_base = $value_base
+value_fame = $value_fame
+value_taste = $value_taste
+move_cost = $move_cost
+unpaid_rep = $unpaid_rep
+rep_recover = $rep_recover
+rep_rest = $rep_rest
+return_rep = $return_rep
+
+[campaign.wings]
+cost = $wing_cost
+growth = $wing_growth
+
+[campaign.expedition]
+cost = $expedition_cost
+step_cost = $expedition_step
+speed = $expedition_speed
+dig = $expedition_dig
+finds = $expedition_finds
+max = $expedition_max
+delay = $expedition_delay
+emit = $expedition_emit
+spoils_cost = $spoils_cost
+spoils_dig = $spoils_dig
+spoils_finds = $spoils_finds
+spoils_rep = $spoils_rep
+spoils_heat = $spoils_heat
+
+[campaign.auction]
+lots = $auction_lots
+reserve = $auction_reserve
+increment = $auction_increment
+interest = $auction_interest
+like = $auction_like
+jitter = $auction_jitter
+
+[campaign.loan]
+turns = $loan_turns
+fee = $loan_fee
+rep = $loan_rep
+fame = $loan_fame
+min_reputation = $loan_min_reputation
+slots = $loan_slots
+
+[campaign.sale]
+share = $sale_share
+rep = $sale_rep
+spoils_share = $sale_spoils_share
+
+[campaign.commission]
+cost = $commission_cost
+turns = 1
+window = 30
+latest = 1725
+
+[campaign.rivals]
+stipend = $rival_stipend
+buy = $rival_buy
+wing_margin = $rival_wing_margin
+bid = 1
+
+[campaign.taste]
+decay = $campaign_taste_decay
+diffuse = $campaign_taste_diffuse
+origin = 2
+jitter = 1
+exhibit = $campaign_taste_exhibit
+steps = 1
+
+# The final assessment, in 1850: a weighted sum of these.
+[campaign.final]
+quality = $final_quality
+visitors = $final_visitors
+reputation = $final_reputation
+breadth = $final_breadth
+money = $final_money
+
+# The movements of taste: maps that history's events raise at home, which spread along the
+# routes and fade; while one is strong, campaign.gbx's rules push the taste for its tags.
+[[campaign.map]]
+id = "Movement.grandtour"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.neoclassical"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.chinoiserie"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.egyptomania"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.romantic"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.gothic"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.orientalism"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.assyria"
+decay = $movement_decay
+diffuse = 0.1
+
+# ---------------------------------------------------------------------------------------------
+# The wings a museum can build, in order. Each costs steeply more than the last: wing_cost, then
+# times wing_growth each time.
+
+[[campaign.wing]]
+name = "The East Wing"
+text = "Three rooms off the Grand Gallery: twelve places."
+rooms = [
+  "E E H H",
+  "E E H H",
+  "F F F F",
+]
+[[campaign.wing.room]]
+id = "E"
+name = "The Hall of Antiquities"
+[[campaign.wing.room]]
+id = "H"
+name = "The Medal Room"
+[[campaign.wing.room]]
+id = "F"
+name = "The Long Gallery"
+
+[[campaign.wing]]
+name = "The Sculpture Court"
+text = "A top-lit court and four galleries round it: fifteen places."
+rooms = [
+  "I I J K K",
+  "I I J K K",
+  "L L J M M",
+]
+[[campaign.wing.spot]]
+kind = "court"
+name = "The Court"
+cells = ["2,1"]
+multiplier = $court
+[[campaign.wing.room]]
+id = "I"
+name = "The Gallery of Casts"
+[[campaign.wing.room]]
+id = "J"
+name = "The Court"
+[[campaign.wing.room]]
+id = "K"
+name = "The Bronze Room"
+[[campaign.wing.room]]
+id = "L"
+name = "The North Cabinet"
+[[campaign.wing.room]]
+id = "M"
+name = "The South Cabinet"
+
+[[campaign.wing]]
+name = "The Egyptian Hall"
+text = "Four great halls, sixteen places, built to the fashion of the day."
+rooms = [
+  "N N O O",
+  "N N O O",
+  "P P Q Q",
+  "P P Q Q",
+]
+[[campaign.wing.room]]
+id = "N"
+name = "The Hall of the Pharaohs"
+[[campaign.wing.room]]
+id = "O"
+name = "The Hall of Assyria"
+[[campaign.wing.room]]
+id = "P"
+name = "The Indian Room"
+[[campaign.wing.room]]
+id = "Q"
+name = "The China Room"
+
+[[campaign.wing]]
+name = "The Picture Gallery"
+text = "A palace of pictures under a glass roof, and a staircase gallery: eighteen places."
+rooms = [
+  "R R S S T T",
+  "R R S S T T",
+  "U U U U U U",
+]
+[[campaign.wing.room]]
+id = "R"
+name = "The Italian Room"
+[[campaign.wing.room]]
+id = "S"
+name = "The Netherlandish Room"
+[[campaign.wing.room]]
+id = "T"
+name = "The Spanish Room"
+[[campaign.wing.room]]
+id = "U"
+name = "The Staircase Gallery"
+
+# ---------------------------------------------------------------------------------------------
+# The rival museums, played by the computer: they bid at the auctions, buy from dealers, hang what
+# they have and build when they are rich. Each prefers some tags (facet:value).
+
+[[campaign.rival]]
+id = "dresden"
+name = "The Electoral Cabinets, Dresden"
+short = "Dresden"
+home = "central-europe"
+money = $rival_money
+likes = ["type:ceramic", "culture:chinese", "culture:japanese", "material:gold", "material:silver"]
+text = "Augustus the Strong's porcelain and treasure, and a picture gallery to rival any."
+
+[[campaign.rival]]
+id = "hermitage"
+name = "The Hermitage, St Petersburg"
+short = "The Hermitage"
+home = "central-europe"
+money = $rival_money
+likes = ["type:painting", "culture:dutch", "culture:flemish", "culture:french"]
+text = "An empress's gallery, bought whole from the collections of the West."
+
+[[campaign.rival]]
+id = "vatican"
+name = "The Vatican Museums, Rome"
+short = "The Vatican"
+home = "southern-europe"
+money = $rival_money
+likes = ["era:antiquity", "culture:greek", "culture:roman", "type:sculpture"]
+text = "The popes' antiquities, the Belvedere's statues, and every new find from Roman soil."

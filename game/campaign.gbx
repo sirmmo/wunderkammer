@@ -1,0 +1,100 @@
+# The campaign in GlassBox. Each turn the engine puts every museum's units on the map of regions
+# (a museum at its home; one `wing` per wing, the first floor too; one `exhibited` per work hung,
+# one `stored` per work in the storeroom, one `loaned` per work out on loan, one `expedition`
+# where each expedition is) with the museum's account (Money, Reputation, Visitors, Quality), and
+# runs one tick: these unit rules take the upkeep from the account (what cannot be paid is not:
+# the bills go unpaid, and reputation suffers), then the map rules move the taste of the age.
+#
+# The taste maps, Taste.<facet>.<value>, are the quick game's (taste.gbx); the movements,
+# Movement.<name>, are raised at home by history's events (history.cur), spread along the routes
+# and fade; while one is strong somewhere, it pushes the taste for its tags there.
+
+# ------------------------------------------------------------------------- upkeep
+
+# Wardens, cleaning, candles: every work hung.
+unitRule wardens
+  appliesTo exhibited
+  global Money in $exhibit_upkeep
+end
+
+# The storeroom: crates, damp, an under-keeper.
+unitRule storeroom
+  appliesTo stored
+  global Money in $store_upkeep
+end
+
+# The fabric of each wing: roofs, glazing, fuel.
+unitRule fabric
+  appliesTo wing
+  global Money in $wing_upkeep
+end
+
+# An expedition's wages and provisions, every turn it is away.
+unitRule crew
+  appliesTo expedition
+  global Money in $expedition_wages
+end
+
+# ------------------------------------------------------------------------- the movements of taste
+
+# The Grand Tour: Italy, Rome and the antique, the young gentleman's education.
+mapRule grand-tour
+  test map Movement.grandtour greater 0.5
+  map Taste.era.antiquity out $movement
+  map Taste.place.southern-europe out $movement
+  map Taste.culture.italian out $movement
+end
+
+# Neoclassicism: Winckelmann's "noble simplicity and quiet grandeur"; Greece over Rome.
+mapRule neoclassicism
+  test map Movement.neoclassical greater 0.5
+  map Taste.culture.greek out $movement
+  map Taste.culture.roman out $movement
+  map Taste.type.sculpture out $movement
+end
+
+# Chinoiserie: porcelain rooms and lacquer, strongest at mid-century and fading after.
+mapRule chinoiserie
+  test map Movement.chinoiserie greater 0.5
+  map Taste.culture.chinese out $movement
+  map Taste.culture.japanese out $movement
+  map Taste.type.ceramic out $movement
+end
+
+# Egyptomania, after Bonaparte's savants and the Rosetta Stone.
+mapRule egyptomania
+  test map Movement.egyptomania greater 0.5
+  map Taste.culture.egyptian out $movement
+  map Taste.place.north-africa out $movement
+end
+
+# Romanticism: the Middle Ages, wild landscape, feeling over rule.
+mapRule romanticism
+  test map Movement.romantic greater 0.5
+  map Taste.era.middle-ages out $movement
+  map Taste.subject.landscape out $movement
+  map Taste.culture.german out $movement
+end
+
+# The Gothic Revival: churches, manuscripts, the arts of faith.
+mapRule gothic-revival
+  test map Movement.gothic greater 0.5
+  map Taste.subject.religion out $movement
+  map Taste.type.book out $movement
+  map Taste.culture.byzantine out $movement
+end
+
+# Orientalism: the Ottoman lands, Persia and the Arab world, seen from Europe.
+mapRule orientalism
+  test map Movement.orientalism greater 0.5
+  map Taste.culture.ottoman out $movement
+  map Taste.culture.persian out $movement
+  map Taste.culture.islamic out $movement
+end
+
+# The Assyrian finds: Nineveh and Nimrud in the newspapers.
+mapRule assyria
+  test map Movement.assyria greater 0.5
+  map Taste.culture.near-eastern out $movement
+  map Taste.place.near-east out $movement
+end

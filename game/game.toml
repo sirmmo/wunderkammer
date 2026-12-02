@@ -3,6 +3,8 @@
 # collections, all made by 1750 (see DATA.md). The engine's documentation:
 # https://ingmmo.com/opencurator/configuring.html
 scripts = ["taste.gbx"]
+# The long campaign (1750-1850): its own tables, scripts and texts. The quick game ignores them.
+include = ["campaign.toml"]
 
 [game]
 id = "wunderkammer"
@@ -146,64 +148,84 @@ continent = "americas"
 x = -72
 y = -12
 
-# Routes by land and sea, as they ran in the 18th century.
+# Routes by land and sea, as they ran in the 18th century. `risk` is the chance an expedition is
+# lost on each crossing (the campaign only; params.toml has the numbers).
 [[route]]
 from = "western-europe"
 to = "central-europe"
+risk = $risk_near
 [[route]]
 from = "western-europe"
 to = "southern-europe"
+risk = $risk_near
 [[route]]
 from = "central-europe"
 to = "southern-europe"
+risk = $risk_near
 [[route]]
 from = "central-europe"
 to = "near-east"
+risk = $risk_land
 [[route]]
 from = "southern-europe"
 to = "near-east"
+risk = $risk_sea
 [[route]]
 from = "southern-europe"
 to = "north-africa"
+risk = $risk_sea
 [[route]]
 from = "near-east"
 to = "north-africa"
+risk = $risk_land
 [[route]]
 from = "near-east"
 to = "persia"
+risk = $risk_caravan
 [[route]]
 from = "persia"
 to = "south-asia"
+risk = $risk_caravan
 [[route]]
 from = "persia"
 to = "east-asia"
+risk = $risk_far
 [[route]]
 from = "south-asia"
 to = "southeast-asia"
+risk = $risk_sea
 [[route]]
 from = "southeast-asia"
 to = "east-asia"
+risk = $risk_sea
 [[route]]
 from = "north-africa"
 to = "sub-saharan-africa"
+risk = $risk_far
 [[route]]
 from = "western-europe"
 to = "sub-saharan-africa"
+risk = $risk_ocean
 [[route]]
 from = "western-europe"
 to = "mesoamerica"
+risk = $risk_ocean
 [[route]]
 from = "southern-europe"
 to = "south-america"
+risk = $risk_ocean
 [[route]]
 from = "mesoamerica"
 to = "south-america"
+risk = $risk_sea
 [[route]]
 from = "mesoamerica"
 to = "southeast-asia"
+risk = $risk_far
 [[route]]
 from = "sub-saharan-africa"
 to = "south-asia"
+risk = $risk_ocean
 
 # ---------------------------------------------------------------------------------------------
 # The floor plan: four cabinets around a grand gallery, whose middle is the Rotunda.

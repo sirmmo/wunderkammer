@@ -34,6 +34,12 @@
     </div>
 
     <form id="setup" class="setup" autocomplete="off">
+      <fieldset class="count modes">
+        <legend>Play</legend>
+        <label><input type="radio" name="mode" value="game" checked><span>A game<small>an evening's cabinet</small></span></label>
+        <label><input type="radio" name="mode" value="campaign"><span>The campaign<small>a museum's century, 1750–1850</small></span></label>
+      </fieldset>
+      <div class="quick-only">
       <fieldset class="count">
         <legend>Curators</legend>
         <label><input type="radio" name="players" value="1" checked><span>Alone</span></label>
@@ -43,10 +49,22 @@
       </fieldset>
       <p class="mode-note" id="mode-note">Alone, against the target: a fresh hand of four for every pick.</p>
       <div class="names" id="names"></div>
+      </div>
+      <div class="campaign-only" hidden>
+        <p class="mode-note">Run a museum for a hundred years, three at a turn: buy at auction, send expeditions, build wings, and answer for how every work came to you.</p>
+        <label class="seed">Your museum <input id="c-name" maxlength="32" value="The Museum" spellcheck="false"></label>
+        <fieldset class="count timeline">
+          <legend>History</legend>
+          <label><input type="radio" name="timeline" value="history" checked><span>As it happened</span></label>
+          <label><input type="radio" name="timeline" value="random"><span>A history of chance</span></label>
+        </fieldset>
+        <p class="mode-note" id="timeline-note">The real events, at their dates: the British Museum opens in 1759, the Louvre in 1793, Napoleon's armies take Italy's pictures in 1796…</p>
+      </div>
       <label class="seed">Seed <input id="seed" name="seed" spellcheck="false" maxlength="40"></label>
       <div class="actions">
         <button type="submit" class="btn primary" id="begin">Open the cabinet</button>
         <button type="button" class="btn" id="resume" hidden>Continue the game</button>
+        <button type="button" class="btn" id="c-resume" hidden>Continue the campaign</button>
       </div>
       <p class="loading" id="loading" role="status">Unpacking the crates…</p>
     </form>
@@ -62,6 +80,18 @@
         <li>A finished room scores its best <b>theme</b>: all one culture, one subject across three ages, no two of a kind…</li>
         <li>Three <b>goal cards</b> are dealt face up; anyone who meets one scores it. At the end, the three tags <b>in vogue</b> at home score a point for every work that carries one.</li>
         <li>A hung work stays put, but once a game you may <b>rehang</b> two of them.</li>
+      </ol>
+    </details>
+    <details class="leaf" id="campaign-rules">
+      <summary>The campaign, 1750 to 1850</summary>
+      <ol>
+        <li>A turn is three years. Hang works on the plan as in a game: <b>quality</b> is the plan's score (neighbours, lines, rooms, goals, the vogue) plus the <b>fame</b> of what is hung (a known maker, a work on Wikidata, its age, a rare culture or kind).</li>
+        <li><b>Visitors</b> come for quality and for the public's taste, which drifts with history (neoclassicism, Egyptomania, Romanticism…); reputation and the public's appetite for museums multiply them. Each pays a ticket.</li>
+        <li>Hanging a work on an empty wall is free; taking one down or moving it costs the porters. Stored works cost upkeep and earn nothing; lent works earn a fee and renown; sold works bring money now and cost reputation.</li>
+        <li><b>Wings</b> add rooms, each far dearer than the last, and dearer to keep. The museum's plan shows the price before you build.</li>
+        <li><b>Expeditions</b> cross the world's routes to a region and bring back works made there, by the year it is: with permission (slower, dearer) or as <b>spoils</b> (cheap and fast, at a cost in reputation, and their owners will ask for them back). Every route has its risk; the map shows the odds.</li>
+        <li>Three lots a turn at the <b>auction</b>, against the rival museums' agents: a sealed bid; the highest pays the second bid and a step.</li>
+        <li>History brings openings, wars, fashions and claims. In 1850 the century is judged: quality, visitors, reputation, the breadth of the collection.</li>
       </ol>
     </details>
     <details class="leaf">
@@ -150,6 +180,89 @@
     </div>
   </div>
 </section>
+
+<!-- The campaign -->
+<section id="campaign" class="screen camp" hidden>
+  <header class="bar">
+    <div class="bar-title"><span class="mark" aria-hidden="true">W</span><span class="bar-name" id="c-museum">The Museum</span></div>
+    <div class="bar-turn" id="c-turn" aria-live="polite"></div>
+    <div class="c-stats" id="c-stats"></div>
+    <button class="icon-btn" id="c-menu-btn" aria-label="Menu" title="Menu">☰</button>
+  </header>
+  <nav class="tabs" id="c-tabs" role="tablist" aria-label="The museum's affairs">
+    <button role="tab" data-tab="museum" aria-selected="true">The museum</button>
+    <button role="tab" data-tab="world">The world</button>
+    <button role="tab" data-tab="auction">The auction</button>
+    <button role="tab" data-tab="ledger">The ledger</button>
+    <button role="tab" data-tab="timeline">The timeline</button>
+    <span class="tabs-gap"></span>
+    <button class="btn primary small" id="c-end-turn" type="button">End the turn</button>
+  </nav>
+  <div class="camp-main">
+    <section class="tab-panel museum-panel" data-panel="museum">
+      <div class="hall c-hall">
+        <div class="plan-head"><h2 id="c-plan-title">The museum</h2><p id="c-plan-note" class="plan-note"></p></div>
+        <div class="plan-wrap c-plan-wrap"><div id="c-plan" class="plan" role="grid" aria-label="The museum's plan"></div></div>
+        <div id="c-preview" class="preview" aria-live="polite"></div>
+      </div>
+      <aside class="side c-side" id="c-side"></aside>
+    </section>
+    <section class="tab-panel" data-panel="world" hidden><div class="world" id="c-world"></div></section>
+    <section class="tab-panel" data-panel="auction" hidden><div class="auction" id="c-auction"></div></section>
+    <section class="tab-panel" data-panel="ledger" hidden><div class="ledger" id="c-ledger"></div></section>
+    <section class="tab-panel" data-panel="timeline" hidden><div class="timeline" id="c-timeline"></div></section>
+  </div>
+  <footer class="tray c-tray" id="c-tray">
+    <div class="tray-head">
+      <h2>The storeroom</h2>
+      <p id="c-store-note" class="hand-note"></p>
+      <button class="btn small" id="c-side-btn" type="button">The museum's state</button>
+    </div>
+    <div class="hand" id="c-store" role="listbox" aria-label="The storeroom"></div>
+    <div class="confirm" id="c-confirm" hidden>
+      <button class="btn primary" id="c-confirm-btn" type="button">Hang it here</button>
+      <button class="btn" id="c-cancel-btn" type="button">Not there</button>
+    </div>
+  </footer>
+</section>
+
+<!-- The campaign's end -->
+<section id="c-end" class="screen end" hidden>
+  <div class="end-inner">
+    <p class="eyebrow">Anno MDCCCL · the century judged</p>
+    <h1 id="c-end-title" class="masthead small"></h1>
+    <p id="c-end-sub" class="end-sub"></p>
+    <div id="c-epilogue" class="epilogue"></div>
+    <div id="c-standings" class="standings"></div>
+    <div id="c-end-museum" class="galleries"></div>
+    <div class="actions">
+      <button class="btn primary" id="c-again-btn" type="button">Another century</button>
+      <button class="btn" id="c-title-btn" type="button">The title page</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="c-news" class="news-dialog" aria-labelledby="c-news-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <div class="news-body">
+    <p class="eyebrow" id="c-news-eyebrow"></p>
+    <h2 id="c-news-title">The news</h2>
+    <div id="c-news-list"></div>
+    <div class="actions"><button class="btn primary" id="c-news-ok" type="button">To work</button></div>
+  </div>
+</dialog>
+
+<dialog id="c-menu" class="menu-dialog" aria-label="The campaign's menu">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2>The campaign</h2>
+  <p id="c-menu-seed" class="hint"></p>
+  <p class="hint">Saved after every move: close the page and continue later.</p>
+  <div class="actions column">
+    <button class="btn" id="c-rules-btn" type="button">How the campaign works</button>
+    <button class="btn" id="c-leave-btn" type="button">Back to the title page</button>
+    <button class="btn" id="c-abandon-btn" type="button">Abandon this campaign</button>
+  </div>
+</dialog>
 
 <dialog id="detail" class="detail" aria-labelledby="detail-title">
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>

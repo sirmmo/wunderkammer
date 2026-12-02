@@ -1,5 +1,6 @@
 // Wunderkammer's page: the title page, the draft into the floor plan, the curtain between
-// curators at one table, the exhibition at the end, and a work's full card. The rules are all
+// curators at one table, the exhibition at the end, and a work's full card. The long campaign
+// has its own module (campaign.js), which borrows the work's card from here. The rules are all
 // OpenCurator's (vendor/opencurator), configured by game/; this file only shows them and sends
 // the player's commands. The game in progress is saved (its seed, setup and commands) after
 // every move and replayed on return.
@@ -7,6 +8,7 @@ import { engineFromUrl } from '../vendor/opencurator/src/browser.js';
 import { keepForOffline } from './install.js';
 import { el, esc, roman, fmtDate } from './util.js';
 import { initAssets, imageUrl, rawRecord, assetUrls } from './assets.js';
+import { initCampaign } from './campaign.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
@@ -15,6 +17,7 @@ const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
 
 let engine = null;
+let campaign = null;
 let W = null;
 let st = null;
 const ui = { seat: 0, viewing: 0, selected: null, hover: null, pending: null, swap: null, shownSeat: null, lastHung: null };
@@ -70,6 +73,7 @@ function setupForm() {
   $('setup').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!engine) return;
+    if (document.querySelector('input[name=mode]:checked')?.value === 'campaign') return;   // campaign.js begins it
     const n = Number(document.querySelector('input[name=players]:checked').value);
     const players = n === 1 ? ['You'] : [...names.querySelectorAll('input')].map((i, k) => i.value.trim() || NAMES[k]);
     begin({ seed: seed.value.trim() || 'cabinet', players });
@@ -94,7 +98,7 @@ function writeSave() {
 }
 
 function show(id) {
-  for (const s of ['start', 'play', 'curtain', 'end']) $(s).hidden = s !== id;
+  for (const s of ['start', 'play', 'curtain', 'end', 'campaign', 'c-end']) $(s).hidden = s !== id;
   if (id === 'play') requestAnimationFrame(fit);
 }
 
@@ -504,8 +508,12 @@ function pickSwap(i) {
 const SOURCES = { met: 'The Metropolitan Museum of Art Open Access', aic: 'Art Institute of Chicago API', wikidata: 'Wikidata', rijksmuseum: 'Rijksmuseum data services' };
 const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 
-/** A work's full card: the image, the label, the links back, and its source's own record. */
-function openDetail(id) {
+/**
+ * A work's full card: the image, the label, the links back, and its source's own record. The
+ * campaign adds `extra`: its html (the work's provenance and fame in the game) and a `bind`
+ * function for its buttons.
+ */
+function openDetail(id, extra = null) {
   const w = work(id);
   const src = SOURCES[w.source] || w.source;
   const museum = w.museum && w.museum !== 'unknown' ? w.museum : 'the museum';
@@ -530,6 +538,7 @@ function openDetail(id) {
         ${w.qid ? link(`https://www.wikidata.org/wiki/${w.qid}`, `On Wikidata: ${w.qid} ↗`) : ''}
         ${w.source === 'wikidata' && !w.qid ? link(w.source_url, 'On Wikidata ↗') : ''}
       </div>
+      ${extra?.html || ''}
       <div class="chips">${FACETS.map((f) => chip(f, w.tags[f])).join('')}${chip('continent', w.tags.continent)}</div>
       ${asGiven.length ? `<p class="as-given"><span>As the source gives it:</span> ${asGiven.map(([k, v]) => `${k} <i>${esc(v)}</i>`).join(' · ')}</p>` : ''}
       <p class="credit">Image: ${w.image_page ? link(w.image_page, w.image_credit) : esc(w.image_credit)} (${esc(w.image_licence)}).
@@ -540,7 +549,8 @@ function openDetail(id) {
       </details>
     </div>`;
   $('open-data').addEventListener('toggle', () => { if ($('open-data').open) loadRaw(w); }, { once: true });
-  $('detail').showModal();
+  extra?.bind?.($('detail-body'));
+  if (!$('detail').open) $('detail').showModal();
 }
 
 /** Every field the source publishes for the work, fetched only when asked for. */
@@ -674,6 +684,7 @@ async function boot() {
     throw e;
   }
   W = engine.world;
+  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast });
   $('loading').textContent = `${engine.deck.length.toLocaleString('en')} works from the world's collections, ready.`;
   window.WavedashHook?.ready();
   keepForOffline();
@@ -710,6 +721,7 @@ window.__wunderkammer = {
   get engine() { return engine; },
   get state() { return st; },
   get ui() { return ui; },
+  get campaign() { return campaign; },
   select, hang, drawBack, openDetail,
 };
 

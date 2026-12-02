@@ -36,6 +36,35 @@ curtain. A game is four rounds of five picks, and fills the cabinet's twenty pla
 - **Rehanging.** A hung work stays put, but once a game you may exchange two.
 - **Ties** go to more goal points, then rooms, then sequences, then neighbours, then the earlier seat.
 
+### The campaign, 1750 to 1850
+
+Chosen on the title page instead of a game: run a museum for a century, three years a turn
+(thirty-four turns), against three rival museums (Dresden's Electoral Cabinets, the Hermitage, the
+Vatican Museums). History happens as it did, or as a shuffled "history of chance" told as fiction.
+
+- **Quality** is the cabinet's score, as in a game (neighbours, lines, rooms, three goal cards, the
+  vogue), plus the **fame** of the works hung: a known maker, a work or maker on Wikidata, its age,
+  a rare culture or kind; every point is explained on the work's card.
+- **Visitors** come for quality and for the public's taste, which history moves (the Grand Tour,
+  neoclassicism, Egyptomania after 1798, Romanticism, the Gothic Revival...); reputation and the
+  public's appetite for museums (the British Museum opens in 1759, the Louvre in 1793...) multiply
+  them, and each pays a ticket. Works hung, works stored, wings and expeditions cost upkeep.
+- **Works** are hung (free on an empty wall; taking down or moving costs £10), stored (upkeep, no
+  visitors), lent (a fee each turn and renown), sold (money now, reputation lost) or returned.
+- **Wings**: the East Wing £1,200, the Sculpture Court £3,360, the Egyptian Hall £9,408, the
+  Picture Gallery £26,342, each dearer to keep than the last. The price is shown before you build.
+- **Expeditions** go by the world's routes to one of twelve regions and bring back works made there
+  by the year it is: with permission (slower, dearer) or for **spoils** (cheaper, faster, four works
+  instead of three, at a cost in reputation; their owners will ask for them back, and keeping them
+  is debated in public). The map shows each route's danger and every expedition's odds.
+- **The auction**: three lots a turn, sealed bids against the rivals' agents, the winner paying the
+  second bid and a step; the saleroom shows who is keen and your odds. Dealers call, collectors
+  give and bequeath (more to a museum with a good name), and new works can be commissioned.
+- **In 1850** the century is judged: quality, visitors over the century, reputation, the breadth of
+  the collection, money; a ranking against the rivals and an epilogue.
+
+The campaign is saved after every command and continued from the title page.
+
 Choose a card, then a place: every empty place shows what the work would bring there, and the one
 you point at shows why (the neighbours it matches, the lines and rooms it completes, the goals it
 advances). On a desktop you can also drag a card onto the plan; on a phone, tap a place to see
@@ -84,13 +113,17 @@ copied into `vendor/opencurator/` by `tools/vendor-opencurator.sh` (its version 
 the floor plan, the Rotunda, the draft, the sequences, the nine room themes, the twenty-nine goal
 cards, the ties, the solo target and its ranks, the world's twelve regions with the routes between
 them, the taste; `game/params.toml` has every number; `game/taste.gbx` the GlassBox rules of the
-Salon. The page (`index.html`, `style.css`, `js/`) only shows the engine's state and sends the
-player's commands.
+Salon. The campaign's tables are in `game/campaign.toml` (included from `game.toml`), its GlassBox
+rules in `game/campaign.gbx`, its history in `game/history.cur`, a museum's fortunes in
+`game/museum.cur`, and the texts of every card (each with its fictional twin) in
+`game/campaign.json`. The page (`index.html`, `style.css`, `js/`; the campaign's in
+`js/campaign.js`) only shows the engine's state and sends the player's commands.
 
 ```sh
 npm test                                              # the data, the game folder, whole games, replays, balance
 npm run check                                         # load the game folder
 node vendor/opencurator/tools/simulate.mjs game --games 200 --set culture_weight=3
+node vendor/opencurator/tools/simulate.mjs game --campaign --games 20    # the campaign's strategies
 python3 -m http.server 8000                           # then open http://localhost:8000/
 ```
 
@@ -124,13 +157,8 @@ is measured with OpenCurator's simulator: see
 
 This is the first of three phases ([OpenCurator's roadmap](https://ingmmo.com/opencurator/roadmap.html)):
 
-1. **The simple game** (this): rounds, a draft, rooms where tags combine; solo and pass-and-play.
-2. **The long campaign, 1750 to 1850**: a museum's century. Quality brings visitors and money;
-   expeditions (GlassBox agents on the graph of regions already in `game.toml`) bring new works,
-   each found where it was made and only once it exists; space is limited and every new wing costs
-   more; works are exhibited, stored, loaned or sold; real events (the British Museum opens in 1759,
-   the Louvre in 1793) or a timeline from the seed; provenance and reputation, spoils and
-   repatriation.
+1. **The simple game**: rounds, a draft, rooms where tags combine; solo and pass-and-play.
+2. **The long campaign, 1750 to 1850** (this too): a museum's century, above.
 3. **Online play** on the Lilienstern room server: each curator's commands, replayed by everyone.
 
 ## Licence

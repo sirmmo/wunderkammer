@@ -1,0 +1,345 @@
+# History, 1750 to 1850: the timeline's events, in OpenCurator's event blocks (the family of
+# Lilienstern's .lil and OpenColumns' .col scripts). A `year` fires the event once, in the turn
+# that holds the date; `after` keeps a chain in order when the timeline is shuffled. Each card's
+# title and text, and its fictional twin for the randomised timeline, are in campaign.json.
+#
+# What an event can do: move the public's taste (`do map Taste...`, `do map Movement...`), the
+# public's appetite for museums (`do public add`), the market's prices (`do prices mul`); close a
+# region to expeditions or make its routes dangerous (`do close`, `do risk`); put works of a kind
+# on the market (`do lot`), or offer them to every museum (`do offer`); ask for works back
+# (`do request`). Every number is in params.toml.
+
+# ------------------------------------------------------------------------- the 1750s
+
+event grand-tour
+    year 1750
+    do map Movement.grandtour add 3
+    do raise grand-tour
+end
+
+event chinoiserie
+    year 1750
+    do map Movement.chinoiserie add 2.5
+    do raise chinoiserie
+end
+
+event british-museum-founded
+    year 1753
+    do public add 0.05
+    do raise british-museum-founded
+end
+
+event seven-years-war
+    year 1756
+    do risk mesoamerica add 0.12
+    do risk south-asia add 0.12
+    do risk sub-saharan-africa add 0.08
+    do prices mul 0.95
+    do raise seven-years-war
+end
+
+event herculaneum
+    year 1757
+    do map Movement.neoclassical add 2
+    do map Taste.culture.roman add 1
+    do lot era=antiquity
+    do raise herculaneum
+end
+
+event british-museum-opens
+    year 1759
+    do public add $public_step
+    do raise british-museum-opens
+end
+
+# ------------------------------------------------------------------------- the 1760s and 1770s
+
+event peace-of-paris
+    year 1763
+    after seven-years-war
+    do prices add 0.05
+    do raise peace-of-paris
+end
+
+event winckelmann
+    year 1764
+    do map Movement.neoclassical add 2
+    do map Taste.culture.greek add 1
+    do raise winckelmann
+end
+
+event hermitage
+    year 1764
+    do prices add 0.05
+    do lot type=painting
+    do raise hermitage
+end
+
+event uffizi-opens
+    year 1769
+    do public add $public_step
+    do raise uffizi-opens
+end
+
+event pio-clementino
+    year 1771
+    do map Movement.neoclassical add 1
+    do prices add 0.05
+    do raise pio-clementino
+end
+
+event hamilton-vases
+    year 1772
+    do map Taste.culture.greek add 1
+    do lot culture=greek
+    do raise hamilton-vases
+end
+
+event american-war
+    year 1775
+    do risk mesoamerica add 0.12
+    do risk south-america add 0.06
+    do risk sub-saharan-africa add 0.05
+    do raise american-war
+end
+
+# ------------------------------------------------------------------------- the 1780s and 1790s
+
+event belvedere-opens
+    year 1781
+    do public add 0.05
+    do raise belvedere-opens
+end
+
+event french-revolution
+    year 1789
+    do prices mul 0.85
+    do lot culture=french
+    do raise french-revolution
+end
+
+event louvre-opens
+    year 1793
+    do public add 0.15
+    do raise louvre-opens
+end
+
+event italian-campaign
+    year 1796
+    do close southern-europe 2
+    do raise italian-campaign
+end
+
+# In the armies' wake, works taken from Italian churches and collections pass through dealers'
+# hands; every museum is offered some, cheaply.
+event tolentino
+    year 1797
+    after italian-campaign
+    scope museum
+    do offer spoils 2 place=southern-europe
+    do raise tolentino
+end
+
+event egyptian-campaign
+    year 1798
+    do close north-africa 1
+    do risk near-east add 0.1
+    do map Movement.egyptomania add 2
+    do raise egyptian-campaign
+end
+
+event orleans-sale
+    year 1798
+    do prices mul 0.9
+    do lot type=painting
+    do raise orleans-sale
+end
+
+event rosetta-found
+    year 1799
+    after egyptian-campaign
+    do map Movement.egyptomania add 1
+    do raise rosetta-found
+end
+
+# ------------------------------------------------------------------------- the 1800s and 1810s
+
+event capitulation-of-alexandria
+    year 1801
+    after rosetta-found
+    scope museum
+    do offer spoils 1 culture=egyptian
+    do raise capitulation-of-alexandria
+end
+
+event elgin
+    year 1801
+    do map Movement.neoclassical add 1
+    do map Taste.culture.greek add 1
+    do raise elgin
+end
+
+event peace-of-amiens
+    year 1802
+    do public add 0.05
+    do raise peace-of-amiens
+end
+
+event continental-blockade
+    year 1806
+    do close central-europe 2
+    do prices mul 0.9
+    do raise continental-blockade
+end
+
+event peninsular-war
+    year 1808
+    do risk southern-europe add 0.1
+    do risk south-america add 0.1
+    do risk mesoamerica add 0.1
+    do raise peninsular-war
+end
+
+event vitoria
+    year 1813
+    after peninsular-war
+    scope museum
+    do offer spoils 1 culture=spanish
+    do raise vitoria
+end
+
+event restitutions
+    year 1815
+    after italian-campaign
+    do public add 0.05
+    do raise restitutions
+end
+
+# After 1815, the claims: every museum that holds spoils hears from their owners.
+event restitution-claims
+    year 1816
+    after restitutions
+    scope museum
+    if spoils atLeast 1
+    do request spoils
+    do raise restitution-claims
+end
+
+event elgin-marbles-bought
+    year 1816
+    after elgin
+    do map Movement.neoclassical add 1
+    do raise elgin-marbles-bought
+end
+
+event elgin-debate
+    year 1816
+    after elgin
+    scope museum
+    if spoils atLeast 1
+    do reputation add -$debate_rep
+    do raise elgin-debate
+end
+
+event belzoni
+    year 1817
+    do map Movement.egyptomania add 1
+    do lot culture=egyptian
+    do raise belzoni
+end
+
+event prado-opens
+    year 1819
+    do public add 0.05
+    do raise prado-opens
+end
+
+# ------------------------------------------------------------------------- the 1820s and 1830s
+
+event venus-de-milo
+    year 1820
+    do map Taste.culture.greek add 1
+    do raise venus-de-milo
+end
+
+event greek-war
+    year 1821
+    do risk near-east add 0.15
+    do map Movement.romantic add 1
+    do map Movement.orientalism add 1
+    do raise greek-war
+end
+
+event champollion
+    year 1822
+    do map Movement.egyptomania add 1.5
+    do raise champollion
+end
+
+event national-gallery
+    year 1824
+    do public add $public_step
+    do map Taste.type.painting add 1
+    do raise national-gallery
+end
+
+event romantic-age
+    year 1827
+    do map Movement.romantic add 2
+    do raise romantic-age
+end
+
+event altes-museum
+    year 1830
+    do public add $public_step
+    do raise altes-museum
+end
+
+event delacroix-morocco
+    year 1832
+    do map Movement.orientalism add 1.5
+    do raise delacroix-morocco
+end
+
+event egypt-antiquities-ordinance
+    year 1835
+    do close north-africa 2
+    do raise egypt-antiquities-ordinance
+end
+
+event gothic-revival
+    year 1836
+    do map Movement.gothic add 2
+    do raise gothic-revival
+end
+
+# ------------------------------------------------------------------------- the 1840s
+
+event opium-war
+    year 1839
+    do close east-asia 1
+    do risk east-asia add 0.15
+    do raise opium-war
+end
+
+event treaty-ports
+    year 1842
+    after opium-war
+    do open east-asia
+    do lot culture=chinese
+    do raise treaty-ports
+end
+
+event nimrud
+    year 1845
+    do map Movement.assyria add 2
+    do lot culture=near-eastern
+    do raise nimrud
+end
+
+event revolutions-1848
+    year 1848
+    do prices mul 0.85
+    do risk central-europe add 0.1
+    do raise revolutions-1848
+end

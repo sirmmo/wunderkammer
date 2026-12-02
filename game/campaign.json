@@ -1,0 +1,318 @@
+{
+  "about": "Wunderkammer's campaign texts: each event's card (title and text) for the historical timeline, and its fictional twin for the randomised one; the engine's own cards; the names of the upkeep rules and of provenances; the epilogues. Placeholders: {work} {maker} {region} {place} {museum} {n} {price}.",
+  "events": {
+    "grand-tour": {
+      "title": "The Grand Tour",
+      "text": "Young men of means travel through France to Italy for months or years, to see Rome, Florence and Naples and the remains of antiquity, and come home with pictures, casts, marbles and a taste for the classical. Collectors follow where they lead.",
+      "fiction": { "title": "The Tour of the South", "text": "A season in the southern cities becomes the finish of a gentleman's education. The travellers come home with antiquities, copies of antiquities, and the taste for them." }
+    },
+    "chinoiserie": {
+      "title": "Porcelain rooms",
+      "text": "Porcelain from Jingdezhen and Arita, lacquer and silk reach Europe through the East India companies. Princes build porcelain rooms, and European workshops, Meissen first, make their own. The fashion for things in the Chinese manner is at its height.",
+      "fiction": { "title": "The Eastern manner", "text": "Ships of the trading companies bring porcelain, lacquer and silk from the far East, and every palace wants a room of them. Workshops at home learn to copy them." }
+    },
+    "british-museum-founded": {
+      "title": "The British Museum founded",
+      "text": "Sir Hans Sloane, physician and collector, dies in January 1753 and offers his collection of some 71,000 objects to the nation for £20,000, to be paid to his heirs. An Act of Parliament founds the British Museum to keep it, with the Cotton and Harley manuscripts, for the use of the public.",
+      "fiction": { "title": "A physician's bequest", "text": "A famous physician leaves his collection of tens of thousands of curiosities to the nation, for a sum to his heirs. A new law founds a museum to keep it, open to the public." }
+    },
+    "seven-years-war": {
+      "title": "The Seven Years' War",
+      "text": "Britain and France, with their allies, go to war in Europe, North America, the Caribbean, West Africa and India. Fleets and privateers make the ocean routes dangerous until the peace of 1763.",
+      "fiction": { "title": "A war of the oceans", "text": "The great powers go to war on every sea. Fleets and privateers hunt the merchant ships, and the ocean routes are dangerous for years." }
+    },
+    "herculaneum": {
+      "title": "The antiquities of Herculaneum",
+      "text": "The first volume of Le Antichità di Ercolano esposte is printed at Naples, engraving the paintings and bronzes dug from Herculaneum (since 1738) and Pompeii (since 1748). The excavations are a royal monopoly, but their images travel all over Europe, and Roman antiquities are in demand.",
+      "fiction": { "title": "A buried city", "text": "Royal engineers digging under a southern town find a Roman city buried by a volcano, its walls still painted. The king keeps the finds; the engravings of them are everywhere." }
+    },
+    "british-museum-opens": {
+      "title": "The British Museum opens",
+      "text": "On 15 January 1759 the British Museum opens in Montagu House, Bloomsbury. Admission is free, by a ticket applied for in advance, for studious and curious persons. A collection kept for the public rather than a prince is a new idea, and others will copy it.",
+      "fiction": { "title": "A museum for the public", "text": "The nation's museum opens in a great house in the capital, free to anyone who applies for a ticket. A collection kept for the public, not for a prince: others will follow." }
+    },
+    "peace-of-paris": {
+      "title": "The Peace of Paris",
+      "text": "The Treaty of Paris ends the Seven Years' War. The seas are safer again, and money returns to the salerooms.",
+      "fiction": { "title": "Peace on the oceans", "text": "A treaty ends the war of the oceans. The seas are safer, and money returns to the salerooms." }
+    },
+    "winckelmann": {
+      "title": "Winckelmann's History",
+      "text": "Johann Joachim Winckelmann, librarian to Cardinal Albani in Rome, publishes his History of the Art of Antiquity. Greek art, known mostly through Roman copies, is held up as the measure of beauty, of 'noble simplicity and quiet grandeur'.",
+      "fiction": { "title": "A history of ancient art", "text": "A cardinal's librarian publishes a history of ancient art that ranks the Greeks above all others. Every collector reads it, and every collector wants Greek things." }
+    },
+    "hermitage": {
+      "title": "The Hermitage begins",
+      "text": "Catherine II of Russia takes 225 paintings, gathered by the Berlin merchant Johann Ernst Gotzkowsky for Frederick II, in settlement of his debts to Russia: the beginning of the Hermitage. Her agents will buy whole collections across Europe for decades, and pictures grow dearer.",
+      "fiction": { "title": "An empress buys pictures", "text": "A northern empress buys a merchant's whole gallery of paintings, and her agents are soon at every sale in the West. Pictures grow dearer." }
+    },
+    "uffizi-opens": {
+      "title": "The Uffizi opens to the public",
+      "text": "In Florence, Grand Duke Pietro Leopoldo of Tuscany opens the Medici collections in the Uffizi to the public (the date is given as 1765 or 1769) and has them rearranged by school and period. The galleries of princes are becoming museums.",
+      "fiction": { "title": "A duke opens his gallery", "text": "A grand duke opens his family's gallery of pictures and statues to all comers, and has it hung by school and period. The galleries of princes are becoming museums." }
+    },
+    "pio-clementino": {
+      "title": "The Museo Pio-Clementino",
+      "text": "Pope Clement XIV founds a museum of antiquities in the Vatican, enlarged by his successor Pius VI and named after both. The popes buy the best of what is dug from Roman soil and restrict what may leave the Papal States; antiquities grow dearer.",
+      "fiction": { "title": "The pontiff's museum", "text": "The pontiff founds a museum of antique statues in his palace and buys the best of every find, and the export of antiquities from his lands is forbidden. They grow dearer." }
+    },
+    "hamilton-vases": {
+      "title": "Hamilton's vases",
+      "text": "Parliament buys Sir William Hamilton's collection of ancient vases, found in tombs around Naples, for the British Museum, for £8,400. Published in lavish plates, the vases, then called Etruscan but mostly Greek, set a fashion; Wedgwood copies them. Greek pieces come onto the market.",
+      "fiction": { "title": "An envoy's vases", "text": "An envoy's collection of painted vases from ancient tombs is bought by the nation, and the engravings of them set a fashion. Greek pieces come onto the market." }
+    },
+    "american-war": {
+      "title": "The American War",
+      "text": "War begins between Britain and its American colonies; France (1778), Spain (1779) and the Dutch Republic (1780) join against Britain. The Atlantic and its islands are fought over until 1783.",
+      "fiction": { "title": "War across the ocean", "text": "Colonies across the ocean rise against their king, and his rivals join them. The Atlantic is fought over for years." }
+    },
+    "belvedere-opens": {
+      "title": "The Belvedere opens",
+      "text": "In Vienna, Emperor Joseph II has the imperial picture gallery rehung by school in the Upper Belvedere and opens it to the public.",
+      "fiction": { "title": "The emperor's gallery", "text": "In the imperial capital the emperor has his pictures rehung by school in a summer palace and lets the public in." }
+    },
+    "french-revolution": {
+      "title": "Revolution in France",
+      "text": "Revolution in France. Over the following years émigrés sell what they carried away, the property of the Church and the Crown is nationalised, and French works come onto the market in London and Amsterdam. Prices fall.",
+      "fiction": { "title": "Revolution", "text": "A kingdom overthrows its king. The nobles flee with what they can carry and sell it abroad; the Church's treasures are seized. Prices fall, and the market fills." }
+    },
+    "louvre-opens": {
+      "title": "The Louvre: the Muséum central des arts",
+      "text": "On 10 August 1793, the first anniversary of the fall of the monarchy, the Muséum central des arts opens in the Louvre: the royal collections, and works confiscated from the Church and the émigrés, shown free to all citizens. It becomes the model of the national public museum.",
+      "fiction": { "title": "The people's museum", "text": "In the capital of the revolution the old royal palace opens as a museum of the nation: the king's pictures and the Church's, free to every citizen. Every nation will want one." }
+    },
+    "italian-campaign": {
+      "title": "Bonaparte in Italy",
+      "text": "General Bonaparte's army invades Italy. Armistices and the Treaty of Tolentino (1797) require the Italian states, the Pope among them, to hand over paintings, statues and manuscripts, which are sent to Paris; the Apollo Belvedere and the Laocoön among them. The roads south are closed to travellers.",
+      "fiction": { "title": "A general in the south", "text": "A young general's army marches into the southern states. The treaties he dictates demand pictures and statues, which are carted north to his capital. The roads south are closed." }
+    },
+    "tolentino": {
+      "title": "Pictures without papers",
+      "text": "In the armies' wake, works taken from Italian churches, palaces and collections pass through many hands, and some reach the market. A dealer offers {museum} {n}, cheaply; nobody asks where they came from.",
+      "fiction": { "title": "Pictures without papers", "text": "In the armies' wake, works taken from churches and palaces in the south pass through many hands. A dealer offers {museum} {n}, cheaply; nobody asks where they came from." }
+    },
+    "egyptian-campaign": {
+      "title": "The expedition to Egypt",
+      "text": "Bonaparte lands in Egypt with an army and more than 150 scholars, engineers and artists, the savants of the Commission of Sciences and Arts, who survey, draw and collect its monuments. Their Description de l'Égypte (from 1809) will feed a fashion for everything Egyptian. Egypt is at war until 1801.",
+      "fiction": { "title": "An army of scholars", "text": "An army sails for the land of the pharaohs, with a hundred scholars to measure and draw its monuments. The country is at war; at home, everything Egyptian is the rage." }
+    },
+    "orleans-sale": {
+      "title": "The Orléans pictures",
+      "text": "The Orléans collection, the greatest private picture gallery in France, sold abroad after 1791, is shown and sold in London in 1798 and 1799. Prices fall as the pictures of the old Europe change hands.",
+      "fiction": { "title": "A prince's pictures sold", "text": "The greatest private gallery of the old kingdom is sold abroad, picture by picture. Prices fall as the old Europe's pictures change hands." }
+    },
+    "rosetta-found": {
+      "title": "The stone of Rosetta",
+      "text": "In July 1799 French soldiers rebuilding a fort near Rashid (Rosetta) find a stone inscribed with one decree in three scripts: hieroglyphic, demotic and Greek. Scholars see at once that it may unlock the hieroglyphs.",
+      "fiction": { "title": "A stone in three scripts", "text": "Soldiers rebuilding a fort find a stone carved with one decree in three scripts, one of them Greek. Scholars see at once that it may unlock the sacred writing." }
+    },
+    "capitulation-of-alexandria": {
+      "title": "The Capitulation of Alexandria",
+      "text": "Under the Capitulation of Alexandria the French army surrenders the antiquities its scholars collected, the Rosetta Stone among them, to the British; the stone reaches the British Museum in 1802. Other Egyptian pieces taken in the war reach the market, and one is offered to {museum}.",
+      "fiction": { "title": "The surrender of the antiquities", "text": "The defeated army must hand the antiquities its scholars gathered to the victors. Other pieces taken in the war reach the market, and one is offered to {museum}." }
+    },
+    "elgin": {
+      "title": "Lord Elgin's agents",
+      "text": "Lord Elgin, Britain's ambassador to the Ottoman Empire, has his agents draw and cast the sculptures of the Parthenon, then, under a permission whose terms are still disputed, remove many of them. They are shipped to Britain over the next ten years.",
+      "fiction": { "title": "An ambassador's marbles", "text": "An ambassador's agents take down sculptures from an ancient temple, under a permission whose terms are still argued over, and ship them home." }
+    },
+    "peace-of-amiens": {
+      "title": "The Peace of Amiens",
+      "text": "A brief peace between Britain and France. British visitors cross to Paris in their thousands to see the Louvre, now filled with the masterpieces brought from Italy and the Low Countries.",
+      "fiction": { "title": "A short peace", "text": "A short peace, and visitors cross the frontier in thousands to see the conquerors' museum, filled with the masterpieces of other nations." }
+    },
+    "continental-blockade": {
+      "title": "The Continental System",
+      "text": "Napoleon's Berlin Decree closes the ports of Europe under French control to British trade. The routes east through the German lands are closed to many; trade, and buyers, retreat.",
+      "fiction": { "title": "The blockade", "text": "An emperor closes every port he controls to his enemy's trade. The roads through the middle of the continent are closed; trade, and buyers, retreat." }
+    },
+    "peninsular-war": {
+      "title": "The Peninsular War",
+      "text": "French armies occupy Spain and Portugal; Britain sends an army against them. In Spanish America the crisis of the monarchy opens the wars of independence (from 1810). The seas and roads of the Iberian world are dangerous.",
+      "fiction": { "title": "War in the peninsula", "text": "Armies fight over the kingdoms of the southwest, and their colonies overseas begin to break away. The routes of their empire are dangerous." }
+    },
+    "vitoria": {
+      "title": "The baggage of Vitoria",
+      "text": "At Vitoria, Wellington's army captures the baggage train of Joseph Bonaparte, with paintings cut from their frames from the Spanish royal collection. When Wellington offers to return them, Ferdinand VII lets him keep them. Other pieces from the baggage reach the market; one is offered to {museum}.",
+      "fiction": { "title": "A king's baggage", "text": "A fleeing king's baggage train is captured, with paintings cut from their frames. Some reach the market; one is offered to {museum}." }
+    },
+    "restitutions": {
+      "title": "The restitutions of 1815",
+      "text": "After Waterloo the allies require France to return much of what its armies took. Antonio Canova goes to Paris for the Pope; the horses of St Mark's go back to Venice. About half of the works taken from Italy go home; many stay in French collections.",
+      "fiction": { "title": "The return of the spoils", "text": "The victors make the defeated empire give back much of what its armies took. A sculptor goes to the capital to claim the pontiff's statues. About half go home." }
+    },
+    "restitution-claims": {
+      "title": "A claim",
+      "text": "The example of 1815 is not lost on those whose things were taken. Their owners write to {museum} about {work}, taken as spoils, and ask for it back.",
+      "fiction": { "title": "A claim", "text": "The return of the spoils is not lost on others who lost things. Their owners write to {museum} about {work}, taken as spoils, and ask for it back." }
+    },
+    "elgin-marbles-bought": {
+      "title": "The Elgin Marbles bought",
+      "text": "After a select committee of Parliament examines how they were acquired, the government buys the Elgin Marbles for £35,000, less than Elgin spent, and gives them to the British Museum. The argument over whether they should have left Athens, begun by Byron's The Curse of Minerva (1811), goes on to this day.",
+      "fiction": { "title": "The ambassador's marbles bought", "text": "The nation buys the ambassador's marbles for its museum, after a committee asks how they were got. Poets have already called it a theft; the argument goes on." }
+    },
+    "elgin-debate": {
+      "title": "Questions asked",
+      "text": "The questions asked about the Parthenon sculptures are asked about other collections too: newspapers and pamphlets discuss how {museum} came by its spoils.",
+      "fiction": { "title": "Questions asked", "text": "The questions asked about the ambassador's marbles are asked about other collections too: the newspapers discuss how {museum} came by its spoils." }
+    },
+    "belzoni": {
+      "title": "Belzoni and the Younger Memnon",
+      "text": "Giovanni Battista Belzoni, a strongman turned explorer, moves the colossal bust of Ramesses II, the 'Younger Memnon', from Thebes for the British consul Henry Salt; it reaches London in 1818. Consuls and agents compete to buy Egyptian antiquities for Europe's museums.",
+      "fiction": { "title": "A colossus moved", "text": "A showman turned explorer drags a colossal stone king from an ancient temple to the river, for a consul who sells it to a museum. Agents compete for every Egyptian piece." }
+    },
+    "prado-opens": {
+      "title": "The Prado opens",
+      "text": "The Royal Museum of Painting and Sculpture, later the Prado, opens in Madrid on 19 November 1819, with 311 paintings from the royal collections.",
+      "fiction": { "title": "A royal museum of painting", "text": "A king opens a museum of painting in his capital, with three hundred pictures from the royal palaces." }
+    },
+    "venus-de-milo": {
+      "title": "The Venus de Milo",
+      "text": "A farmer on the island of Milos finds a marble statue of Aphrodite; the French ambassador to the Ottoman court secures it, and it goes to the Louvre in 1821. It is hailed as a Greek original to rival the Parthenon sculptures.",
+      "fiction": { "title": "A goddess in a field", "text": "A farmer on an island finds a marble goddess in his field. An ambassador secures her for his king's museum, and she is hailed as the finest Greek statue known." }
+    },
+    "greek-war": {
+      "title": "The Greek War of Independence",
+      "text": "The Greeks rise against Ottoman rule. The war, until 1829, draws volunteers and sympathy from all Europe; Byron dies at Missolonghi in 1824. The eastern Mediterranean is dangerous.",
+      "fiction": { "title": "A war of independence", "text": "A people rises against its empire, and volunteers come from all over the continent; a famous poet dies among them. The eastern sea is dangerous." }
+    },
+    "champollion": {
+      "title": "Champollion reads the hieroglyphs",
+      "text": "In his Lettre à M. Dacier, Jean-François Champollion shows how the hieroglyphs work, from the Rosetta Stone and other inscriptions. Egypt's own records can be read again, after fourteen centuries.",
+      "fiction": { "title": "The sacred writing read", "text": "A young scholar shows how the sacred writing of the pharaohs works. Their records can be read again, after fourteen centuries." }
+    },
+    "national-gallery": {
+      "title": "The National Gallery",
+      "text": "Parliament buys the 38 pictures of the late John Julius Angerstein, and the National Gallery opens in his house at 100 Pall Mall in May 1824, free to all. A nation without a royal gallery buys one.",
+      "fiction": { "title": "A gallery for the nation", "text": "The nation buys a banker's pictures and opens them in his town house, free to all: a national gallery, at last." }
+    },
+    "romantic-age": {
+      "title": "The Romantic age",
+      "text": "Victor Hugo's preface to Cromwell calls for an art free of the classical rules. Across Europe painters, poets and the public turn to the Middle Ages, to nature and to feeling.",
+      "fiction": { "title": "Against the rules", "text": "A poet's manifesto calls for an art free of the classical rules. Painters, poets and the public turn to the Middle Ages, to wild nature and to feeling." }
+    },
+    "altes-museum": {
+      "title": "The Altes Museum",
+      "text": "Karl Friedrich Schinkel's museum opens in Berlin, on the island in the Spree: a building made to be a museum, its rotunda of antique statues leading to galleries of pictures hung as a history of art.",
+      "fiction": { "title": "A temple of art", "text": "An architect's new museum opens in a royal capital: built to be a museum, with a rotunda of statues and galleries of pictures hung as a history of art." }
+    },
+    "delacroix-morocco": {
+      "title": "Delacroix in Morocco",
+      "text": "Eugène Delacroix travels with a French embassy to Morocco and Algeria. His sketchbooks and the paintings after them make the Arab and Ottoman world a subject of European painting, as Europe saw it.",
+      "fiction": { "title": "A painter in the south", "text": "A celebrated painter travels with an embassy to the lands across the sea, and his pictures of them make the East a fashion, as his public imagined it." }
+    },
+    "egypt-antiquities-ordinance": {
+      "title": "Egypt keeps its antiquities",
+      "text": "Muhammad Ali, the ruler of Egypt, forbids the export of antiquities without leave and orders a museum founded in Cairo to keep them. The law is often evaded, but the digging of foreign consuls and their agents is checked.",
+      "fiction": { "title": "A country keeps its past", "text": "The ruler of an ancient land forbids the export of its antiquities and founds a museum to keep them. Foreign diggers are turned away." }
+    },
+    "gothic-revival": {
+      "title": "The Gothic Revival",
+      "text": "Augustus Pugin publishes Contrasts, setting the churches of the Middle Ages against the buildings of his own day, and the new Houses of Parliament are to be Gothic. Medieval art and devotion return to fashion.",
+      "fiction": { "title": "The pointed arch", "text": "An architect's book sets the churches of the Middle Ages against the buildings of today, and the new parliament is to be Gothic. Medieval art returns to fashion." }
+    },
+    "opium-war": {
+      "title": "The Opium War",
+      "text": "War between Britain and Qing China over the opium trade. China's ports and coasts are closed to European ships until the war ends in 1842.",
+      "fiction": { "title": "War in the East", "text": "A war over trade breaks out with the great empire of the East. Its ports are closed to foreign ships." }
+    },
+    "treaty-ports": {
+      "title": "The Treaty of Nanking",
+      "text": "The Treaty of Nanking cedes Hong Kong and opens five ports to British trade. Chinese porcelain, bronzes and paintings reach the European market in greater numbers.",
+      "fiction": { "title": "Ports opened", "text": "The war ends with a treaty that opens the eastern empire's ports. Its porcelain, bronzes and paintings reach the market in numbers." }
+    },
+    "nimrud": {
+      "title": "Nimrud and Nineveh",
+      "text": "Austen Henry Layard begins digging at Nimrud on the Tigris, after Paul-Émile Botta's finds at Khorsabad (1843). Winged bulls and reliefs from the palaces of the Assyrian kings are shipped to London and Paris, and the Bible's Nineveh becomes real to the public.",
+      "fiction": { "title": "Palaces under the mounds", "text": "Diggers on the banks of a great river find the palaces of a forgotten empire: winged bulls and carved walls, shipped to the museums of the West." }
+    },
+    "revolutions-1848": {
+      "title": "The revolutions of 1848",
+      "text": "Revolutions in Paris, Vienna, Berlin, Milan and many other cities. Kings fall or grant constitutions; collections are sold to pay debts, and prices drop.",
+      "fiction": { "title": "A year of revolutions", "text": "Revolutions in a dozen capitals. Kings fall or grant constitutions; collections are sold to pay debts, and prices drop." }
+    },
+    "bequest": {
+      "title": "A bequest",
+      "text": "A collector who knew {museum} well has died and left it {n} works, with a letter saying why."
+    },
+    "gift": {
+      "title": "A gift",
+      "text": "A friend of {museum} gives it a work: {work}."
+    },
+    "dealer-offer": {
+      "title": "A dealer calls",
+      "text": "A dealer brings {work} to {museum} and names a price."
+    },
+    "return-request": {
+      "title": "A request for return",
+      "text": "A letter asks {museum} to return {work}, taken as spoils from {region}."
+    },
+    "public-debate": {
+      "title": "A public debate",
+      "text": "Pamphlets and newspapers argue over the works {museum} has refused to return. Visitors read them."
+    },
+    "guidebook": {
+      "title": "Praised in a guidebook",
+      "text": "A new guidebook praises the arrangement of {museum}: worth the journey."
+    },
+    "auction-result": {
+      "title": "Sold at auction",
+      "text": "{work} goes to {museum} for £{price}."
+    },
+    "commission-arrives": {
+      "title": "A commission delivered",
+      "text": "The commission is delivered: {work}."
+    },
+    "expedition-lost": {
+      "title": "An expedition lost",
+      "text": "No word from the expedition to {region}. It was lost near {place}, with {n} works."
+    },
+    "expedition-home": {
+      "title": "An expedition returns",
+      "text": "The expedition to {region} is home, with {n} works, dug and bought with the permission of the authorities there."
+    },
+    "expedition-spoils": {
+      "title": "An expedition returns with spoils",
+      "text": "The expedition to {region} is home with {n} works, taken without asking. The newspapers have noticed."
+    }
+  },
+  "rules": {
+    "wardens": "Wardens and cleaning (works hung)",
+    "storeroom": "The storeroom",
+    "fabric": "The fabric of the wings",
+    "crew": "Expeditions' wages"
+  },
+  "provenance": {
+    "founding": "The founding collection",
+    "bought": "Bought",
+    "commissioned": "Commissioned",
+    "excavated": "Excavated with permission",
+    "spoils": "Taken as spoils",
+    "gift": "A gift or bequest"
+  },
+  "endings": {
+    "rank": [
+      { "when": { "place": 1, "reputationAtLeast": 60 }, "text": "In 1850 {museum} stands first among the museums of Europe, and is trusted as well as admired." },
+      { "when": { "place": 1 }, "text": "In 1850 {museum} stands first among the museums of Europe; its rivals envy it, and some of them say so." },
+      { "when": { "place": 2 }, "text": "In 1850 {museum} is second only to {first}: a museum that a traveller plans a journey around." },
+      { "when": { "placeAtLeast": 3 }, "text": "In 1850 {museum} is a museum of the second rank, behind {first}. Its rooms are quieter than theirs; its catalogue is shorter." }
+    ],
+    "conduct": [
+      { "when": { "spoilsAtLeast": 4, "reputationBelow": 40 }, "text": "Its galleries are full of things taken by force, and everyone knows it. Its name is mentioned, abroad, with a pause." },
+      { "when": { "spoilsAtLeast": 1 }, "text": "It still holds works taken as spoils. The letters asking for them have not stopped, and the century to come will read them." },
+      { "when": { "returnedAtLeast": 1 }, "text": "It returned what it was asked to return, which was rarer than it should have been, and its name is the better for it." },
+      { "when": { "soldAtLeast": 6 }, "text": "It sold as readily as it bought, and the trade knew its curators well; the public was less sure what it stood for." },
+      { "text": "Everything in it was bought, given, commissioned or dug with leave, and its papers are in order." }
+    ],
+    "collection": [
+      { "when": { "culturesAtLeast": 18 }, "text": "Its rooms hold the work of {cultures} cultures: something like the world, in a few buildings." },
+      { "when": { "culturesAtLeast": 12 }, "text": "Its rooms hold the work of {cultures} cultures, wider than most." },
+      { "text": "Its collection is narrow, {cultures} cultures, but it knows its subject." }
+    ],
+    "building": [
+      { "when": { "wingsAtLeast": 4 }, "text": "Its buildings grew wing by wing into a palace, and the bills for them were paid." },
+      { "when": { "wingsAtLeast": 2 }, "text": "It built {extra} new wings, and filled them." },
+      { "text": "It never left the rooms of the old cabinet, and made the most of them." }
+    ]
+  }
+}
