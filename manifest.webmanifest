@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Wunderkammer",
+  "short_name": "Wunderkammer",
+  "description": "Draft real works from the world's open collections, all made by 1750, and hang them in your cabinet of curiosities.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2e7cd",
+  "theme_color": "#2a1a12",
+  "categories": ["games", "puzzle", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

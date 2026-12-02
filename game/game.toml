@@ -1,0 +1,634 @@
+# Wunderkammer, on OpenCurator: a cabinet of curiosities becoming a museum, in the 1740s.
+# Every number is in params.toml; the works are data/artworks.json, real works from open
+# collections, all made by 1750 (see DATA.md). The engine's documentation:
+# https://ingmmo.com/opencurator/configuring.html
+scripts = ["taste.gbx"]
+
+[game]
+id = "wunderkammer"
+name = "Wunderkammer"
+version = "0.1.0"
+
+[works]
+file = "../data/artworks.json"
+max_year = 1750
+
+[players]
+min = 1
+max = 4
+
+[museum]
+name = "The Cabinet"
+home = "western-europe"
+
+[words]
+work = "work"
+works = "works"
+room = "room"
+museum = "cabinet"
+
+# ---------------------------------------------------------------------------------------------
+# The tags. Their values are the dataset's vocabulary (data/artworks.json); `weight` is the
+# points two neighbours sharing a value earn.
+
+[[facet]]
+id = "type"
+label = "Kind"
+weight = $type_weight
+
+[[facet]]
+id = "culture"
+label = "Culture"
+weight = $culture_weight
+
+[[facet]]
+id = "era"
+label = "Age"
+weight = $era_weight
+
+[[facet]]
+id = "place"
+label = "Region"
+weight = $place_weight
+
+[[facet]]
+id = "subject"
+label = "Subject"
+weight = $subject_weight
+
+[[facet]]
+id = "material"
+label = "Material"
+weight = $material_weight
+
+# For the goal cards: the continent of a work's region.
+[[facet]]
+id = "continent"
+label = "Continent"
+from = "place"
+values = [["europe", "Europe"], ["asia", "Asia"], ["africa", "Africa"], ["americas", "The Americas"]]
+map = { "western-europe" = "europe", "central-europe" = "europe", "southern-europe" = "europe", "near-east" = "asia", "persia" = "asia", "south-asia" = "asia", "southeast-asia" = "asia", "east-asia" = "asia", "north-africa" = "africa", "sub-saharan-africa" = "africa", "mesoamerica" = "americas", "south-america" = "americas" }
+
+# ---------------------------------------------------------------------------------------------
+# The world's regions: GlassBox places, where taste lives, and (in the long game) where
+# expeditions go. x and y are a longitude and latitude, roughly, for a map.
+
+[[place]]
+id = "western-europe"
+name = "Western Europe"
+continent = "europe"
+x = 2
+y = 49
+[[place]]
+id = "central-europe"
+name = "Central & Northern Europe"
+continent = "europe"
+x = 15
+y = 52
+[[place]]
+id = "southern-europe"
+name = "Southern Europe"
+continent = "europe"
+x = 12
+y = 41
+[[place]]
+id = "near-east"
+name = "Near East & Anatolia"
+continent = "asia"
+x = 36
+y = 35
+[[place]]
+id = "persia"
+name = "Persia & Central Asia"
+continent = "asia"
+x = 55
+y = 34
+[[place]]
+id = "south-asia"
+name = "South Asia"
+continent = "asia"
+x = 78
+y = 22
+[[place]]
+id = "southeast-asia"
+name = "Southeast Asia"
+continent = "asia"
+x = 105
+y = 8
+[[place]]
+id = "east-asia"
+name = "East Asia"
+continent = "asia"
+x = 115
+y = 35
+[[place]]
+id = "north-africa"
+name = "Egypt & North Africa"
+continent = "africa"
+x = 25
+y = 28
+[[place]]
+id = "sub-saharan-africa"
+name = "Sub-Saharan Africa"
+continent = "africa"
+x = 8
+y = 6
+[[place]]
+id = "mesoamerica"
+name = "Mexico & Central America"
+continent = "americas"
+x = -95
+y = 18
+[[place]]
+id = "south-america"
+name = "South America"
+continent = "americas"
+x = -72
+y = -12
+
+# Routes by land and sea, as they ran in the 18th century.
+[[route]]
+from = "western-europe"
+to = "central-europe"
+[[route]]
+from = "western-europe"
+to = "southern-europe"
+[[route]]
+from = "central-europe"
+to = "southern-europe"
+[[route]]
+from = "central-europe"
+to = "near-east"
+[[route]]
+from = "southern-europe"
+to = "near-east"
+[[route]]
+from = "southern-europe"
+to = "north-africa"
+[[route]]
+from = "near-east"
+to = "north-africa"
+[[route]]
+from = "near-east"
+to = "persia"
+[[route]]
+from = "persia"
+to = "south-asia"
+[[route]]
+from = "persia"
+to = "east-asia"
+[[route]]
+from = "south-asia"
+to = "southeast-asia"
+[[route]]
+from = "southeast-asia"
+to = "east-asia"
+[[route]]
+from = "north-africa"
+to = "sub-saharan-africa"
+[[route]]
+from = "western-europe"
+to = "sub-saharan-africa"
+[[route]]
+from = "western-europe"
+to = "mesoamerica"
+[[route]]
+from = "southern-europe"
+to = "south-america"
+[[route]]
+from = "mesoamerica"
+to = "south-america"
+[[route]]
+from = "mesoamerica"
+to = "southeast-asia"
+[[route]]
+from = "sub-saharan-africa"
+to = "south-asia"
+
+# ---------------------------------------------------------------------------------------------
+# The floor plan: four cabinets around a grand gallery, whose middle is the Rotunda.
+
+[grid]
+rooms = [
+  "A A G B B",
+  "A A G B B",
+  "C C G D D",
+  "C C G D D",
+]
+
+[[grid.spot]]
+kind = "rotunda"
+name = "The Rotunda"
+cells = ["2,1", "2,2"]
+multiplier = $rotunda
+
+[[room]]
+id = "A"
+name = "The Cabinet of Naturalia"
+[[room]]
+id = "B"
+name = "The Antique Room"
+[[room]]
+id = "G"
+name = "The Grand Gallery"
+[[room]]
+id = "C"
+name = "The Library"
+[[room]]
+id = "D"
+name = "The Print Room"
+
+# ---------------------------------------------------------------------------------------------
+# The draft: four rounds; each deals a hand of seven to every curator, who take one and pass the
+# rest, five times (left, then right...). Alone, a fresh hand of four for each pick.
+
+[draft]
+rounds = $rounds
+hand = $hand
+picks = $picks
+pass = ["left", "right"]
+solo_hand = $solo_hand
+
+[sequence]
+min = 3
+points = [0, 0, 0, $seq3, $seq4, $seq5]
+step = 5
+
+[swap]
+per_game = $swaps
+
+[ties]
+order = ["goals", "rooms", "sequences", "adjacency", "swaps", "seat"]
+
+[solo]
+target = $target
+ranks = [
+  [0, "A heap of curiosities"],
+  [100, "A cabinet of curiosities"],
+  [140, "A Kunstkammer"],
+  [165, "A princely collection"],
+  [185, "A public museum"],
+  [215, "A wonder of the age"],
+]
+
+[taste]
+decay = $taste_decay
+diffuse = $taste_diffuse
+origin = $taste_origin
+jitter = $taste_jitter
+exhibit = $taste_exhibit
+steps = 1
+
+[fashion]
+top = $vogue_top
+points = $vogue_points
+
+# ---------------------------------------------------------------------------------------------
+# Room themes: a finished room scores the best one it meets, `points` plus `per_work` for each
+# work in it.
+
+[rooms]
+score = "best"
+
+[[theme]]
+id = "school"
+name = "A national school"
+text = "Every work of one culture."
+kind = "same"
+facet = "culture"
+per_work = 4
+
+[[theme]]
+id = "through-the-ages"
+name = "Through the ages"
+text = "One subject, in three ages or more."
+kind = "span"
+facet = "subject"
+across = "era"
+n = 3
+per_work = 4
+
+[[theme]]
+id = "one-land"
+name = "Treasures of one land"
+text = "Every work from one region."
+kind = "same"
+facet = "place"
+per_work = 3
+
+[[theme]]
+id = "one-kind"
+name = "A cabinet of one kind"
+text = "Every work of one kind."
+kind = "same"
+facet = "type"
+per_work = 3
+
+[[theme]]
+id = "one-subject"
+name = "A room with a subject"
+text = "Every work on one subject."
+kind = "same"
+facet = "subject"
+per_work = 2
+
+[[theme]]
+id = "one-age"
+name = "Of one age"
+text = "Every work of one age."
+kind = "same"
+facet = "era"
+per_work = 2
+
+[[theme]]
+id = "one-material"
+name = "One matter, many hands"
+text = "One material, from three cultures or more."
+kind = "span"
+facet = "material"
+across = "culture"
+n = 3
+per_work = 3
+
+[[theme]]
+id = "wonders"
+name = "A cabinet of wonders"
+text = "No two works of the same kind."
+kind = "distinct"
+facet = "type"
+per_work = 1
+
+[[theme]]
+id = "world"
+name = "The world in a room"
+text = "No two works from the same region."
+kind = "distinct"
+facet = "place"
+per_work = 1
+
+# ---------------------------------------------------------------------------------------------
+# Goal cards: three are dealt at the start, face up; each curator who meets one scores it.
+
+[goals]
+deal = 3
+
+[[goal]]
+id = "east-asian-gallery"
+name = "An East Asian gallery"
+text = "A room holding three works from East Asia."
+kind = "room"
+n = 3
+where = { place = "east-asia" }
+points = 18
+
+[[goal]]
+id = "grand-tour"
+name = "The Grand Tour"
+text = "A work from every continent: Europe, Asia, Africa and the Americas."
+kind = "distinct"
+of = "continent"
+n = 4
+points = 10
+
+[[goal]]
+id = "portrait-corridor"
+name = "A corridor of portraits"
+text = "Three portraits side by side in a straight line."
+kind = "line"
+n = 3
+where = { subject = "portrait" }
+points = 23
+
+[[goal]]
+id = "antique-room"
+name = "A room of antiquities"
+text = "A room holding three works of Antiquity."
+kind = "room"
+n = 3
+where = { era = "antiquity" }
+points = 16
+
+[[goal]]
+id = "naturalia"
+name = "Naturalia"
+text = "Three works of nature, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { subject = "nature" }
+points = 18
+
+[[goal]]
+id = "learning"
+name = "Instruments of learning"
+text = "Three works of learning, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { subject = "learning" }
+points = 16
+
+[[goal]]
+id = "silk-road"
+name = "The Silk Road"
+text = "Four works from Asia side by side in a straight line."
+kind = "line"
+n = 4
+where = { continent = "asia" }
+points = 16
+
+[[goal]]
+id = "new-world"
+name = "The New World"
+text = "Three works from the Americas."
+kind = "count"
+n = 3
+where = { continent = "americas" }
+points = 13
+
+[[goal]]
+id = "africa"
+name = "Out of Africa"
+text = "Three works from Africa, Egypt included."
+kind = "count"
+n = 3
+where = { continent = "africa" }
+points = 16
+
+[[goal]]
+id = "east-meets-west"
+name = "East meets West"
+text = "Three pairs of neighbours: a European work beside one from East Asia."
+kind = "pair"
+n = 3
+where = { continent = "europe" }
+with = { place = "east-asia" }
+points = 13
+
+[[goal]]
+id = "rotunda-sculpture"
+name = "Statues in the Rotunda"
+text = "Both places of the Rotunda hold sculpture."
+kind = "spot"
+spot = "rotunda"
+where = { type = "sculpture" }
+points = 16
+
+[[goal]]
+id = "royal-gallery"
+name = "A royal gallery"
+text = "Four works of power and war, joined as neighbours."
+kind = "cluster"
+n = 4
+where = { subject = "power" }
+points = 16
+
+[[goal]]
+id = "chapel"
+name = "A chapel"
+text = "A room holding three religious works."
+kind = "room"
+n = 3
+where = { subject = "religion" }
+points = 13
+
+[[goal]]
+id = "walk-through-time"
+name = "A walk through time"
+text = "Four works in a straight line, each of a later age than the one before."
+kind = "timeline"
+n = 4
+of = "era"
+points = 18
+
+[[goal]]
+id = "treasury"
+name = "The treasury"
+text = "Three works of gold or silver, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { material = ["gold", "silver"] }
+points = 18
+
+[[goal]]
+id = "porcelain-room"
+name = "A porcelain room"
+text = "A room holding three works of clay or porcelain."
+kind = "room"
+n = 3
+where = { material = "clay" }
+points = 16
+
+[[goal]]
+id = "classical-ideal"
+name = "The classical ideal"
+text = "Four Greek or Roman works."
+kind = "count"
+n = 4
+where = { culture = ["greek", "roman"] }
+points = 18
+
+[[goal]]
+id = "vanitas"
+name = "Vanitas"
+text = "Three still lifes or works of nature side by side in a straight line."
+kind = "line"
+n = 3
+where = { subject = ["still-life", "nature"] }
+points = 13
+
+[[goal]]
+id = "painting-every-room"
+name = "A painting in every room"
+text = "Each of the five rooms holds a painting."
+kind = "rooms"
+where = { type = "painting" }
+points = 23
+
+[[goal]]
+id = "metamorphoses"
+name = "Metamorphoses"
+text = "Three works of myth and legend, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { subject = "myth" }
+points = 18
+
+[[goal]]
+id = "golden-age"
+name = "The Golden Age"
+text = "Four Dutch or Flemish works."
+kind = "count"
+n = 4
+where = { culture = ["dutch", "flemish"] }
+points = 16
+
+[[goal]]
+id = "print-room"
+name = "A print room"
+text = "A room holding three drawings, prints or books."
+kind = "room"
+n = 3
+where = { type = ["drawing", "book"] }
+points = 18
+
+[[goal]]
+id = "levant"
+name = "The Sublime Porte"
+text = "Three Ottoman, Persian or Arab works, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { culture = ["ottoman", "persian", "islamic"] }
+points = 16
+
+[[goal]]
+id = "armoury"
+name = "An armoury"
+text = "Three arms and armour, anywhere."
+kind = "count"
+n = 3
+where = { type = "arms" }
+points = 16
+
+[[goal]]
+id = "many-hands"
+name = "Many hands"
+text = "Works of thirteen different cultures."
+kind = "distinct"
+of = "culture"
+n = 13
+points = 18
+
+[[goal]]
+id = "coin-cabinet"
+name = "A coin cabinet"
+text = "Three coins or medals, anywhere."
+kind = "count"
+n = 3
+where = { type = "coin" }
+points = 18
+
+[[goal]]
+id = "prospects"
+name = "Prospects"
+text = "Three landscapes, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { subject = "landscape" }
+points = 21
+
+[[goal]]
+id = "every-matter"
+name = "Every matter under heaven"
+text = "Works in ten different materials."
+kind = "distinct"
+of = "material"
+n = 10
+points = 16
+
+[[goal]]
+id = "music-room"
+name = "A music room"
+text = "Two musical instruments, joined as neighbours."
+kind = "cluster"
+n = 2
+where = { type = "instrument" }
+points = 18

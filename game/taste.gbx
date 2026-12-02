@@ -1,0 +1,17 @@
+# The taste of the age, in GlassBox. Every tag has a map, Taste.<facet>.<value>, on the world's
+# regions (game.toml's places): high where its works come from, and at home (Western Europe) a
+# salon's taste, drawn from the game's seed. Between rounds the works just hung raise their tags'
+# taste at home, the maps decay and diffuse along the routes, and these rules run on every
+# region. The tags most in vogue at home at the end score for every work that carries them.
+
+# Herculaneum (1738) and Pompeii (1748) are being dug: antiquity is the rage, everywhere.
+mapRule grand-tour
+  test map Taste.era.antiquity less 3
+  map Taste.era.antiquity out $grand_tour
+end
+
+# Chinoiserie: wherever Chinese things are already liked, they are liked a little more.
+mapRule chinoiserie
+  test map Taste.culture.chinese greater 0.5
+  map Taste.culture.chinese out $chinoiserie
+end

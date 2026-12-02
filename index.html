@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wunderkammer</title>
+<meta name="description" content="Wunderkammer: draft real works from the world's open collections and hang them in your cabinet of curiosities, in the age when museums began.">
+<meta name="theme-color" content="#2a1a12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/im-fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="js/wavedash.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="paper-grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.15  0 0 0 0.09 0"/></filter>
+  </defs>
+</svg>
+
+<!-- The title page -->
+<section id="start" class="screen start" aria-labelledby="start-title">
+  <div class="frontis">
+    <div class="frontis-plate">
+      <p class="eyebrow">A game of collecting · Anno MDCCXLVIII</p>
+      <h1 id="start-title" class="masthead">Wunderkammer</h1>
+      <p class="sub">or, <i>The Cabinet of Curiosities made a Museum</i></p>
+      <div class="ornament" aria-hidden="true"><span></span>❦<span></span></div>
+      <p class="lede">Draft real works from the world's open collections, every one made by 1750, and hang them in the rooms of your cabinet. Works that share a culture, an age, a kind or a subject shine beside each other.</p>
+    </div>
+
+    <form id="setup" class="setup" autocomplete="off">
+      <fieldset class="count">
+        <legend>Curators</legend>
+        <label><input type="radio" name="players" value="1" checked><span>Alone</span></label>
+        <label><input type="radio" name="players" value="2"><span>Two</span></label>
+        <label><input type="radio" name="players" value="3"><span>Three</span></label>
+        <label><input type="radio" name="players" value="4"><span>Four</span></label>
+      </fieldset>
+      <p class="mode-note" id="mode-note">Alone, against the target: a fresh hand of four for every pick.</p>
+      <div class="names" id="names"></div>
+      <label class="seed">Seed <input id="seed" name="seed" spellcheck="false" maxlength="40"></label>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="begin">Open the cabinet</button>
+        <button type="button" class="btn" id="resume" hidden>Continue the game</button>
+      </div>
+      <p class="loading" id="loading" role="status">Unpacking the crates…</p>
+    </form>
+  </div>
+
+  <div class="leaves">
+    <details class="leaf">
+      <summary>How to play</summary>
+      <ol>
+        <li>Each round, every curator is dealt a hand of works. Take one, hang it on an empty place of your cabinet, then pass the rest on: to the left in the first round, to the right in the next. Alone, a fresh hand comes for every pick and the rest are sold off.</li>
+        <li>Neighbours (side by side, not across corners) score a point for each tag they share: kind, age, region, subject, material; a shared <b>culture</b> is worth two. The <b>Rotunda</b> doubles the edges that touch it.</li>
+        <li>Three or more works in a straight line sharing a tag make a <b>sequence</b>: 2, 5 or 8 points.</li>
+        <li>A finished room scores its best <b>theme</b>: all one culture, one subject across three ages, no two of a kind…</li>
+        <li>Three <b>goal cards</b> are dealt face up; anyone who meets one scores it. At the end, the three tags <b>in vogue</b> at home score a point for every work that carries one.</li>
+        <li>A hung work stays put, but once a game you may <b>rehang</b> two of them.</li>
+      </ol>
+    </details>
+    <details class="leaf">
+      <summary>The works and their credits</summary>
+      <p>Every work is real, made by 1750, from collections that give their data to everyone (CC0) and whose images are in the public domain: The Metropolitan Museum of Art, the Art Institute of Chicago, Wikidata and Wikimedia Commons. Open any card to see its maker, its museum, its source and the credit for its image. All of them are listed in <a href="https://github.com/sirmmo/wunderkammer/blob/main/data/CREDITS.md">CREDITS.md</a>.</p>
+      <p>Made with <a href="https://ingmmo.com/opencurator/">OpenCurator</a>. Code under GPL-3.0-or-later; type: IM Fell, by Igino Marini (SIL Open Font License).</p>
+    </details>
+    <div class="install-slot" data-button="btn small" data-note="Plays offline, in its own window."></div>
+  </div>
+</section>
+
+<!-- The game -->
+<section id="play" class="screen play" hidden>
+  <header class="bar">
+    <div class="bar-title"><span class="mark" aria-hidden="true">W</span><span class="bar-name">Wunderkammer</span></div>
+    <div class="bar-turn" id="turn" aria-live="polite"></div>
+    <nav class="curators" id="curators" aria-label="Cabinets"></nav>
+    <button class="icon-btn" id="menu-btn" aria-label="Menu" title="Menu">☰</button>
+  </header>
+
+  <div class="table">
+    <div class="hall">
+      <div class="plan-head">
+        <h2 id="plan-title">Your cabinet</h2>
+        <p id="plan-note" class="plan-note"></p>
+      </div>
+      <div class="plan-wrap"><div id="plan" class="plan" role="grid" aria-label="The cabinet's floor plan"></div></div>
+      <div id="preview" class="preview" aria-live="polite"></div>
+    </div>
+
+    <aside class="side" id="side">
+      <section class="panel score-panel">
+        <h3>The tally</h3>
+        <div id="score" class="score"></div>
+      </section>
+      <section class="panel">
+        <h3>Goal cards</h3>
+        <div id="goals" class="goals"></div>
+      </section>
+      <section class="panel gazette">
+        <h3>The Salon's gazette</h3>
+        <div id="vogue" class="vogue"></div>
+      </section>
+      <section class="panel">
+        <button class="btn small" id="swap-btn" type="button">Rehang two works</button>
+        <p class="hint" id="swap-note"></p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="tray" id="tray">
+    <div class="tray-head">
+      <h2 id="hand-title">Your hand</h2>
+      <p id="hand-note" class="hand-note"></p>
+      <button class="btn small" id="side-btn" type="button">Goals &amp; tally</button>
+    </div>
+    <div class="hand" id="hand" role="listbox" aria-label="Your hand"></div>
+    <div class="confirm" id="confirm" hidden>
+      <button class="btn primary" id="confirm-btn" type="button">Hang it here</button>
+      <button class="btn" id="cancel-btn" type="button">Not there</button>
+    </div>
+  </footer>
+</section>
+
+<!-- Between turns, at one table -->
+<section id="curtain" class="screen curtain" hidden aria-live="assertive">
+  <div class="curtain-inner">
+    <p class="eyebrow" id="curtain-round"></p>
+    <h2 id="curtain-name"></h2>
+    <p id="curtain-note">The others, look away. Your hand is yours alone.</p>
+    <button class="btn primary" id="curtain-btn" type="button">Draw back the curtain</button>
+  </div>
+</section>
+
+<!-- The end -->
+<section id="end" class="screen end" hidden>
+  <div class="end-inner">
+    <p class="eyebrow">The exhibition opens</p>
+    <h1 id="end-title" class="masthead small"></h1>
+    <p id="end-sub" class="end-sub"></p>
+    <div id="standings" class="standings"></div>
+    <div id="galleries" class="galleries"></div>
+    <div class="actions">
+      <button class="btn primary" id="again-btn" type="button">Another game</button>
+      <button class="btn" id="same-btn" type="button">The same seed again</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="detail" class="detail" aria-labelledby="detail-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <div id="detail-body"></div>
+</dialog>
+
+<dialog id="menu" class="menu-dialog" aria-label="Menu">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2>Wunderkammer</h2>
+  <p id="menu-seed" class="hint"></p>
+  <p id="keep-note" class="hint"></p>
+  <div class="actions column">
+    <button class="btn" id="rules-btn" type="button">How to play</button>
+    <button class="btn" id="keep-btn" type="button">Keep every work for offline play</button>
+    <button class="btn" id="quit-btn" type="button">Leave this game</button>
+  </div>
+  <div class="install-slot" data-button="btn small" data-note="Plays offline, in its own window."></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="ghost" class="ghost" aria-hidden="true"></div>
+</body>
+</html>

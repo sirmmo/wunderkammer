@@ -1,0 +1,41 @@
+# Wunderkammer's numbers, used as $name in game.toml and taste.gbx. The simulator overrides them
+# (node vendor/opencurator/tools/simulate.mjs game --set culture_weight=3) to balance the scoring.
+
+# Adjacency: points for each tag two neighbouring works share.
+type_weight = 1
+culture_weight = 2
+era_weight = 1
+place_weight = 1
+subject_weight = 1
+material_weight = 1
+
+# Sequences: three or more in a straight line sharing a tag.
+seq3 = 2
+seq4 = 5
+seq5 = 8
+
+# The Rotunda multiplies the edges that touch it.
+rotunda = 2
+
+# The draft.
+rounds = 4
+hand = 7
+picks = 5
+solo_hand = 4
+swaps = 1
+
+# The solo target.
+target = 185
+
+# Fashion: the tags most in vogue at the end score for every work that carries them.
+vogue_top = 3
+vogue_points = 1
+
+# Taste (GlassBox maps on the world's regions).
+taste_decay = 0.15
+taste_diffuse = 0.2
+taste_origin = 2
+taste_jitter = 1
+taste_exhibit = 0.08
+grand_tour = 0.15
+chinoiserie = 0.1
