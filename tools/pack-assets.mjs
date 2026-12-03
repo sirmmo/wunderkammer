@@ -4,6 +4,8 @@
 //
 //   node tools/pack-assets.mjs [data folder] [out folder]      (default: data, data/packs)
 //
+// The works are those of data/artworks-long.json (both sets) when it exists, else artworks.json.
+// Works still in copyright have no image (`image: null`): only their records are packed.
 // - images: data/img/<id>.webp, IMAGES_PER_PACK works to a pack, concatenated in the works' order
 //   into img-<hash>.bin; the index gives each work its pack, offset and length;
 // - raw records: data/raw/<id>.json, RAW_PER_PACK to a pack, as one JSON object { id: record }
@@ -24,16 +26,20 @@ export const RAW_PER_PACK = 50;
 
 const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 12);
 
+/** The works file with every work: artworks-long.json when there is one. */
+export const worksFile = (dataDir) => join(dataDir, existsSync(join(dataDir, 'artworks-long.json')) ? 'artworks-long.json' : 'artworks.json');
+
 export function packAssets(dataDir, outDir) {
-  const doc = JSON.parse(readFileSync(join(dataDir, 'artworks.json'), 'utf8'));
+  const doc = JSON.parse(readFileSync(worksFile(dataDir), 'utf8'));
   const ids = doc.works.map((w) => w.id).sort();
   const byId = new Map(doc.works.map((w) => [w.id, w]));
+  const imaged = ids.filter((id) => byId.get(id).image);
   if (existsSync(outDir)) for (const f of readdirSync(outDir)) if (/^(img-|raw-)|^index\.json$/.test(f)) rmSync(join(outDir, f));
   mkdirSync(outDir, { recursive: true });
   const index = { version: 1, works: ids.length, images: {}, imagePacks: [], raw: {}, rawPacks: [] };
   let bytes = 0;
-  for (let i = 0; i < ids.length; i += IMAGES_PER_PACK) {
-    const group = ids.slice(i, i + IMAGES_PER_PACK);
+  for (let i = 0; i < imaged.length; i += IMAGES_PER_PACK) {
+    const group = imaged.slice(i, i + IMAGES_PER_PACK);
     const parts = []; let off = 0;
     const p = index.imagePacks.length;
     for (const id of group) {

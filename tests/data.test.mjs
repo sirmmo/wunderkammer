@@ -1,12 +1,18 @@
-// The dataset (data/artworks.json, built by OpenCurator's tools/dataset): every work has an image,
-// a credit and a licence, a source link, one valid tag per facet, and was made by 1750.
+// The dataset (built by OpenCurator's tools/dataset). data/artworks.json, the classic set that the
+// quick game deals: every work has an image, a credit and a licence, a source link, one valid tag
+// per facet, and was made by 1750. data/artworks-long.json, for the long campaign: the same classic
+// works and the modern set, begun after 1750, whose works in copyright come with no image at all.
+// Every work has a provenance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const doc = JSON.parse(readFileSync(new URL('data/artworks.json', root), 'utf8'));
+const long = JSON.parse(readFileSync(new URL('data/artworks-long.json', root), 'utf8'));
+const modern = long.works.filter((w) => w.set === 'modern');
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
+const FLAGS = ['colonial-era-acquisition', 'wartime-displacement', 'excavated', 'restituted', 'unknown-gaps'];
 
 test('2,000 to 4,000 works, each id once', () => {
   assert.ok(doc.works.length >= 2000 && doc.works.length <= 4000, `${doc.works.length} works`);
@@ -44,7 +50,7 @@ test('every work: valid tags, a date by 1750, an image, a credit, a licence, a s
 test('the images: small WebP files, none left over, under 100 MB in all', () => {
   const dir = new URL('data/img/', root);
   const files = readdirSync(dir);
-  const ids = new Set(doc.works.map((w) => `${w.id}.webp`));
+  const ids = new Set(long.works.filter((w) => w.image).map((w) => `${w.id}.webp`));
   assert.deepEqual(files.filter((f) => !ids.has(f)), [], 'images without a work');
   let total = 0;
   for (const f of files) {
@@ -78,7 +84,7 @@ test('open data: identifiers, links back, the source\'s own record, the exports'
   assert.ok(doc.works.filter((w) => w.qid).length > doc.works.length / 2, 'most works have a Wikidata QID');
   const json = JSON.parse(readFileSync(new URL('data/export/wunderkammer-artworks.json', root), 'utf8'));
   const rows = Array.isArray(json) ? json : json.works;
-  assert.equal(rows.length, doc.works.length);
+  assert.equal(rows.length, long.works.length, 'the exports hold both sets');
   // The CSV: a header and one record per work (quoted fields may hold line breaks).
   const csv = readFileSync(new URL('data/export/wunderkammer-artworks.csv', root), 'utf8');
   let records = 0; let quoted = false;
@@ -88,11 +94,73 @@ test('open data: identifiers, links back, the source\'s own record, the exports'
     else if (c === '\n' && !quoted) records++;
   }
   if (!csv.endsWith('\n')) records++;
-  assert.equal(records, doc.works.length + 1);
+  assert.equal(records, long.works.length + 1);
   assert.match(csv.split(/\r?\n/)[0], /(^|,)id,/);
 });
 
 test('the credits file names every work', () => {
   const credits = readFileSync(new URL('data/CREDITS.md', root), 'utf8');
-  for (const w of doc.works) assert.ok(credits.includes(w.source_url), `${w.id} is not in CREDITS.md`);
+  for (const w of long.works) assert.ok(credits.includes(w.source_url), `${w.id} is not in CREDITS.md`);
+});
+
+test('the long file: the classic works as they are, then the modern set, with the vocabulary extended', () => {
+  const classic = long.works.filter((w) => w.set === 'classic');
+  assert.deepEqual(classic, doc.works, 'the classic works are the same in both files');
+  assert.ok(doc.works.every((w) => w.set === 'classic'));
+  for (const f of FACETS) {
+    const base = doc.vocabulary[f];
+    assert.deepEqual(long.vocabulary[f].slice(0, base.length), base, `${f}: the classic values come first, unchanged`);
+  }
+  assert.ok(modern.length >= 1000 && modern.length <= 2500, `${modern.length} modern works`);
+  const values = Object.fromEntries(FACETS.map((f) => [f, new Set(long.vocabulary[f].map((v) => v[0]))]));
+  for (const w of modern) {
+    for (const f of FACETS) assert.ok(values[f].has(w.tags[f]), `${w.id}: ${f} ${w.tags[f]}`);
+    assert.ok(w.year_start >= 1751 && w.year_start <= w.year && w.year <= w.year_end, `${w.id}: ${w.year_start}-${w.year_end}`);
+    const era = long.vocabulary.era.find(([, , from, to]) => w.year >= from && w.year <= to);
+    assert.equal(w.tags.era, era[0], `${w.id}: era of ${w.year}`);
+    assert.ok(w.title && w.maker && w.date && w.museum, `${w.id}: title, maker, date, museum`);
+    assert.match(w.source_url, /^https:\/\//, `${w.id}: source_url`);
+    assert.ok(existsSync(new URL(`data/raw/${w.id}.json`, root)), `${w.id}: no raw record`);
+  }
+});
+
+test('works in copyright: no image anywhere, rights and a reason, a link to the museum', () => {
+  const dataOnly = modern.filter((w) => w.image === null);
+  assert.ok(dataOnly.length >= 200, `${dataOnly.length} data-only works`);
+  for (const w of dataOnly) {
+    assert.equal(w.rights, 'in copyright', w.id);
+    assert.ok(w.rights_reason.length > 20, `${w.id}: a reason`);
+    for (const k of ['image_url', 'image_page', 'image_licence', 'image_credit']) assert.equal(w[k], '', `${w.id}: ${k}`);
+    assert.ok(!existsSync(new URL(`data/img/${w.id}.webp`, root)), `${w.id}: an image file`);
+    assert.ok(w.museum_url || w.source_url, `${w.id}: a page to see it`);
+    const raw = readFileSync(new URL(`data/raw/${w.id}.json`, root), 'utf8');
+    assert.ok(!/"(primaryImage|primaryImageSmall|image_id|P18)"/.test(raw), `${w.id}: the raw record links an image`);
+  }
+  for (const w of long.works.filter((x) => x.image)) {
+    assert.equal(w.rights, 'public domain', w.id);
+    assert.ok(w.image_credit && /public domain|cc0/i.test(w.image_licence), `${w.id}: image credit and licence`);
+    assert.ok(existsSync(new URL(`data/${w.image}`, root)), `${w.id}: no image file`);
+    assert.ok(w.year_end <= 1930, `${w.id}: an image of a work ended in ${w.year_end}`);
+  }
+});
+
+test('provenance: every work has one; flags from the fixed list; claims with a source', () => {
+  for (const w of long.works) {
+    const p = w.provenance;
+    assert.ok(p && typeof p.text === 'string' && typeof p.from === 'string' && Array.isArray(p.flags), `${w.id}: provenance`);
+    for (const f of p.flags) assert.ok(FLAGS.includes(f), `${w.id}: flag ${f}`);
+    if (p.claim !== null) assert.match(p.claim.url, /^https:\/\//, `${w.id}: claim url`);
+    if (p.flags.length) assert.ok(p.text, `${w.id}: a flag with no text to support it`);
+  }
+});
+
+test('the modern set\'s balance: no culture above 8%, no type above 15%, of the images and of the whole', () => {
+  for (const list of [modern.filter((w) => w.image), long.works]) {
+    const n = list.length;
+    for (const f of ['culture', 'type']) {
+      const count = new Map();
+      for (const w of list) count.set(w.tags[f], (count.get(w.tags[f]) || 0) + 1);
+      for (const [v, c] of count) assert.ok(c / n <= (f === 'culture' ? 0.08 : 0.15) + 1e-9, `${f} ${v}: ${c} of ${n}`);
+    }
+  }
 });

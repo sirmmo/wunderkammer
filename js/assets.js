@@ -33,8 +33,11 @@ function fetchPack(name, kind) {
   return packs.get(name);
 }
 
-/** An image's URL now: its Blob URL, or a placeholder while its pack loads (or the single file, unpacked). */
+/** An image's URL now: its Blob URL, or a placeholder while its pack loads (or the single file, unpacked).
+ *  A work still in copyright (the long set's data-only works, `image: null`) never has an image:
+ *  its URL is the engraved empty frame of noImageUrl(), so every <img> shows it as it is. */
 export function imageUrl(w) {
+  if (!w.image) return noImageUrl(w);
   if (!index || !index.images[w.id]) return `data/${w.image}`;
   const u = urls.get(w.id);
   if (u) return u;
@@ -75,6 +78,71 @@ export async function rawRecord(id) {
 
 /** Every file a work's images and records come in, for offline play (the packs, or the single images). */
 export function assetUrls(works) {
-  if (!index) return works.map((w) => `data/${w.image}`);
+  if (!index) return works.filter((w) => w.image).map((w) => `data/${w.image}`);
   return ['data/packs/index.json', ...index.imagePacks.map((n) => `data/packs/${n}`), ...index.rawPacks.map((n) => `data/packs/${n}`)];
+}
+
+// ------------------------------------------------------------------------------------- no image
+// Works still in copyright come with their data and no image (DATA.md). In their place: an empty
+// frame, engraved in gilt lines on the dark of the case, with "Image in copyright" and the museum
+// that holds the work. noImageUrl() is that frame as an SVG data URL (for any <img>: cards, thumbs,
+// lots), noImageHTML() the same frame in HTML and CSS (.no-image in style.css), with the game's type
+// and a link to the museum's page, for the full card.
+
+const NI_CACHE = new Map();
+const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+
+/** Splits a name into at most two lines of about `n` characters. */
+function twoLines(text, n = 24) {
+  const words = String(text).split(/\s+/);
+  const lines = [''];
+  for (const w of words) {
+    const cur = lines[lines.length - 1];
+    if (cur && (cur + ' ' + w).length > n && lines.length < 2) lines.push(w);
+    else lines[lines.length - 1] = cur ? `${cur} ${w}` : w;
+  }
+  if (lines[1] && lines[1].length > n + 4) lines[1] = lines[1].slice(0, n + 2).replace(/\s+\S*$/, '') + '…';
+  return lines;
+}
+
+/** Where a work can be seen: its museum's name ("the museum" when unknown). */
+export const museumOf = (w) => (w.museum && w.museum !== 'unknown' ? w.museum : 'the museum');
+
+/** The empty engraved frame of a work in copyright, as an SVG data URL. */
+export function noImageUrl(w) {
+  const key = museumOf(w);
+  if (NI_CACHE.has(key)) return NI_CACHE.get(key);
+  const gilt = '#c9a456', pale = '#f2e7cd', dim = '#8b715a';
+  const lines = twoLines(key);
+  // Engraver's hatching inside the frame, a double rule, corner rosettes, and the cartouche.
+  const hatch = Array.from({ length: 30 }, (_, i) => `<line x1="${-60 + i * 14}" y1="44" x2="${-60 + i * 14 + 120}" y2="316"/>`).join('');
+  const corner = (x, y) => `<g transform="translate(${x} ${y})"><circle r="9"/><circle r="4"/><path d="M-9 0h18M0-9v18"/></g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360">
+<defs><clipPath id="c"><rect x="44" y="44" width="212" height="272"/></clipPath></defs>
+<g fill="none" stroke="${gilt}" stroke-width="2"><rect x="16" y="16" width="268" height="328"/><rect x="26" y="26" width="248" height="308" stroke-width="1"/><rect x="44" y="44" width="212" height="272" stroke-width="1.4"/></g>
+<g stroke="${gilt}" stroke-width="0.6" opacity="0.28" clip-path="url(#c)">${hatch}</g>
+<g fill="none" stroke="${gilt}" stroke-width="1.2">${corner(35, 35)}${corner(265, 35)}${corner(35, 325)}${corner(265, 325)}</g>
+<g><rect x="58" y="128" width="184" height="104" rx="6" fill="#22160f" stroke="${gilt}" stroke-width="1.2"/><rect x="63" y="133" width="174" height="94" rx="4" fill="none" stroke="${gilt}" stroke-width="0.5"/></g>
+<g font-family="'IM Fell English', 'Fell', Georgia, 'Times New Roman', serif" text-anchor="middle">
+<text x="150" y="160" fill="${pale}" font-size="15" letter-spacing="2.4">IMAGE IN COPYRIGHT</text>
+<text x="150" y="182" fill="${dim}" font-size="13" font-style="italic">see it at</text>
+${lines.map((l, i) => `<text x="150" y="${202 + i * 17}" fill="${pale}" font-size="14.5" font-style="italic">${xml(l)}</text>`).join('')}
+</g></svg>`;
+  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  NI_CACHE.set(key, url);
+  return url;
+}
+
+/** The same frame in HTML (style.css: .no-image), with a link to the work's page at its museum. */
+export function noImageHTML(w, esc = xml) {
+  const page = w.museum_url || (w.source !== 'wikidata' ? w.source_url : '') || w.source_url;
+  const museum = museumOf(w);
+  return `<div class="no-image" role="img" aria-label="${esc(`Image in copyright: see it at ${museum}`)}">
+  <div class="ni-cartouche">
+    <span class="ni-label">Image in copyright</span>
+    <span class="ni-at">see it at</span>
+    ${page ? `<a class="ni-museum" href="${esc(page)}" target="_blank" rel="noopener">${esc(museum)} ↗</a>` : `<span class="ni-museum">${esc(museum)}</span>`}
+  </div>
+  ${w.rights_reason ? `<p class="ni-why">${esc(w.rights_reason)}</p>` : ''}
+</div>`;
 }
