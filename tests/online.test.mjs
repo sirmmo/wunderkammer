@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { engineFromDir } from '../vendor/opencurator/src/node.js';
-import { createTable, createCampaignTable, tableFrom, follow, autoPick, QUICK_OPS, CAMPAIGN_OPS } from '../vendor/opencurator/src/table.js';
+import { createTable, createCampaignTable, tableFrom, follow, autoPick, QUICK_OPS, CAMPAIGN_OPS, LONG_OPS } from '../vendor/opencurator/src/table.js';
 import { playCampaign } from '../vendor/opencurator/src/simulate-campaign.js';
 
 const engine = await engineFromDir(new URL('../game/', import.meta.url).pathname);
@@ -148,7 +148,9 @@ test('the campaign alone plays as it did before online play (fingerprints record
 test('the room server takes every op the tables send (when the Lilienstern checkout is beside this one)', { skip: !existsSync(new URL('../../../lilienstern/crates/lilienstern-server/src/room.rs', import.meta.url)) }, () => {
   const rs = readFileSync(new URL('../../../lilienstern/crates/lilienstern-server/src/room.rs', import.meta.url), 'utf8');
   const ops = new Map([...rs.matchAll(/\("([a-z]+)", &\[([^\]]*)\]\)/g)].map((m) => [m[1], [...m[2].matchAll(/"(\w+)"/g)].map((x) => x[1])]));
-  for (const op of [...QUICK_OPS, ...CAMPAIGN_OPS]) assert.ok(ops.has(op), `the server lacks ${op}`);
+  for (const op of [...QUICK_OPS, ...CAMPAIGN_OPS, ...LONG_OPS]) assert.ok(ops.has(op), `the server lacks ${op}`);
+  assert.deepEqual(ops.get('fund'), ['project']);
+  assert.deepEqual(ops.get('retire'), []);
   assert.deepEqual(ops.get('hang'), ['work', 'at', 'turn']);
   assert.deepEqual(ops.get('bid'), ['lot', 'amount']);
   assert.deepEqual(ops.get('answer'), ['event', 'option']);

@@ -1078,3 +1078,73 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
   .big-table .strip .long { display: none; }
   .big-table .strip .short { display: inline; }
 }
+
+/* ------------------------------------------------------------------ the long campaign */
+.modes { flex-wrap: wrap; }
+.l-start select { font: inherit; padding: 0.25rem 0.4rem; background: var(--card); border: 1px solid var(--rule); color: var(--ink); max-width: 100%; }
+.l-start { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin: 0.6rem 0 0.2rem; font-family: var(--caps); letter-spacing: 0.06em; }
+.camp .bar-turn .era-name { font-family: var(--caps); letter-spacing: 0.08em; color: #e9d7ad; border: 1px solid rgba(233, 215, 173, 0.35); padding: 0 0.4rem; border-radius: 2px; white-space: nowrap; }
+.c-stats .cond.low { color: #f0a48a; }
+.prov-mark.lent { background: var(--lapis); }
+
+.institution .era-line { margin: 0 0 0.5rem; font-size: 0.92rem; color: var(--ink-2); }
+.institution .era-line b { display: block; font-family: var(--display); font-weight: normal; font-size: 1.1rem; color: var(--ink); }
+.gauge { display: grid; grid-template-columns: 6.2rem 1fr auto; align-items: center; gap: 0.5rem; margin: 0.25rem 0; font-size: 0.88rem; }
+.gauge span { font-family: var(--caps); letter-spacing: 0.06em; color: var(--ink-3); }
+.gauge i { height: 7px; background: linear-gradient(90deg, var(--verdigris) var(--v), rgba(90, 60, 30, 0.15) var(--v)); border: 1px solid var(--rule); }
+.gauge i.low { background: linear-gradient(90deg, var(--claret-2) var(--v), rgba(90, 60, 30, 0.15) var(--v)); }
+.gauge b { font-family: var(--display); font-weight: normal; white-space: nowrap; }
+.projects { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.project { border-top: 1px solid var(--rule); padding-top: 0.45rem; }
+.project b { font-family: var(--display); font-weight: normal; font-size: 1.02rem; }
+.project .state { font-family: var(--caps); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--verdigris); border: 1px solid currentColor; padding: 0 0.3rem; }
+.project p { margin: 0.15rem 0 0.35rem; font-size: 0.85rem; color: var(--ink-2); }
+.project .tour-works { display: block; font-size: 0.78rem; color: var(--ink-3); margin-bottom: 0.3rem; font-style: italic; }
+.project .btn[disabled] { opacity: 0.7; white-space: normal; text-align: left; }
+.prov-words .pw { display: inline-block; font-weight: normal; font-size: 0.82rem; border: 1px solid var(--rule); padding: 0 0.35rem; margin: 0 0.2rem 0.2rem 0; border-radius: 2px; background: rgba(255, 250, 235, 0.6); }
+.prov-words .pw.bad { color: var(--claret); border-color: rgba(124, 31, 40, 0.5); }
+.prov-words .pw.good { color: var(--verdigris); border-color: rgba(61, 106, 92, 0.5); }
+.prov-real small, .prov-real .flags { color: var(--ink-3); }
+.lot-facts dd.bad { color: var(--claret); }
+.tcard .src, .question .src { margin: 0.2rem 0 0; font-size: 0.85rem; }
+.era-card { border: 1px solid var(--ink-2); box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--rule); background: var(--card); padding: 0.8rem 1rem; }
+.era-card h4 { font-size: 1.45rem; margin: 0.1rem 0 0.3rem; }
+.era-card .era-rules { font-family: var(--caps); font-size: 0.8rem; letter-spacing: 0.05em; color: var(--ink-3); }
+.era-card .era-verdict { border-top: 1px solid var(--rule); padding-top: 0.4rem; }
+.bid .cur { margin-left: 0.2rem; }
+
+.record { margin: 1.2rem 0; text-align: left; }
+.record h2 { text-align: center; font-family: var(--display); font-weight: normal; }
+.record-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; margin: 0.8rem 0 1rem; }
+.record-facts div { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; background: rgba(255, 250, 235, 0.5); }
+.record-facts span { display: block; font-family: var(--caps); letter-spacing: 0.06em; font-size: 0.8rem; color: var(--ink-3); }
+.record-facts b { display: block; font-family: var(--display); font-weight: normal; font-size: 1.25rem; }
+.record-facts small { color: var(--ink-2); }
+.era-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 1rem; }
+.era-table th, .era-table td { border-bottom: 1px solid var(--rule); padding: 0.3rem 0.4rem; text-align: left; }
+.era-table th { font-family: var(--caps); font-weight: normal; letter-spacing: 0.06em; color: var(--ink-3); font-size: 0.85rem; }
+.era-table tr.first td { color: var(--claret); }
+.firsts { columns: 2 16rem; padding-left: 1.2rem; }
+.firsts b { font-family: var(--display); font-weight: normal; margin-right: 0.3rem; }
+
+/* The ages' looks: the engraved style stays; later ages bring their own small touches. */
+body[data-era="great-museums"] .camp .bar, body[data-era="great-museums"] .end { --rule: #a98f63; }
+body[data-era="great-museums"] .tabs [role=tab][aria-selected=true] { border-bottom-style: double; border-bottom-width: 3px; }
+body[data-era="wars"] { --paper: #e9e2cf; --paper-2: #ddd3ba; --card: #f1ead7; --rule: #9d927b; }
+body[data-era="wars"] .camp .bar { background: #2b2722; }
+body[data-era="wars"] .era-name, body[data-era="wars"] .era-card .era-rules { font-family: 'Courier New', Courier, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+body[data-era="public-museum"], body[data-era="blockbuster"], body[data-era="today"], body[data-era="tomorrow"] { --ui: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+body[data-era="public-museum"] { --paper: #efe8d6; --card: #f8f3e6; }
+body[data-era="public-museum"] .tabs [role=tab], body[data-era="public-museum"] .c-stats { font-family: var(--ui); letter-spacing: 0.02em; }
+body[data-era="blockbuster"] { --paper: #f1ece0; --card: #fbf8ef; --claret: #a3281e; --claret-2: #c4372b; }
+body[data-era="blockbuster"] .tabs [role=tab], body[data-era="blockbuster"] .c-stats, body[data-era="blockbuster"] .era-name { font-family: var(--ui); text-transform: uppercase; font-size: 0.82rem; letter-spacing: 0.09em; }
+body[data-era="today"], body[data-era="tomorrow"] { --paper: #f4f1ea; --paper-2: #ebe6da; --card: #fdfcf8; --rule: #c9bfa9; }
+body[data-era="today"] .tabs [role=tab], body[data-era="today"] .c-stats, body[data-era="today"] .era-name, body[data-era="today"] .hint,
+body[data-era="tomorrow"] .tabs [role=tab], body[data-era="tomorrow"] .c-stats, body[data-era="tomorrow"] .era-name, body[data-era="tomorrow"] .hint { font-family: var(--ui); }
+body[data-era="today"] .tabs [role=tab], body[data-era="tomorrow"] .tabs [role=tab] { font-size: 0.86rem; letter-spacing: 0.01em; }
+body[data-era="tomorrow"] .camp .bar { background: linear-gradient(90deg, #1f2430, #2b2230); }
+/* The map: the century's engraving; from the wars a cleaner chart, today a flat one. */
+body[data-era="wars"] .map .coast, body[data-era="public-museum"] .map .coast { filter: none; stroke-width: 0.9; }
+body[data-era="blockbuster"] .map .coast, body[data-era="today"] .map .coast, body[data-era="tomorrow"] .map .coast { filter: none; fill: #ece6d6; stroke: #8f8676; stroke-width: 0.6; }
+body[data-era="blockbuster"] .map .route, body[data-era="today"] .map .route, body[data-era="tomorrow"] .map .route { stroke-dasharray: 6 4; }
+body[data-era="today"] .map .graticule, body[data-era="tomorrow"] .map .graticule { opacity: 0.45; }

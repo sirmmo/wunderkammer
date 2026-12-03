@@ -1,0 +1,642 @@
+# History, 1851 to 2025: the long campaign's timeline after the century's (history.cur), in
+# OpenCurator's event blocks. A `year` fires the event once, in the turn that holds the date;
+# `after` keeps a chain in order when the timeline is shuffled (within its era). Each card's title
+# and text, its fictional twin, and its source are in long.json (written by tools/long-texts.py).
+# Every event changes a rule or asks a question. Every number is in params.toml.
+
+# ------------------------------------------------------------------------- the great museums, 1850-1914
+
+event great-exhibition
+    year 1851
+    do public add 0.2
+    do map Movement.design add 1.5
+    do raise great-exhibition
+end
+
+event museum-of-manufactures
+    year 1852
+    after great-exhibition
+    do public add 0.1
+    do map Taste.type.design add 1
+    do raise museum-of-manufactures
+end
+
+event perry-japan
+    year 1853
+    do open east-asia
+    do risk east-asia add -0.05
+    do raise perry-japan
+end
+
+event indian-rebellion
+    year 1857
+    do risk south-asia add 0.2
+    do close south-asia 1
+    do raise indian-rebellion
+end
+
+# Works taken from the Summer Palace reach Europe's sale rooms, and every museum is offered some.
+event summer-palace
+    year 1860
+    scope museum
+    do offer spoils 2 culture=chinese
+    do raise summer-palace
+end
+
+event salon-des-refuses
+    year 1863
+    do map Movement.impressionism add 1
+    do raise salon-des-refuses
+end
+
+event paris-exposition-1867
+    year 1867
+    do map Movement.japonisme add 2.5
+    do lot culture=japanese
+    do raise paris-exposition-1867
+end
+
+event suez-canal
+    year 1869
+    do risk south-asia add -0.05
+    do risk southeast-asia add -0.05
+    do risk east-asia add -0.05
+    do raise suez-canal
+end
+
+event met-founded
+    year 1870
+    do public add 0.1
+    do prices mul 1.05
+    do raise met-founded
+end
+
+event franco-prussian-war
+    year 1870
+    do map War add 1.5 at western-europe
+    do map War add 1 at central-europe
+    do prices mul 0.9
+    do raise franco-prussian-war
+end
+
+event impressionists
+    year 1874
+    do map Movement.impressionism add 2
+    do raise impressionists
+end
+
+event berlin-conference
+    year 1884
+    do risk sub-saharan-africa add -0.04
+    do raise berlin-conference
+end
+
+event kodak
+    year 1888
+    do map Movement.photography add 2
+    do raise kodak
+end
+
+event benin-1897
+    year 1897
+    scope museum
+    do offer spoils 2 culture=african
+    do raise benin-1897
+end
+
+event paris-exposition-1900
+    year 1900
+    do public add 0.1
+    do map Movement.design add 1
+    do raise paris-exposition-1900
+end
+
+event mona-lisa-stolen
+    year 1911
+    do public add 0.05
+    do raise mona-lisa-stolen
+end
+
+event armory-show
+    year 1913
+    do map Movement.modernism add 2
+    do raise armory-show
+end
+
+# ------------------------------------------------------------------------- the wars, 1914-1945
+
+event first-world-war
+    year 1914
+    do map War add 3 at western-europe
+    do map War add 2 at central-europe
+    do map War add 1 at near-east
+    do close central-europe 2
+    do close near-east 2
+    do public mul 0.6
+    do prices mul 0.8
+    do raise first-world-war
+end
+
+event evacuation-1914
+    year 1914
+    after first-world-war
+    scope museum
+    do question evacuate
+    do raise evacuation-1914
+end
+
+event war-1916
+    year 1916
+    after first-world-war
+    do map War add 2 at western-europe
+    do raise war-1916
+end
+
+event russian-revolution
+    year 1917
+    do close central-europe 1
+    do raise russian-revolution
+end
+
+event armistice
+    year 1918
+    after first-world-war
+    do map War set 0 at western-europe
+    do public mul 1.5
+    do prices mul 1.1
+    do raise armistice
+end
+
+event versailles
+    year 1919
+    after armistice
+    do public add 0.05
+    do raise versailles
+end
+
+event tutankhamun-found
+    year 1922
+    do map Movement.egyptomania add 2.5
+    do close north-africa 1
+    do raise tutankhamun-found
+end
+
+event moma-opens
+    year 1929
+    do map Movement.modernism add 1.5
+    do raise moma-opens
+end
+
+event wall-street-crash
+    year 1929
+    do prices mul 0.6
+    do public mul 0.85
+    do raise wall-street-crash
+end
+
+event hermitage-sales
+    year 1930
+    do lot type=painting
+    do raise hermitage-sales
+end
+
+event athens-charter
+    year 1931
+    do condition add 5
+    do raise athens-charter
+end
+
+event degenerate-art
+    year 1937
+    do loot 4 era=turn-of-century|interwar
+    do raise degenerate-art
+end
+
+event lucerne-auction
+    year 1939
+    after degenerate-art
+    do lot looted
+    do raise lucerne-auction
+end
+
+event second-world-war
+    year 1939
+    do map War add 3 at western-europe
+    do map War add 3 at central-europe
+    do map War add 1.5 at southern-europe
+    do map War add 2 at east-asia
+    do close central-europe 3
+    do close southern-europe 2
+    do close east-asia 3
+    do public mul 0.5
+    do prices mul 0.8
+    do raise second-world-war
+end
+
+event evacuation-1939
+    year 1939
+    after second-world-war
+    scope museum
+    do question evacuate
+    do raise evacuation-1939
+end
+
+event occupation
+    year 1940
+    after second-world-war
+    do map War add 2 at western-europe
+    do loot 10 place=western-europe|central-europe|southern-europe
+    do raise occupation
+end
+
+event seizures
+    year 1940
+    after occupation
+    scope museum
+    if evacuated is 0
+    chance 0.6
+    do seize 2
+    do raise seizures
+end
+
+event picture-of-the-month
+    year 1942
+    do public add 0.05
+    do raise picture-of-the-month
+end
+
+event monuments-men
+    year 1943
+    after second-world-war
+    do map War add 2 at western-europe
+    do map War add 2 at central-europe
+    do raise monuments-men
+end
+
+event war-ends
+    year 1945
+    after second-world-war
+    do map War set 0 at western-europe
+    do map War set 0 at central-europe
+    do public mul 1.8
+    do prices mul 1.2
+    do raise war-ends
+end
+
+event works-recovered
+    year 1945
+    after monuments-men
+    scope museum
+    do recover 0.75
+    do raise works-recovered
+end
+
+# ------------------------------------------------------------------------- the public museum, 1945-1970
+
+event icom-founded
+    year 1946
+    do public add 0.1
+    do raise icom-founded
+end
+
+event arts-council
+    year 1946
+    do grant mul 1.2
+    do raise arts-council
+end
+
+event indian-independence
+    year 1947
+    do open south-asia
+    do raise indian-independence
+end
+
+event hague-convention
+    year 1954
+    do risk near-east add -0.05
+    do risk southern-europe add -0.03
+    do raise hague-convention
+end
+
+event guggenheim-opens
+    year 1959
+    do map Movement.modernism add 1
+    do raise guggenheim-opens
+end
+
+event year-of-africa
+    year 1960
+    do map Movement.global add 1
+    do raise year-of-africa
+end
+
+event mona-lisa-america
+    year 1963
+    do public add 0.15
+    do raise mona-lisa-america
+end
+
+event florence-flood
+    year 1966
+    scope museum
+    do question conservators
+    do raise florence-flood
+end
+
+# ------------------------------------------------------------------------- the blockbuster, 1970-2000
+
+event unesco-1970
+    year 1970
+    do prices mul 1.1
+    do raise unesco-1970
+end
+
+event tutankhamun-tour
+    year 1972
+    scope museum
+    do question exhibition
+    do raise tutankhamun-tour
+end
+
+event world-heritage
+    year 1972
+    do map Movement.global add 0.5
+    do raise world-heritage
+end
+
+event oil-crisis
+    year 1973
+    do grant mul 0.85
+    do prices mul 0.9
+    do raise oil-crisis
+end
+
+event un-resolution-3187
+    year 1973
+    do map Movement.global add 1
+    do raise un-resolution-3187
+end
+
+event pompidou
+    year 1977
+    do map Movement.modernism add 1
+    do public add 0.1
+    do raise pompidou
+end
+
+event mbow-plea
+    year 1978
+    do map Movement.global add 1
+    do raise mbow-plea
+end
+
+event mercouri
+    year 1982
+    scope museum
+    if holds culture=greek prov=spoils|colonial atLeast 1
+    do ask claim culture=greek prov=spoils|colonial
+    do raise mercouri
+end
+
+event louvre-pyramid
+    year 1989
+    do public add 0.1
+    do raise louvre-pyramid
+end
+
+event gardner-theft
+    year 1990
+    scope museum
+    do question security
+    do raise gardner-theft
+end
+
+event nagpra
+    year 1990
+    scope museum
+    if holds culture=native-american atLeast 1
+    do ask claim culture=native-american
+    do raise nagpra
+end
+
+event unidroit
+    year 1995
+    do prices mul 0.95
+    do raise unidroit
+end
+
+event bilbao
+    year 1997
+    do public add 0.15
+    do raise bilbao
+end
+
+event washington-principles
+    year 1998
+    scope museum
+    if holds prov=looted atLeast 1
+    do ask claim prov=looted
+    do raise washington-principles
+end
+
+# ------------------------------------------------------------------------- repatriation and open access, 2000-2025
+
+event tate-modern
+    year 2000
+    do map Movement.modernism add 1
+    do public add 0.1
+    do raise tate-modern
+end
+
+event universal-museums
+    year 2002
+    do map Movement.global add 0.5
+    do raise universal-museums
+end
+
+event iraq-museum
+    year 2003
+    do loot 6 place=near-east
+    do raise iraq-museum
+end
+
+event getty-returns
+    year 2007
+    scope museum
+    if holds prov=gaps atLeast 1
+    do ask claim prov=gaps
+    do raise getty-returns
+end
+
+event financial-crisis
+    year 2008
+    do prices mul 0.85
+    do grant mul 0.9
+    do raise financial-crisis
+end
+
+event acropolis-museum
+    year 2009
+    do map Taste.culture.greek add 1
+    do raise acropolis-museum
+end
+
+event rijksstudio
+    year 2012
+    scope museum
+    if open is 0
+    if digitised atLeast 1
+    do question open-access
+    do raise rijksstudio
+end
+
+event palmyra
+    year 2015
+    do risk near-east add 0.2
+    do loot 3 place=near-east
+    do raise palmyra
+end
+
+event tate-bp
+    year 2016
+    scope museum
+    if sponsor atLeast 1
+    do question protest
+    do raise tate-bp
+end
+
+event met-open-access
+    year 2017
+    scope museum
+    if open is 0
+    if digitised atLeast 1
+    do question open-access
+    do raise met-open-access
+end
+
+event ouagadougou
+    year 2017
+    do map Movement.global add 1.5
+    do raise ouagadougou
+end
+
+event sarr-savoy
+    year 2018
+    after ouagadougou
+    do map Movement.global add 1
+    do raise sarr-savoy
+end
+
+event covid
+    year 2020
+    do public mul 0.4
+    do raise covid
+end
+
+event reopening
+    year 2021
+    after covid
+    do public mul 2.3
+    do raise reopening
+end
+
+event abomey
+    year 2021
+    after sarr-savoy
+    do map Movement.global add 1
+    do raise abomey
+end
+
+event benin-returns
+    year 2022
+    scope museum
+    if holds culture=african atLeast 1
+    do ask claim culture=african
+    do raise benin-returns
+end
+
+event icom-definition
+    year 2022
+    do map Movement.global add 0.5
+    do raise icom-definition
+end
+
+event sunflowers-soup
+    year 2022
+    do money add -$glazing_cost
+    do raise sunflowers-soup
+end
+
+event british-museum-thefts
+    year 2023
+    scope museum
+    do question security
+    do raise british-museum-thefts
+end
+
+event library-cyberattack
+    year 2023
+    scope museum
+    if digitised atLeast 1
+    do money add -$cyber_cost
+    do raise library-cyberattack
+end
+
+event nagpra-2024
+    year 2024
+    scope museum
+    if holds culture=native-american atLeast 1
+    do ask claim culture=native-american
+    do raise nagpra-2024
+end
+
+# ------------------------------------------------------------------------- the questions history asks
+
+decision send-conservators
+    for conservators
+    label Send conservators
+    if money atLeast $conservators_cost
+    do money add -$conservators_cost
+    do reputation add 3
+    do goodwill add 0.5
+    weight 0.5
+end
+
+decision keep-conservators
+    for conservators
+    label Keep them at home
+    default
+    weight 0.4
+end
+
+decision audit-security
+    for security
+    label Audit the collection and its guards
+    if money atLeast $security_cost
+    do money add -$security_cost
+    do condition add 5
+    do reputation add 1
+    weight 1
+end
+
+decision trust-security
+    for security
+    label Trust the guards as they are
+    default
+    do reputation add -1
+    weight 0
+end
+
+decision release-images
+    for open-access
+    label Release your images too
+    do project open
+    weight era 0.2
+end
+
+decision keep-images
+    for open-access
+    label Keep them
+    default
+    weight 1
+end

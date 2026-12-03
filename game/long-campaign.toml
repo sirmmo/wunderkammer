@@ -1,0 +1,795 @@
+# Wunderkammer's long campaign: a museum's life from 1750 to the present and beyond, on
+# OpenCurator's long campaign (https://ingmmo.com/opencurator/long.html). long.toml includes this
+# file. It has no last turn: past the present (2026) history ends and the events of the age carry
+# on by chance, until the curators retire the museum. Every number is in params.toml.
+#
+# The scripts: long.gbx (GlassBox: the upkeep of works, wings and expeditions, dearer as wages rise
+# with the ages; the movements of taste), history.cur (1750 to 1850, as in the century's campaign),
+# history-modern.cur (1851 to 2025: the great museums, the wars, the public museum, the
+# blockbuster, repatriation and open access), museum-long.cur (a museum's fortunes through the
+# ages: gifts, dealers, claims and their answers, sponsors, protests, cuts) and future.cur (after
+# the present: the issues of the age, drawn by chance). The texts: campaign.json, then long.json.
+#
+# Money is counted in guineas (gns), a fixed unit worth what a guinea was worth in 1750, so that
+# prices can be compared across the ages: the art market's prices, wages and visitors rise by the
+# eras' numbers below, not by inflation.
+
+[campaign]
+name = "The Long Campaign"
+start = 1750
+endless = true
+present = 2026
+years = $campaign_years
+scripts = ["long.gbx", "history.cur", "history-modern.cur", "museum-long.cur", "future.cur"]
+texts = ["campaign.json", "long.json"]
+timelines = ["history", "random"]
+currency = ["", " gns"]
+money = $start_money
+reputation = $start_reputation
+founding = $founding
+goals = 3
+first_wing = "The Cabinet"
+ranks = [
+  [0, "A cabinet of curiosities, still"],
+  [$long_rank_2, "A respectable collection"],
+  [$long_rank_3, "A museum of note"],
+  [$long_rank_4, "A national museum"],
+  [$long_rank_5, "The museum of the age"],
+]
+
+[campaign.fame]
+maker = $fame_maker
+maker_wikidata = $fame_maker_wikidata
+wikidata = $fame_wikidata
+rare = $fame_rare
+rare_below = $fame_rare_below
+rare_facets = ["culture", "type"]
+age_facet = "era"
+age = { antiquity = $fame_antiquity, late-antiquity = $fame_late_antiquity, middle-ages = $fame_middle_ages, renaissance = $fame_renaissance }
+
+[campaign.economy]
+fame_weight = $fame_weight
+taste_weight = $taste_weight
+visitors_per_point = $visitors_per_point
+ticket = $ticket
+rep_base = $rep_base
+rep_scale = $rep_scale
+value_base = $value_base
+value_fame = $value_fame
+value_taste = $value_taste
+move_cost = $move_cost
+unpaid_rep = $unpaid_rep
+rep_recover = $rep_recover
+rep_rest = $rep_rest
+return_rep = $long_return_rep
+
+[campaign.wings]
+cost = $wing_cost
+growth = $wing_growth
+
+[campaign.expedition]
+cost = $expedition_cost
+step_cost = $expedition_step
+speed = $expedition_speed
+dig = $expedition_dig
+finds = $expedition_finds
+max = $expedition_max
+delay = $expedition_delay
+emit = $expedition_emit
+spoils_cost = $spoils_cost
+spoils_dig = $spoils_dig
+spoils_finds = $spoils_finds
+spoils_rep = $spoils_rep
+spoils_heat = $spoils_heat
+
+[campaign.auction]
+lots = $auction_lots
+reserve = $auction_reserve
+increment = $auction_increment
+interest = $auction_interest
+like = $auction_like
+jitter = $auction_jitter
+
+[campaign.loan]
+turns = $loan_turns
+fee = $loan_fee
+rep = $loan_rep
+fame = $loan_fame
+min_reputation = $loan_min_reputation
+slots = $loan_slots
+
+[campaign.sale]
+share = $sale_share
+rep = $sale_rep
+spoils_share = $sale_spoils_share
+
+# A commission brings a work made in the last thirty years: in the long campaign, new art.
+[campaign.commission]
+cost = $commission_cost
+turns = 1
+window = 30
+latest = 1725
+
+[campaign.rivals]
+stipend = $rival_stipend
+buy = $rival_buy
+wing_margin = $rival_wing_margin
+bid = 1
+
+[campaign.taste]
+decay = $campaign_taste_decay
+diffuse = $campaign_taste_diffuse
+origin = 2
+jitter = 1
+exhibit = $campaign_taste_exhibit
+steps = 1
+
+[campaign.fair]
+hand = $fair_hand
+picks = $fair_picks
+markup = $fair_markup
+discount = $fair_discount
+taste = $fair_taste
+rivals = 1
+rival_margin = $fair_rival_margin
+rival_reserve = $fair_rival_reserve
+
+# The standing in an era (and when the museum retires): quality + the era's visitors x visitors
+# (and its online visitors x [campaign.record] online) + reputation x reputation + (cultures +
+# kinds held) x breadth + money x money.
+[campaign.final]
+quality = $final_quality
+visitors = $long_final_visitors
+reputation = $final_reputation
+breadth = $final_breadth
+money = $long_final_money
+
+[campaign.record]
+decade = 10
+online = $long_final_online
+
+# ---------------------------------------------------------------------------------------------
+# The long campaign's own numbers.
+
+# Conservation: each work's need (its material's, plus its age's) x cost x the era's `care`, a
+# turn; a stored work's at `store`; climate control halves it. Crowds (more visitors than the hung
+# places hold well, `capacity` each a turn) raise it and wear the building's condition by `wear`
+# for each crowd's worth over; unpaid bills wear it by `unpaid`; it mends by `recover` a turn.
+[campaign.care]
+cost = $care_cost
+store = $care_store
+climate = $care_climate
+capacity = $care_capacity
+crowd = $care_crowd
+wear = $care_wear
+recover = $care_recover
+unpaid = $care_unpaid
+materials = { paper = 2, parchment = 2.5, photo = 2.5, cloth = 2, plastic = 2.5, natural = 2, paint = 1.5, wood = 1.2, ivory = 1.2, glass = 1, clay = 0.6, iron = 0.8, bronze = 0.5, silver = 0.5, gold = 0.3, stone = 0.3 }
+ages = { antiquity = 1, late-antiquity = 0.8, middle-ages = 0.6, renaissance = 0.4, baroque = 0.3, early-18th = 0.2, enlightenment = 0.2, 19th-century = 0.1 }
+
+# Climate control: from 1950, a price for each wing, and its upkeep a turn for each.
+[campaign.climate]
+cost = $climate_cost
+upkeep = $climate_upkeep
+from = 1950
+
+# Digitisation: a cost per work; online visitors for every work digitised, three times as many for
+# a work released (open access: public-domain works only; a work in copyright cannot be).
+[campaign.digital]
+from = 1995
+open_from = 2012
+cost = $digital_cost
+online = $digital_online
+open_online = $digital_open_online
+open_rep = $digital_open_rep
+rep_turn = $digital_rep_turn
+rep_cap = $digital_rep_cap
+
+# A touring exhibition: the museum's most famous works hung, away for `turns`, earning `fee` x
+# their value a turn (the borrowers pay, and insure them), renown and reputation when they are home.
+[campaign.tour]
+works = $tour_works
+turns = $tour_turns
+fee = $tour_fee
+renown = 1
+rep = $tour_rep
+min_reputation = $tour_min_reputation
+
+[campaign.shop]
+cost = $shop_cost
+rate = $shop_rate
+upkeep = $shop_upkeep
+
+# Timed tickets: no more visitors than the hung places hold well (x cap).
+[campaign.timed]
+cap = 1
+rep = 0
+
+# Claims and the market: a contested work hung costs `visitors` of the visitors (at most
+# `max_visitors`); works looted in a war sell at `loot_discount`; a work sold comes back to the
+# market `resale` turns later; a rival keeps at most `store_cap` works stored and takes up the
+# projects of its age with a chance of `adopt` a turn. Works acquired far from home before
+# `colonial_until` count as colonial-era acquisitions. The UNESCO rule watches antiquities and the
+# works of the regions most plundered: bought without documented provenance, they have gaps.
+[campaign.claims]
+visitors = $claim_visitors
+max_visitors = 0.3
+loot_discount = $loot_discount
+resale = 12
+store_cap = 24
+adopt = $rival_adopt
+colonial_until = 1960
+unesco = ["era=antiquity|late-antiquity|middle-ages", "place=near-east|persia|south-asia|southeast-asia|east-asia|north-africa|sub-saharan-africa|mesoamerica|south-america|oceania"]
+
+[campaign.war]
+evacuated_visitors = $evacuated_visitors
+
+# ---------------------------------------------------------------------------------------------
+# The eras. Each holds from its year: its numbers (tourism and tickets multiply the visitors and
+# what they pay; prices the art market's; care the cost of conservation; insurance a share of the
+# value hung, a turn; grant and sponsor what the state and sponsors give a turn; store the keepers'
+# wages for each stored work; deaccession the reputation a sale costs, more than the century's;
+# rival_stipend the rivals' patrons) and its rules (whether spoils may be taken; the UNESCO rule;
+# what may be funded; whether finds are shared with the country, `partnership`).
+
+[[campaign.era]]
+id = "enlightenment"
+name = "The age of cabinets"
+short = "Cabinets"
+from = 1750
+text = "Princely cabinets become public museums; the Grand Tour, the antique, and the spoils of war."
+tourism = 1
+spoils = true
+permit = "With permission"
+spoils_label = "For spoils"
+
+[[campaign.era]]
+id = "great-museums"
+name = "The great museums"
+short = "Great museums"
+from = 1850
+text = "World's fairs and national museums; photography; the market in works brought back from the colonies."
+tourism = $era2_tourism
+prices = $era2_prices
+care = $era2_care
+store = $era2_store
+deaccession = 1
+rival_stipend = 1.5
+spoils = true
+expedition_risk = 0.7
+permit = "An expedition with permission"
+spoils_label = "A punitive expedition"
+
+[[campaign.era]]
+id = "wars"
+name = "The wars"
+short = "The wars"
+from = 1914
+text = "Collections evacuated, museums bombed, works seized and moved; the Monuments Men."
+tourism = $era3_tourism
+ticket = 0.9
+prices = $era3_prices
+care = $era3_care
+insurance = $era3_insurance
+grant = $era3_grant
+store = $era3_store
+deaccession = 2
+rival_stipend = 2
+spoils = false
+expedition_risk = 0.6
+expedition_finds = 0.8
+climate = false
+permit = "An excavation with a permit"
+spoils_label = "No longer: spoils are a crime of war"
+
+[[campaign.era]]
+id = "public-museum"
+name = "The public museum"
+short = "Public museum"
+from = 1945
+text = "Reconstruction; claims for wartime looting; the state pays; provenance starts to matter."
+tourism = $era4_tourism
+ticket = 0.8
+prices = $era4_prices
+care = $era4_care
+insurance = $era4_insurance
+grant = $era4_grant
+store = $era4_store
+deaccession = 3
+rival_stipend = 3
+spoils = false
+expedition_risk = 0.4
+expedition_finds = 0.7
+expedition_speed = 1
+climate = true
+loan_slots = 1
+permit = "An excavation with a permit"
+spoils_label = "No longer: spoils are a crime of war"
+
+[[campaign.era]]
+id = "blockbuster"
+name = "The blockbuster"
+short = "Blockbusters"
+from = 1970
+text = "Touring exhibitions, insurance and loans; climate control and conservation; sponsors, the shop; the UNESCO rule."
+tourism = $era5_tourism
+ticket = 0.8
+prices = $era5_prices
+care = $era5_care
+insurance = $era5_insurance
+grant = $era5_grant
+sponsor = $era5_sponsor
+store = $era5_store
+deaccession = 4
+rival_stipend = 4
+spoils = false
+unesco = true
+partnership = true
+expedition_risk = 0.3
+expedition_finds = 0.5
+expedition_speed = 1
+climate = true
+digital = true
+shop = true
+tour = true
+loan_slots = 2
+permit = "A partnership: finds shared with the country"
+spoils_label = "No longer: the market is regulated"
+
+[[campaign.era]]
+id = "today"
+name = "Repatriation and open access"
+short = "Today"
+from = 2000
+text = "Repatriation and decolonising displays; digitisation and open access; mass tourism against conservation; cuts, protests, deaccessioning."
+tourism = $era6_tourism
+ticket = 0.7
+prices = $era6_prices
+care = $era6_care
+insurance = $era6_insurance
+grant = $era6_grant
+sponsor = $era6_sponsor
+store = $era6_store
+deaccession = 6
+rival_stipend = 5
+spoils = false
+unesco = true
+partnership = true
+expedition_risk = 0.25
+expedition_finds = 0.5
+expedition_speed = 1
+climate = true
+digital = true
+open = true
+shop = true
+timed = true
+tour = true
+loan_slots = 2
+permit = "A partnership: finds shared with the country"
+spoils_label = "No longer: the market is regulated"
+
+[[campaign.era]]
+id = "tomorrow"
+name = "After the present"
+short = "Tomorrow"
+from = 2026
+text = "History is unwritten: the issues of the age, by chance."
+tourism = $era7_tourism
+ticket = 0.7
+prices = $era7_prices
+care = $era7_care
+insurance = $era6_insurance
+grant = $era7_grant
+sponsor = $era6_sponsor
+store = $era7_store
+deaccession = 6
+rival_stipend = 5
+spoils = false
+unesco = true
+partnership = true
+expedition_risk = 0.25
+expedition_finds = 0.5
+expedition_speed = 1
+climate = true
+digital = true
+open = true
+shop = true
+timed = true
+tour = true
+loan_slots = 2
+permit = "A partnership: finds shared with the country"
+spoils_label = "No longer: the market is regulated"
+
+# ---------------------------------------------------------------------------------------------
+# The years a museum may be founded in. A later start brings a collection acquired over the years
+# before it (by `history`'s weights: bought, given, excavated, taken as spoils), wings, money and a
+# name; history before it is passed. Rivals founded by then start with `rival_wings`.
+
+[[campaign.begin]]
+id = "1750"
+year = 1750
+name = "1750: the whole story"
+text = "A cabinet of curiosities, a little money, and two hundred and seventy-five years ahead."
+
+[[campaign.begin]]
+id = "1850"
+year = 1850
+name = "1850: the great museums"
+text = "A museum of the century past: two wings, a collection bought, given and brought back from abroad."
+money = $begin1850_money
+reputation = 55
+founding = 24
+wings = 2
+since = 1750
+hang = true
+rival_wings = 2
+rival_money = $begin1850_rival_money
+history = { bought = 5, gift = 3, excavated = 2, spoils = 2 }
+
+[[campaign.begin]]
+id = "1914"
+year = 1914
+name = "1914: the wars"
+text = "A great museum on the eve of war: three wings, a collection gathered for a century and a half."
+money = $begin1914_money
+reputation = 60
+founding = 36
+wings = 3
+since = 1760
+hang = true
+rival_wings = 3
+rival_money = $begin1914_rival_money
+history = { bought = 6, gift = 3, excavated = 3, spoils = 2 }
+
+[[campaign.begin]]
+id = "1945"
+year = 1945
+name = "1945: the public museum"
+text = "A national museum reopening after the war: three wings, and the questions its collection will be asked."
+money = $begin1945_money
+reputation = 60
+founding = 40
+wings = 3
+since = 1780
+hang = true
+rival_wings = 3
+rival_money = $begin1945_rival_money
+grant = 1
+history = { bought = 6, gift = 4, excavated = 3, spoils = 2 }
+
+[[campaign.begin]]
+id = "1975"
+year = 1975
+name = "1975: the blockbuster"
+text = "A museum in the age of touring exhibitions and the UNESCO rule: four wings, climate control, and a storeroom full."
+money = $begin1975_money
+reputation = 62
+founding = 52
+wings = 4
+since = 1790
+hang = true
+climate = true
+rival_wings = 4
+rival_money = $begin1975_rival_money
+history = { bought = 7, gift = 4, excavated = 3, spoils = 2 }
+
+[[campaign.begin]]
+id = "2020"
+year = 2020
+name = "Today: from 2020"
+text = "A museum of the present: four wings, its collection partly digitised, claims at the door, and the open future after 2026."
+money = $begin2020_money
+reputation = 62
+founding = 58
+wings = 4
+since = 1790
+hang = true
+climate = true
+digital = true
+rival_wings = 4
+rival_money = $begin2020_rival_money
+history = { bought = 8, gift = 5, excavated = 3, spoils = 2 }
+
+# ---------------------------------------------------------------------------------------------
+# The movements of taste (long.gbx's rules push their tags while they are strong).
+
+[[campaign.map]]
+id = "Movement.grandtour"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.neoclassical"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.chinoiserie"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.egyptomania"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.romantic"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.gothic"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.orientalism"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.assyria"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.japonisme"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.impressionism"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.modernism"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.photography"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.design"
+decay = $movement_decay
+diffuse = 0.1
+[[campaign.map]]
+id = "Movement.global"
+decay = $movement_decay
+diffuse = 0.1
+# The war: high where it is fought; museums there are bombed unless evacuated (museum-long.cur).
+[[campaign.map]]
+id = "War"
+decay = 0.5
+diffuse = 0
+max = 3
+
+# ---------------------------------------------------------------------------------------------
+# The wings: the century's four, then the modern ones, each from its year.
+
+[[campaign.wing]]
+name = "The East Wing"
+text = "Three rooms off the Grand Gallery: twelve places."
+rooms = [
+  "E E H H",
+  "E E H H",
+  "F F F F",
+]
+[[campaign.wing.room]]
+id = "E"
+name = "The Hall of Antiquities"
+[[campaign.wing.room]]
+id = "H"
+name = "The Medal Room"
+[[campaign.wing.room]]
+id = "F"
+name = "The Long Gallery"
+
+[[campaign.wing]]
+name = "The Sculpture Court"
+text = "A top-lit court and four galleries round it: fifteen places."
+rooms = [
+  "I I J K K",
+  "I I J K K",
+  "L L J M M",
+]
+[[campaign.wing.spot]]
+kind = "court"
+name = "The Court"
+cells = ["2,1"]
+multiplier = $court
+[[campaign.wing.room]]
+id = "I"
+name = "The Gallery of Casts"
+[[campaign.wing.room]]
+id = "J"
+name = "The Court"
+[[campaign.wing.room]]
+id = "K"
+name = "The Bronze Room"
+[[campaign.wing.room]]
+id = "L"
+name = "The North Cabinet"
+[[campaign.wing.room]]
+id = "M"
+name = "The South Cabinet"
+
+[[campaign.wing]]
+name = "The Egyptian Hall"
+text = "Four great halls, sixteen places, built to the fashion of the day."
+rooms = [
+  "N N O O",
+  "N N O O",
+  "P P Q Q",
+  "P P Q Q",
+]
+[[campaign.wing.room]]
+id = "N"
+name = "The Hall of the Pharaohs"
+[[campaign.wing.room]]
+id = "O"
+name = "The Hall of Assyria"
+[[campaign.wing.room]]
+id = "P"
+name = "The Indian Room"
+[[campaign.wing.room]]
+id = "Q"
+name = "The China Room"
+
+[[campaign.wing]]
+name = "The Picture Gallery"
+text = "A palace of pictures under a glass roof, and a staircase gallery: eighteen places."
+rooms = [
+  "R R S S T T",
+  "R R S S T T",
+  "U U U U U U",
+]
+[[campaign.wing.room]]
+id = "R"
+name = "The Italian Room"
+[[campaign.wing.room]]
+id = "S"
+name = "The Netherlandish Room"
+[[campaign.wing.room]]
+id = "T"
+name = "The Spanish Room"
+[[campaign.wing.room]]
+id = "U"
+name = "The Staircase Gallery"
+
+[[campaign.wing]]
+name = "The Iron Hall"
+text = "Iron and glass, after the world's fairs: a hall of the industrial arts and a gallery of photographs, fourteen places."
+from = 1851
+cost = $wing5_cost
+rooms = [
+  "V V V W W",
+  "V V V W W",
+  "X X X X X",
+]
+[[campaign.wing.room]]
+id = "V"
+name = "The Hall of Industry"
+[[campaign.wing.room]]
+id = "W"
+name = "The Gallery of Photographs"
+[[campaign.wing.room]]
+id = "X"
+name = "The Glass Corridor"
+
+[[campaign.wing]]
+name = "The Modern Wing"
+text = "White walls and daylight: four galleries for the art of the century, sixteen places."
+from = 1929
+cost = $wing6_cost
+rooms = [
+  "Y Y Z Z",
+  "Y Y Z Z",
+  "a a b b",
+  "a a b b",
+]
+[[campaign.wing.room]]
+id = "Y"
+name = "The First Modern Gallery"
+[[campaign.wing.room]]
+id = "Z"
+name = "The Second Modern Gallery"
+[[campaign.wing.room]]
+id = "a"
+name = "The Design Gallery"
+[[campaign.wing.room]]
+id = "b"
+name = "The Print Study"
+
+[[campaign.wing]]
+name = "The Atrium"
+text = "A covered courtyard and three galleries around it, built for the crowds: fifteen places."
+from = 1985
+cost = $wing7_cost
+rooms = [
+  "c c d e e",
+  "c c d e e",
+  "f f d g g",
+]
+[[campaign.wing.spot]]
+kind = "atrium"
+name = "The Atrium"
+cells = ["2,1"]
+multiplier = $court
+[[campaign.wing.room]]
+id = "c"
+name = "The West Gallery"
+[[campaign.wing.room]]
+id = "d"
+name = "The Atrium"
+[[campaign.wing.room]]
+id = "e"
+name = "The East Gallery"
+[[campaign.wing.room]]
+id = "f"
+name = "The Learning Centre"
+[[campaign.wing.room]]
+id = "g"
+name = "The Gallery of World Cultures"
+
+# ---------------------------------------------------------------------------------------------
+# The rival museums: the century's three, and four more founded as the years go by (`from`).
+
+[[campaign.rival]]
+id = "dresden"
+name = "The Electoral Cabinets, Dresden"
+short = "Dresden"
+home = "central-europe"
+money = $rival_money
+likes = ["type:ceramic", "culture:chinese", "culture:japanese", "material:gold", "material:silver"]
+text = "Augustus the Strong's porcelain and treasure, and a picture gallery to rival any."
+
+[[campaign.rival]]
+id = "hermitage"
+name = "The Hermitage, St Petersburg"
+short = "The Hermitage"
+home = "central-europe"
+money = $rival_money
+likes = ["type:painting", "culture:dutch", "culture:flemish", "culture:french", "culture:russian"]
+text = "An empress's gallery, bought whole from the collections of the West."
+
+[[campaign.rival]]
+id = "vatican"
+name = "The Vatican Museums, Rome"
+short = "The Vatican"
+home = "southern-europe"
+money = $rival_money
+likes = ["era:antiquity", "culture:greek", "culture:roman", "type:sculpture"]
+text = "The popes' antiquities, the Belvedere's statues, and every new find from Roman soil."
+
+[[campaign.rival]]
+id = "smithsonian"
+name = "The Smithsonian Institution, Washington"
+short = "The Smithsonian"
+home = "north-america"
+from = 1846
+money = $long_rival_money
+likes = ["culture:american", "culture:native-american", "type:scientific", "type:naturalia", "type:photograph"]
+text = "Founded by Act of Congress in 1846 with James Smithson's bequest: the nation's museums."
+
+[[campaign.rival]]
+id = "met"
+name = "The Metropolitan Museum of Art, New York"
+short = "The Met"
+home = "north-america"
+from = 1870
+money = $long_rival_money
+likes = ["type:painting", "culture:egyptian", "culture:french", "culture:american", "era:renaissance"]
+text = "Founded in 1870 by New York's citizens to bring art to the American people."
+
+[[campaign.rival]]
+id = "tokyo"
+name = "The Tokyo National Museum"
+short = "Tokyo"
+home = "east-asia"
+from = 1872
+money = $long_rival_money
+likes = ["culture:japanese", "culture:chinese", "culture:korean", "type:ceramic", "type:textile"]
+text = "Japan's first museum, founded in 1872."
+
+[[campaign.rival]]
+id = "louvre-abu-dhabi"
+name = "The Louvre Abu Dhabi"
+short = "Louvre Abu Dhabi"
+home = "near-east"
+from = 2017
+money = $long_rival_money_2017
+likes = ["culture:islamic", "culture:persian", "culture:ottoman", "era:contemporary", "culture:near-eastern"]
+text = "A universal museum under a dome of light, opened in 2017."

@@ -1,0 +1,1027 @@
+{
+ "about": "The long campaign's texts, merged over campaign.json's: the history cards from 1851 to 2025 (each with its fictional twin, and its source in `sources`), the museum's fortunes, the future's issues, the projects, the firsts. Written by tools/long-texts.py.",
+ "events": {
+  "great-exhibition": {
+   "title": "The Great Exhibition",
+   "text": "On 1 May 1851 Queen Victoria opens the Great Exhibition of the Works of Industry of All Nations in the Crystal Palace in Hyde Park, London: six million visitors in five months, and the industrial arts of the world under glass.",
+   "fiction": {
+    "title": "A palace of glass",
+    "text": "In a palace of iron and glass the industries of every nation are shown together, and millions come to see them. Every city will want its own fair."
+   }
+  },
+  "museum-of-manufactures": {
+   "title": "The Museum of Manufactures",
+   "text": "In 1852, with the Great Exhibition's profits and some of its objects, a Museum of Manufactures opens at Marlborough House in London: the beginning of what became the Victoria and Albert Museum, a museum of design to teach makers and the public.",
+   "fiction": {
+    "title": "A museum to teach the makers",
+    "text": "With the fair's profits a museum of the useful arts opens, so that makers and buyers may learn good design from the best of it."
+   }
+  },
+  "perry-japan": {
+   "title": "Commodore Perry in Japan",
+   "text": "In July 1853 Commodore Matthew Perry's American squadron arrives at Uraga to demand that Japan open its ports; the treaties that follow end two centuries of seclusion, and Japan's arts begin to reach the West.",
+   "fiction": {
+    "title": "Ports opened by force",
+    "text": "Warships come to a country long closed to the world and force its ports open; its arts begin to reach the West."
+   }
+  },
+  "indian-rebellion": {
+   "title": "The Indian Rebellion",
+   "text": "In 1857 sepoys of the East India Company rise in rebellion at Meerut; the fighting spreads across northern India until 1858, and the Company's rule passes to the British Crown.",
+   "fiction": {
+    "title": "A rebellion in the east",
+    "text": "Soldiers rise against the company that rules a great country in the east; the fighting lasts more than a year, and the travellers stay away."
+   }
+  },
+  "summer-palace": {
+   "title": "The Summer Palace looted",
+   "text": "In October 1860, at the end of the Second Opium War, British and French troops loot the Old Summer Palace, the Yuanmingyuan, outside Beijing, and British troops burn it on Lord Elgin's order. Its treasures are carried off and sold in Europe for decades; dealers offer some to {museum}.",
+   "fiction": {
+    "title": "A palace sacked",
+    "text": "Foreign armies sack an emperor's pleasure palace and burn it; its treasures appear in the sale rooms of the West, and dealers offer some to {museum}."
+   }
+  },
+  "salon-des-refuses": {
+   "title": "The Salon des Refusés",
+   "text": "In 1863, after the official Salon rejects thousands of works, Napoleon III allows the rejected to be shown in an exhibition of their own: the Salon des Refusés, where Manet's Le Déjeuner sur l'herbe causes a scandal.",
+   "fiction": {
+    "title": "The exhibition of the rejected",
+    "text": "The academy rejects too many pictures, and the rejected are shown on their own: the public laughs, and some of the painters will be famous."
+   }
+  },
+  "paris-exposition-1867": {
+   "title": "Japan at the Paris Exposition",
+   "text": "At the Exposition Universelle of 1867 in Paris, Japan exhibits for the first time at a world's fair; prints, lacquer and ceramics feed the taste the critics will call Japonisme.",
+   "fiction": {
+    "title": "The arts of a far country",
+    "text": "A far country shows its arts at a world's fair for the first time; prints and lacquer become the fashion."
+   }
+  },
+  "suez-canal": {
+   "title": "The Suez Canal opens",
+   "text": "In November 1869 the Suez Canal opens between the Mediterranean and the Red Sea: the voyage from Europe to India and the East is shortened by thousands of miles.",
+   "fiction": {
+    "title": "A canal between two seas",
+    "text": "A canal is cut between two seas, and the voyage to the East is shorter by weeks."
+   }
+  },
+  "met-founded": {
+   "title": "The Metropolitan Museum of Art",
+   "text": "In April 1870 the Metropolitan Museum of Art is incorporated in New York, founded by citizens to bring art and art education to the American people; Boston's Museum of Fine Arts is founded the same year.",
+   "fiction": {
+    "title": "A museum for a new world",
+    "text": "Citizens of a great city across the ocean found a museum of art for their people, and their fortunes will fill it."
+   }
+  },
+  "franco-prussian-war": {
+   "title": "The Franco-Prussian War",
+   "text": "In July 1870 France declares war on Prussia; Paris is besieged that winter, and the war ends in 1871 with the German Empire proclaimed at Versailles.",
+   "fiction": {
+    "title": "A war between neighbours",
+    "text": "Two neighbouring powers go to war; a capital is besieged through a winter, and an empire is proclaimed in a palace."
+   }
+  },
+  "impressionists": {
+   "title": "The first Impressionist exhibition",
+   "text": "In April 1874 a group of painters refused by the Salon, Monet, Renoir, Degas, Pissarro, Morisot and others, show their work together in the photographer Nadar's former studio in Paris; a critic mocks them as \"Impressionists\".",
+   "fiction": {
+    "title": "Painters of light",
+    "text": "A group of young painters shows its pictures of light and modern life on its own; a critic gives them a mocking name, which they keep."
+   }
+  },
+  "berlin-conference": {
+   "title": "The Berlin Conference",
+   "text": "From November 1884 to February 1885 the European powers meet in Berlin to set the rules for claiming African territory: the \"Scramble for Africa\" divides the continent among them.",
+   "fiction": {
+    "title": "A continent divided",
+    "text": "The powers of Europe meet around a table to divide a continent among themselves."
+   }
+  },
+  "kodak": {
+   "title": "\"You press the button, we do the rest\"",
+   "text": "In 1888 George Eastman sells the first Kodak camera, loaded with film for a hundred pictures and sent back to the factory to be developed: photography is everyone's.",
+   "fiction": {
+    "title": "A camera for everyone",
+    "text": "A maker sells a camera anyone can use: you press the button, they do the rest. Photography belongs to everyone now."
+   }
+  },
+  "benin-1897": {
+   "title": "The sack of Benin City",
+   "text": "In February 1897 a British punitive expedition takes Benin City, burns it and deposes the Oba; thousands of bronzes, ivories and other royal works are taken as spoils and sold to pay for it, and reach the museums and dealers of Europe. Dealers offer some to {museum}.",
+   "fiction": {
+    "title": "A royal city sacked",
+    "text": "A punitive expedition takes a royal city in Africa and carries off its treasures, which are sold to pay for the expedition. Dealers offer some to {museum}."
+   }
+  },
+  "paris-exposition-1900": {
+   "title": "The Paris Exposition of 1900",
+   "text": "The Exposition Universelle of 1900 in Paris draws some fifty million visitors: Art Nouveau, moving pictures, and the new century on show.",
+   "fiction": {
+    "title": "The fair of the new century",
+    "text": "A world's fair greets the new century with its newest arts; tens of millions come."
+   }
+  },
+  "mona-lisa-stolen": {
+   "title": "The Mona Lisa is stolen",
+   "text": "On 21 August 1911 the Mona Lisa is stolen from the Louvre by Vincenzo Peruggia, who had worked there; it is recovered in Florence in December 1913. Crowds come to see the empty wall.",
+   "fiction": {
+    "title": "A famous picture stolen",
+    "text": "A famous picture is stolen from a great museum; crowds come to look at the empty place on the wall."
+   }
+  },
+  "armory-show": {
+   "title": "The Armory Show",
+   "text": "In February 1913 the International Exhibition of Modern Art opens in the 69th Regiment Armory in New York: Duchamp, Matisse and Picasso shock the American public, and modern art arrives.",
+   "fiction": {
+    "title": "The modern art show",
+    "text": "An exhibition of the newest European art shocks a great city across the ocean; modern art has arrived."
+   }
+  },
+  "first-world-war": {
+   "title": "The First World War",
+   "text": "In July and August 1914 the great powers of Europe go to war. Museums close galleries, send their staff to the front and move their treasures to cellars and safer places.",
+   "fiction": {
+    "title": "The great war",
+    "text": "The powers go to war with each other. Museums close their galleries and hide their treasures."
+   }
+  },
+  "evacuation-1914": {
+   "title": "Evacuate the collection?",
+   "text": "War has come. {museum} may pack its works and send them to safety, at a cost and with its galleries empty, or keep its doors open and take its chance.",
+   "fiction": {
+    "title": "Evacuate the collection?",
+    "text": "War has come. {museum} may pack its works and send them to safety, at a cost and with its galleries empty, or keep its doors open and take its chance."
+   }
+  },
+  "war-1916": {
+   "title": "The war goes on",
+   "text": "The war does not end by Christmas: in 1916 the battles of Verdun and the Somme last for months, and aircraft and airships bomb towns far behind the lines.",
+   "fiction": {
+    "title": "The war goes on",
+    "text": "The war goes on, year after year; aircraft bomb towns far from the front."
+   }
+  },
+  "russian-revolution": {
+   "title": "The Russian Revolution",
+   "text": "In 1917 revolution overthrows the Tsar, and in October the Bolsheviks take power; private and imperial collections are nationalised, and the Hermitage becomes a state museum.",
+   "fiction": {
+    "title": "A revolution in the east",
+    "text": "A revolution overthrows an empire; its palaces and collections become the state's."
+   }
+  },
+  "armistice": {
+   "title": "The Armistice",
+   "text": "At eleven o'clock on 11 November 1918 the armistice ends the fighting on the Western Front. Museums bring their works back.",
+   "fiction": {
+    "title": "The guns fall silent",
+    "text": "An armistice ends the fighting; the museums bring their works back to their walls."
+   }
+  },
+  "versailles": {
+   "title": "The Treaty of Versailles",
+   "text": "In June 1919 the Treaty of Versailles is signed. Among its clauses, Article 247 has Germany hand over the wings of the Ghent Altarpiece held in Berlin; they are returned to Belgium in 1920, and the altarpiece is whole again in Ghent.",
+   "fiction": {
+    "title": "A peace treaty",
+    "text": "The peace treaty makes the defeated return works of art, and an altarpiece divided for a century is whole again."
+   }
+  },
+  "tutankhamun-found": {
+   "title": "Tutankhamun's tomb",
+   "text": "In November 1922 Howard Carter finds the tomb of Tutankhamun in the Valley of the Kings, almost intact. Egypt keeps its treasures: the old rule of dividing finds with the excavators is ending.",
+   "fiction": {
+    "title": "A king's tomb, intact",
+    "text": "An archaeologist finds a young king's tomb with its treasures still in it; the country keeps them all, and the world goes mad for its ancient past."
+   }
+  },
+  "moma-opens": {
+   "title": "The Museum of Modern Art",
+   "text": "In November 1929 the Museum of Modern Art opens in New York, a museum for the art of its own time.",
+   "fiction": {
+    "title": "A museum of now",
+    "text": "A museum opens for the art of its own time."
+   }
+  },
+  "wall-street-crash": {
+   "title": "The Wall Street Crash",
+   "text": "In October 1929 the New York stock market crashes, and the Great Depression follows: collectors sell, prices collapse.",
+   "fiction": {
+    "title": "A crash",
+    "text": "The markets crash; collectors sell what they can, and the prices of art collapse with everything else."
+   }
+  },
+  "hermitage-sales": {
+   "title": "The Hermitage sells",
+   "text": "In 1930 and 1931 the Soviet government sells masterpieces from the Hermitage for foreign currency; Andrew Mellon buys twenty-one paintings, later given to the National Gallery of Art in Washington.",
+   "fiction": {
+    "title": "A state sells its pictures",
+    "text": "A government short of money sells masterpieces from its national museum; collectors abroad buy them quietly."
+   }
+  },
+  "athens-charter": {
+   "title": "The Athens Charter",
+   "text": "In 1931 a conference in Athens adopts the Athens Charter for the Restoration of Historic Monuments: principles of conservation, respect for the original, and international cooperation.",
+   "fiction": {
+    "title": "Rules for conservation",
+    "text": "Experts from many countries agree on how old monuments and works should be cared for and restored."
+   }
+  },
+  "degenerate-art": {
+   "title": "\"Degenerate Art\"",
+   "text": "In July 1937 the Nazi regime opens the \"Entartete Kunst\" exhibition in Munich to mock modern art; thousands of modern works are seized from German museums, and some are sold abroad.",
+   "fiction": {
+    "title": "Art declared degenerate",
+    "text": "A regime mocks modern art in an exhibition of shame and seizes thousands of works from its museums."
+   }
+  },
+  "lucerne-auction": {
+   "title": "The Lucerne auction",
+   "text": "On 30 June 1939 the Galerie Fischer in Lucerne auctions works seized from German museums as \"degenerate\": Picasso, Van Gogh, Gauguin, Klee. The proceeds go to the regime; some buyers stay away.",
+   "fiction": {
+    "title": "A sale of seized works",
+    "text": "Works seized from museums are auctioned abroad; the money goes to the regime that took them, and some buyers stay away."
+   }
+  },
+  "second-world-war": {
+   "title": "The Second World War",
+   "text": "On 1 September 1939 Germany invades Poland, and Britain and France declare war two days later. The Louvre's works, the Mona Lisa among them, have already been sent to the château of Chambord and beyond; the National Gallery's go to Wales.",
+   "fiction": {
+    "title": "The second war",
+    "text": "War again, across the world. Museums empty their galleries and send their works to castles, quarries and cellars."
+   }
+  },
+  "evacuation-1939": {
+   "title": "Evacuate the collection?",
+   "text": "War again. {museum} may pack its works and send them to safety, at a cost and with its galleries empty for years, or keep its doors open and take its chance.",
+   "fiction": {
+    "title": "Evacuate the collection?",
+    "text": "War again. {museum} may pack its works and send them to safety, at a cost and with its galleries empty for years, or keep its doors open and take its chance."
+   }
+  },
+  "occupation": {
+   "title": "Occupation and looting",
+   "text": "In 1940 Germany occupies France and the Low Countries. From July the Einsatzstab Reichsleiter Rosenberg seizes the collections of Jewish families and others in Paris, using the Jeu de Paume as its depot from November; looted works begin to reach the market.",
+   "fiction": {
+    "title": "Occupation",
+    "text": "An army occupies its neighbours and seizes collections, above all those of families it persecutes; looted works begin to reach the market."
+   }
+  },
+  "seizures": {
+   "title": "Works seized",
+   "text": "The occupiers take {n} works from {museum}'s galleries, {work} among them.",
+   "fiction": {
+    "title": "Works seized",
+    "text": "The occupiers take {n} works from {museum}'s galleries, {work} among them."
+   }
+  },
+  "picture-of-the-month": {
+   "title": "The Picture of the Month",
+   "text": "From March 1942 the National Gallery in London, its collection hidden in a Welsh slate quarry, brings back one picture a month for the public to see, in a gallery otherwise empty: the first is Titian's Noli me Tangere.",
+   "fiction": {
+    "title": "One picture a month",
+    "text": "A museum whose works are hidden brings back one picture a month for the public; people queue to see it."
+   }
+  },
+  "monuments-men": {
+   "title": "The Monuments Men",
+   "text": "In 1943 the Allies set up the Monuments, Fine Arts, and Archives program: officers who protect monuments behind the front and track down looted art.",
+   "fiction": {
+    "title": "Officers for the arts",
+    "text": "The allies set up a corps of officers to protect monuments and to find the art that was taken."
+   }
+  },
+  "war-ends": {
+   "title": "The war ends",
+   "text": "The war ends in Europe in May 1945 and in Asia in September. Many museums are damaged; their collections come home from their hiding places.",
+   "fiction": {
+    "title": "Peace",
+    "text": "The war ends. Many museums are damaged; their collections come home from their hiding places."
+   }
+  },
+  "works-recovered": {
+   "title": "Works recovered",
+   "text": "In 1945 the Monuments Men find works hidden in the salt mine at Altaussee and elsewhere, and collecting points such as Munich's sort them to return them. Of {museum}'s works seized in the war, {n} come home; {lost} are still missing.",
+   "fiction": {
+    "title": "Works recovered",
+    "text": "Officers find looted works hidden in mines and castles and return what they can. Of {museum}'s works seized in the war, {n} come home; {lost} are still missing."
+   }
+  },
+  "icom-founded": {
+   "title": "ICOM is founded",
+   "text": "In November 1946 the International Council of Museums is founded in Paris: museums of every country, with shared standards and ethics.",
+   "fiction": {
+    "title": "A council of museums",
+    "text": "The world's museums found a council of their own, with shared standards and ethics."
+   }
+  },
+  "arts-council": {
+   "title": "The Arts Council",
+   "text": "In 1946 the Arts Council of Great Britain is founded to fund the arts from public money: the state becomes a patron.",
+   "fiction": {
+    "title": "The state as patron",
+    "text": "A government founds a council to give public money to the arts."
+   }
+  },
+  "indian-independence": {
+   "title": "Independence",
+   "text": "On 15 August 1947 India and Pakistan become independent; decolonisation begins across Asia and Africa.",
+   "fiction": {
+    "title": "Independence",
+    "text": "A great country in the east becomes independent of its empire; others will follow."
+   }
+  },
+  "hague-convention": {
+   "title": "The Hague Convention",
+   "text": "On 14 May 1954 the Hague Convention for the Protection of Cultural Property in the Event of Armed Conflict is signed: cultural property is to be spared and safeguarded in war.",
+   "fiction": {
+    "title": "A convention for art in war",
+    "text": "The nations agree that in war, cultural property is to be spared and safeguarded."
+   }
+  },
+  "guggenheim-opens": {
+   "title": "The Guggenheim's spiral",
+   "text": "In October 1959 the Solomon R. Guggenheim Museum opens in New York, in Frank Lloyd Wright's spiral building: the museum itself becomes a work to visit.",
+   "fiction": {
+    "title": "A building to visit",
+    "text": "A museum opens in a building so strange that people come to see the building as much as the art."
+   }
+  },
+  "year-of-africa": {
+   "title": "The Year of Africa",
+   "text": "1960: seventeen African countries become independent. Their governments and scholars begin to ask where their heritage is.",
+   "fiction": {
+    "title": "A year of independence",
+    "text": "In one year many countries become independent, and begin to ask where their heritage is."
+   }
+  },
+  "mona-lisa-america": {
+   "title": "The Mona Lisa in America",
+   "text": "From January to March 1963 the Mona Lisa, lent by the Louvre, is shown at the National Gallery of Art in Washington and the Metropolitan Museum in New York; well over a million people queue to see it.",
+   "fiction": {
+    "title": "A loan of a lifetime",
+    "text": "A great museum lends its most famous picture across the ocean; more than a million people queue to see it."
+   }
+  },
+  "florence-flood": {
+   "title": "The flood of Florence",
+   "text": "On 4 November 1966 the Arno floods Florence: churches, libraries and museums are under water, and conservators and volunteers come from all over the world. {museum} could send its own.",
+   "fiction": {
+    "title": "A city of art flooded",
+    "text": "A river floods a city of art; conservators and volunteers come from all over the world. {museum} could send its own."
+   }
+  },
+  "unesco-1970": {
+   "title": "The UNESCO Convention",
+   "text": "On 14 November 1970 UNESCO adopts the Convention on the Means of Prohibiting and Preventing the Illicit Import, Export and Transfer of Ownership of Cultural Property. From now on, a work bought without a clean history may have left its country illegally: provenance matters.",
+   "fiction": {
+    "title": "A convention against illicit trade",
+    "text": "The nations agree to stop the illicit trade in cultural property. From now on, a work bought without a clean history is a risk."
+   }
+  },
+  "tutankhamun-tour": {
+   "title": "Treasures of Tutankhamun",
+   "text": "In 1972 \"Treasures of Tutankhamun\" opens at the British Museum, its most visited exhibition ever; the tour of the United States from 1976 to 1979 draws millions. The touring blockbuster is born. {museum} may host a show of its own, if it can keep the air steady and pay the insurance.",
+   "fiction": {
+    "title": "A king's treasures on tour",
+    "text": "A king's treasures go on tour; millions queue. {museum} may host a show of its own, if it can keep the air steady and pay the insurance."
+   }
+  },
+  "world-heritage": {
+   "title": "The World Heritage Convention",
+   "text": "On 16 November 1972 UNESCO adopts the World Heritage Convention: places of outstanding value belong to all humanity.",
+   "fiction": {
+    "title": "The heritage of humanity",
+    "text": "The nations agree that some places belong to all of humanity."
+   }
+  },
+  "oil-crisis": {
+   "title": "The oil crisis",
+   "text": "In October 1973 the Arab oil-producing states cut supplies; the price of oil quadruples, and public budgets tighten.",
+   "fiction": {
+    "title": "Oil and money",
+    "text": "The price of oil soars; governments have less money for museums."
+   }
+  },
+  "un-resolution-3187": {
+   "title": "The United Nations on restitution",
+   "text": "On 18 December 1973 the UN General Assembly adopts Resolution 3187, \"Restitution of works of art to countries victims of expropriation\".",
+   "fiction": {
+    "title": "A resolution on restitution",
+    "text": "The assembly of nations calls for works taken from countries to be returned to them."
+   }
+  },
+  "pompidou": {
+   "title": "The Centre Pompidou",
+   "text": "In January 1977 the Centre Pompidou opens in Paris, its pipes and escalators on the outside: a museum of modern art as a busy public place.",
+   "fiction": {
+    "title": "A museum like a machine",
+    "text": "A museum of modern art opens with its pipes on the outside, as busy as a station."
+   }
+  },
+  "mbow-plea": {
+   "title": "A plea for return",
+   "text": "On 7 June 1978 Amadou-Mahtar M'Bow, UNESCO's Director-General, appeals for \"the return of an irreplaceable cultural heritage to those who created it\"; UNESCO sets up a committee to promote such returns.",
+   "fiction": {
+    "title": "A plea for return",
+    "text": "The head of a world body appeals to museums to return works to the peoples who made them."
+   }
+  },
+  "mercouri": {
+   "title": "Melina Mercouri's request",
+   "text": "In 1982, at the UNESCO conference in Mexico City, Greece's minister of culture Melina Mercouri asks for the return of the Parthenon Marbles; Greece makes its formal request the next year. Museums holding Greek works taken by force are asked about them.",
+   "fiction": {
+    "title": "A minister's request",
+    "text": "A minister of culture asks, before the world, for the return of her country's sculptures from a foreign museum. Museums holding such works are asked about them."
+   }
+  },
+  "louvre-pyramid": {
+   "title": "The Louvre's pyramid",
+   "text": "In March 1989 I. M. Pei's glass pyramid opens as the Louvre's new entrance, built for the crowds of mass tourism.",
+   "fiction": {
+    "title": "A glass entrance",
+    "text": "A great museum opens a new entrance of glass, built for the crowds."
+   }
+  },
+  "gardner-theft": {
+   "title": "The Gardner theft",
+   "text": "On 18 March 1990 thieves dressed as police officers steal thirteen works, Vermeer's The Concert among them, from the Isabella Stewart Gardner Museum in Boston. None has been recovered. Every museum looks at its own guards.",
+   "fiction": {
+    "title": "A night's theft",
+    "text": "Thieves dressed as police steal masterpieces from a museum in a night; they are never found. Every museum looks at its own guards."
+   }
+  },
+  "nagpra": {
+   "title": "NAGPRA",
+   "text": "On 16 November 1990 the Native American Graves Protection and Repatriation Act becomes law in the United States: museums must inventory Native American remains and sacred objects and return them to the tribes that ask. Museums elsewhere hear the same requests.",
+   "fiction": {
+    "title": "A law for return",
+    "text": "A country passes a law: its museums must return the ancestors and sacred objects of its first peoples when they are asked. Museums elsewhere hear the same requests."
+   }
+  },
+  "unidroit": {
+   "title": "The UNIDROIT Convention",
+   "text": "On 24 June 1995 the UNIDROIT Convention on Stolen or Illegally Exported Cultural Objects is adopted in Rome: buyers must show they took care to know where a work came from.",
+   "fiction": {
+    "title": "Buyers must ask",
+    "text": "A convention makes buyers of art responsible for asking where a work came from."
+   }
+  },
+  "bilbao": {
+   "title": "The Guggenheim Bilbao",
+   "text": "In October 1997 the Guggenheim Museum Bilbao opens in Frank Gehry's titanium building, and the city's fortunes turn: the \"Bilbao effect\".",
+   "fiction": {
+    "title": "A building that saves a city",
+    "text": "A museum opens in a building so famous that it changes the fortunes of the city around it."
+   }
+  },
+  "washington-principles": {
+   "title": "The Washington Principles",
+   "text": "On 3 December 1998, at the Washington Conference, forty-four governments endorse principles on art confiscated by the Nazis: provenance research, publicity, and \"just and fair solutions\" with the heirs.",
+   "fiction": {
+    "title": "Principles for looted art",
+    "text": "Many governments agree that art looted in the war must be researched, made known, and settled fairly with the heirs."
+   }
+  },
+  "tate-modern": {
+   "title": "Tate Modern",
+   "text": "In May 2000 Tate Modern opens in the former Bankside Power Station in London, free to enter, and becomes one of the most visited museums of modern art in the world.",
+   "fiction": {
+    "title": "A power station of art",
+    "text": "An old power station becomes a museum of modern art, free to enter; millions come."
+   }
+  },
+  "universal-museums": {
+   "title": "The \"universal museums\"",
+   "text": "In December 2002 the directors of eighteen museums in Europe and the United States sign the Declaration on the Importance and Value of Universal Museums, arguing that their collections serve the people of every nation. Critics answer that it is an argument against restitution.",
+   "fiction": {
+    "title": "Museums of the world",
+    "text": "The directors of great museums declare that their collections belong to the whole world; critics answer that it is an argument for keeping what was taken."
+   }
+  },
+  "iraq-museum": {
+   "title": "The Iraq Museum looted",
+   "text": "In April 2003, as Baghdad falls, the National Museum of Iraq is looted; thousands of antiquities are stolen, and some appear on the market.",
+   "fiction": {
+    "title": "A museum looted",
+    "text": "In a war a national museum is looted; thousands of antiquities are stolen and some appear on the market."
+   }
+  },
+  "getty-returns": {
+   "title": "The Getty returns antiquities",
+   "text": "In 2007 the J. Paul Getty Museum agrees to return forty antiquities to Italy that the Italian authorities showed had been illegally excavated or exported. Museums with works bought without papers are asked about them.",
+   "fiction": {
+    "title": "A museum gives back",
+    "text": "A rich museum agrees to return antiquities a country shows were dug up and exported illegally. Museums with works bought without papers are asked about them."
+   }
+  },
+  "financial-crisis": {
+   "title": "The financial crisis",
+   "text": "In September 2008 Lehman Brothers collapses and a global financial crisis follows; public budgets and private giving shrink.",
+   "fiction": {
+    "title": "A crisis of the banks",
+    "text": "The banks fail; public budgets and private giving shrink."
+   }
+  },
+  "acropolis-museum": {
+   "title": "The Acropolis Museum",
+   "text": "In June 2009 the new Acropolis Museum opens in Athens, with a gallery for the Parthenon frieze in which casts stand in for the sculptures held in London.",
+   "fiction": {
+    "title": "A gallery waiting",
+    "text": "A new museum opens beneath an ancient temple, with places kept for the sculptures held abroad."
+   }
+  },
+  "rijksstudio": {
+   "title": "Rijksstudio",
+   "text": "In 2012 the Rijksmuseum in Amsterdam releases high-resolution images of its collection free for anyone to use, through Rijksstudio. Museums that have digitised their works are asked to do the same.",
+   "fiction": {
+    "title": "Images for everyone",
+    "text": "A great museum releases images of its works free for anyone to use. Museums that have digitised their works are asked to do the same."
+   }
+  },
+  "palmyra": {
+   "title": "Palmyra",
+   "text": "In August 2015 the Islamic State destroys the Temple of Bel at Palmyra in Syria; looted antiquities from the region reach the market.",
+   "fiction": {
+    "title": "A temple destroyed",
+    "text": "An ancient temple is blown up in a war; looted antiquities from the region reach the market."
+   }
+  },
+  "tate-bp": {
+   "title": "Tate and BP part",
+   "text": "In March 2016 BP announces that its sponsorship of Tate, which began in 1990, will end in 2017, after years of protests against it. Museums with a sponsor are asked about theirs.",
+   "fiction": {
+    "title": "A sponsor dropped",
+    "text": "A great museum ends an oil company's sponsorship after years of protests. Museums with a sponsor are asked about theirs."
+   }
+  },
+  "met-open-access": {
+   "title": "The Met's Open Access",
+   "text": "On 7 February 2017 the Metropolitan Museum of Art releases more than 375,000 images of public-domain works under Creative Commons Zero, free for any use. Museums that have digitised their works are asked to do the same.",
+   "fiction": {
+    "title": "Open access",
+    "text": "A great museum releases hundreds of thousands of images, free for any use. Museums that have digitised their works are asked to do the same."
+   }
+  },
+  "ouagadougou": {
+   "title": "The Ouagadougou speech",
+   "text": "On 28 November 2017, at the University of Ouagadougou, President Emmanuel Macron says that Africa's heritage cannot remain a prisoner of European museums, and that within five years the conditions should be met for its temporary or permanent return.",
+   "fiction": {
+    "title": "A president's promise",
+    "text": "A president promises, before students in Africa, that his country's museums will return the works taken from the continent."
+   }
+  },
+  "sarr-savoy": {
+   "title": "The Sarr–Savoy report",
+   "text": "In November 2018 Felwine Sarr and Bénédicte Savoy deliver their report on the restitution of African cultural heritage to the French president: works taken without consent in the colonial era should be returned, if asked for.",
+   "fiction": {
+    "title": "A report on restitution",
+    "text": "Two scholars report to a president: works taken without consent under colonial rule should go home, if asked for."
+   }
+  },
+  "covid": {
+   "title": "The museums close",
+   "text": "In March 2020 museums around the world close their doors against the COVID-19 pandemic.",
+   "fiction": {
+    "title": "A pandemic",
+    "text": "A pandemic closes the museums of the world."
+   }
+  },
+  "reopening": {
+   "title": "The museums reopen",
+   "text": "In 2021 museums reopen, many with timed tickets and fewer visitors at a time; the crowds come back slowly.",
+   "fiction": {
+    "title": "The doors open again",
+    "text": "The museums reopen, with timed tickets; the crowds come back slowly."
+   }
+  },
+  "abomey": {
+   "title": "The treasures of Abomey",
+   "text": "In November 2021 France returns twenty-six works taken from the palaces of Abomey in 1892 to Benin.",
+   "fiction": {
+    "title": "Treasures go home",
+    "text": "A country returns treasures its army took from a royal palace a century before."
+   }
+  },
+  "benin-returns": {
+   "title": "The Benin Bronzes go home",
+   "text": "In July 2022 Germany and Nigeria sign a joint declaration on the return of the Benin Bronzes in German museums; that autumn the Smithsonian and the Horniman Museum in London transfer ownership of theirs. Museums holding African works are asked about them.",
+   "fiction": {
+    "title": "Bronzes go home",
+    "text": "Museums in several countries return the bronzes taken from a royal city long ago. Museums holding African works are asked about them."
+   }
+  },
+  "icom-definition": {
+   "title": "A new definition of the museum",
+   "text": "In August 2022, in Prague, ICOM adopts a new definition of the museum: accessible and inclusive, fostering diversity and sustainability, with the participation of communities.",
+   "fiction": {
+    "title": "What a museum is",
+    "text": "The world's museums agree on a new definition: open to all, with the communities they serve."
+   }
+  },
+  "sunflowers-soup": {
+   "title": "Soup on the Sunflowers",
+   "text": "On 14 October 2022 climate activists throw tomato soup at Van Gogh's Sunflowers in the National Gallery in London; the glass protects it. Museums put more of their works behind glass and more guards in their rooms.",
+   "fiction": {
+    "title": "Soup on a masterpiece",
+    "text": "Protesters throw soup at a famous painting; its glass protects it. Museums put more works behind glass."
+   }
+  },
+  "british-museum-thefts": {
+   "title": "Thefts from the British Museum",
+   "text": "In August 2023 the British Museum reveals that items from its collection have been stolen, many never catalogued, and its director resigns. Every museum looks at its own storerooms.",
+   "fiction": {
+    "title": "Thefts from within",
+    "text": "A great museum reveals that objects have been stolen from its storerooms, many never catalogued. Every museum looks at its own."
+   }
+  },
+  "library-cyberattack": {
+   "title": "The British Library attacked",
+   "text": "In October 2023 a ransomware attack takes the British Library's systems offline for months. Museums with digital collections pay to protect them.",
+   "fiction": {
+    "title": "An attack on a library",
+    "text": "Criminals take a great library's systems offline for months. Museums with digital collections pay to protect them."
+   }
+  },
+  "nagpra-2024": {
+   "title": "NAGPRA's new rules",
+   "text": "In January 2024 new regulations under NAGPRA take effect in the United States: museums need the consent of tribes to show their cultural items, and several close galleries. Museums elsewhere are asked about theirs.",
+   "fiction": {
+    "title": "New rules for return",
+    "text": "New rules require consent before museums show the sacred objects of first peoples; galleries close. Museums elsewhere are asked about theirs."
+   }
+  },
+  "looted-offer": {
+   "title": "Papers that stop in the war years",
+   "text": "A dealer offers {museum} {work}, cheaply. Its papers say nothing of where it was between the war's first years and its end."
+  },
+  "claim-spoils": {
+   "title": "A letter about {work}",
+   "text": "A letter from {region}: {work}, which {museum} took as spoils in {acquired}, belongs to the people it was taken from, and they ask for it back."
+  },
+  "claim-colonial": {
+   "title": "A letter about {work}",
+   "text": "A letter from {region}: {work} came to {museum} in {acquired}, under colonial rule. Those it was taken from ask for its return."
+  },
+  "claim-looted": {
+   "title": "A claim for {work}",
+   "text": "The heirs of a collector write to {museum}: {work}, bought in {acquired}, was taken from their family in the war. They ask for it back."
+  },
+  "claim-gaps": {
+   "title": "An export licence never granted",
+   "text": "The authorities of {region} write to {museum}: {work}, bought in {acquired}, left the country without the licence the law required. They ask for it back."
+  },
+  "claim-real": {
+   "title": "A claim on record: {work}",
+   "text": "{claim} {museum} holds {work}. The request stands: see the source."
+  },
+  "partner-loan": {
+   "title": "A loan from a partner",
+   "text": "A museum that {museum} has returned works to lends it {work}, for two turns."
+  },
+  "bombing": {
+   "title": "Bombs",
+   "text": "Bombs fall on the city; {museum} kept its doors open, and its works were on the walls. {n} are lost."
+  },
+  "exhibition-offer": {
+   "title": "A touring exhibition is offered",
+   "text": "A touring exhibition is looking for a museum to show it. Lenders want climate control and insurance; the crowds would be large."
+  },
+  "sponsor-offer": {
+   "title": "A sponsor",
+   "text": "A company offers to sponsor {museum}: money every turn, and its name on the banners."
+  },
+  "sponsor-protest": {
+   "title": "Protests in the galleries",
+   "text": "Protesters in {museum}'s galleries object to its sponsor's name on the banners. The newspapers are there too."
+  },
+  "crowds": {
+   "title": "Too many visitors",
+   "text": "{museum}'s rooms are crowded beyond what they hold well: the floors, the air, the works suffer. Timed tickets would limit the crowds, and the money they bring."
+  },
+  "displays": {
+   "title": "Whose story the labels tell",
+   "text": "Visitors and scholars ask whose voice {museum}'s labels speak in, for the works it acquired under colonial rule. It could rewrite its displays with the communities the works come from."
+  },
+  "storeroom-scandal": {
+   "title": "The storeroom's thousands",
+   "text": "A newspaper counts the works in {museum}'s storeroom that are never shown, and asks what they are for."
+  },
+  "era-begins": {
+   "title": "{era}",
+   "text": "A new age begins: {era}."
+  },
+  "auction-result": {
+   "title": "Sold at auction",
+   "text": "{work} goes to {museum} for {price} gns."
+  },
+  "rival-founded": {
+   "title": "{museum} is founded",
+   "text": "{museum} opens its doors, and enters the market."
+  },
+  "tour-home": {
+   "title": "The exhibition comes home",
+   "text": "{museum}'s touring exhibition is home: {n} works, with renown from every city it showed in."
+  },
+  "lent-back-leaves": {
+   "title": "{work} leaves",
+   "text": "{work}, returned and lent back to {museum} for a time, goes home."
+  },
+  "borrowed-leaves": {
+   "title": "{work} goes back",
+   "text": "{work}, lent to {museum}, goes back to its owners."
+  },
+  "future-cuts": {
+   "title": "The grant is cut",
+   "text": "The government cuts what it gives museums."
+  },
+  "future-boom": {
+   "title": "Travel booms",
+   "text": "Cheaper travel brings more visitors to every museum."
+  },
+  "future-pandemic": {
+   "title": "An epidemic",
+   "text": "A new disease keeps people at home; museums close their doors for months."
+  },
+  "future-recovery": {
+   "title": "The visitors come back",
+   "text": "The epidemic passes, and the visitors come back."
+  },
+  "future-market": {
+   "title": "The art market soars",
+   "text": "New collectors push prices up at every sale."
+  },
+  "future-slump": {
+   "title": "The art market falls",
+   "text": "A crisis in the markets brings the prices of art down."
+  },
+  "future-heatwave": {
+   "title": "A summer of heat",
+   "text": "A long heatwave: without climate control, {museum}'s works crack and fade."
+  },
+  "future-energy": {
+   "title": "The price of energy",
+   "text": "Energy costs soar; {museum}'s climate control is dear to run."
+  },
+  "future-flood": {
+   "title": "Water in the storeroom",
+   "text": "A storm floods {museum}'s storeroom. The works there are moved in haste, and some are damaged."
+  },
+  "future-law": {
+   "title": "A new law on restitution",
+   "text": "A country passes a law asking for the works taken from it under colonial rule; its first letter is to {museum}, about {work}."
+  },
+  "future-descendants": {
+   "title": "A letter from the descendants",
+   "text": "The descendants of those who made {work} write to {museum}, and ask for it to come home."
+  },
+  "future-digital": {
+   "title": "A digitisation offer",
+   "text": "A technology company offers to digitise {museum}'s collection at its own cost, in exchange for its images."
+  },
+  "future-bequest": {
+   "title": "A great bequest",
+   "text": "A collector leaves {museum} {n} works."
+  },
+  "future-overtourism": {
+   "title": "Too many feet",
+   "text": "Crowds wear {museum}'s floors and stairs, faster than they can be mended."
+  },
+  "future-volunteers": {
+   "title": "Volunteers",
+   "text": "Volunteers and students help {museum}'s conservators: the building and its works are better kept."
+  }
+ },
+ "sources": {
+  "great-exhibition": "https://en.wikipedia.org/wiki/The_Great_Exhibition",
+  "museum-of-manufactures": "https://en.wikipedia.org/wiki/Victoria_and_Albert_Museum",
+  "perry-japan": "https://en.wikipedia.org/wiki/Perry_Expedition",
+  "indian-rebellion": "https://en.wikipedia.org/wiki/Indian_Rebellion_of_1857",
+  "summer-palace": "https://en.wikipedia.org/wiki/Old_Summer_Palace",
+  "salon-des-refuses": "https://en.wikipedia.org/wiki/Salon_des_Refus%C3%A9s",
+  "paris-exposition-1867": "https://en.wikipedia.org/wiki/Exposition_Universelle_(1867)",
+  "suez-canal": "https://en.wikipedia.org/wiki/Suez_Canal",
+  "met-founded": "https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art",
+  "franco-prussian-war": "https://en.wikipedia.org/wiki/Franco-Prussian_War",
+  "impressionists": "https://en.wikipedia.org/wiki/Impressionism",
+  "berlin-conference": "https://en.wikipedia.org/wiki/Berlin_Conference",
+  "kodak": "https://en.wikipedia.org/wiki/Kodak",
+  "benin-1897": "https://en.wikipedia.org/wiki/Benin_Expedition_of_1897",
+  "paris-exposition-1900": "https://en.wikipedia.org/wiki/Exposition_Universelle_(1900)",
+  "mona-lisa-stolen": "https://en.wikipedia.org/wiki/Mona_Lisa",
+  "armory-show": "https://en.wikipedia.org/wiki/Armory_Show",
+  "first-world-war": "https://en.wikipedia.org/wiki/World_War_I",
+  "evacuation-1914": "https://en.wikipedia.org/wiki/World_War_I",
+  "war-1916": "https://en.wikipedia.org/wiki/Battle_of_the_Somme",
+  "russian-revolution": "https://en.wikipedia.org/wiki/Russian_Revolution",
+  "armistice": "https://en.wikipedia.org/wiki/Armistice_of_11_November_1918",
+  "versailles": "https://en.wikipedia.org/wiki/Ghent_Altarpiece",
+  "tutankhamun-found": "https://en.wikipedia.org/wiki/Tomb_of_Tutankhamun",
+  "moma-opens": "https://en.wikipedia.org/wiki/Museum_of_Modern_Art",
+  "wall-street-crash": "https://en.wikipedia.org/wiki/Wall_Street_crash_of_1929",
+  "hermitage-sales": "https://en.wikipedia.org/wiki/Soviet_sale_of_Hermitage_paintings",
+  "athens-charter": "https://en.wikipedia.org/wiki/Athens_Charter_(conservation)",
+  "degenerate-art": "https://en.wikipedia.org/wiki/Degenerate_art",
+  "lucerne-auction": "https://en.wikipedia.org/wiki/Degenerate_art",
+  "second-world-war": "https://en.wikipedia.org/wiki/World_War_II",
+  "evacuation-1939": "https://en.wikipedia.org/wiki/World_War_II",
+  "occupation": "https://en.wikipedia.org/wiki/Nazi_plunder",
+  "seizures": "https://en.wikipedia.org/wiki/Nazi_plunder",
+  "picture-of-the-month": "https://en.wikipedia.org/wiki/National_Gallery",
+  "monuments-men": "https://en.wikipedia.org/wiki/Monuments,_Fine_Arts,_and_Archives_program",
+  "war-ends": "https://en.wikipedia.org/wiki/End_of_World_War_II_in_Europe",
+  "works-recovered": "https://en.wikipedia.org/wiki/Altaussee_salt_mine",
+  "icom-founded": "https://en.wikipedia.org/wiki/International_Council_of_Museums",
+  "arts-council": "https://en.wikipedia.org/wiki/Arts_Council_of_Great_Britain",
+  "indian-independence": "https://en.wikipedia.org/wiki/Indian_independence_movement",
+  "hague-convention": "https://en.wikipedia.org/wiki/1954_Hague_Convention_for_the_Protection_of_Cultural_Property_in_the_Event_of_Armed_Conflict",
+  "guggenheim-opens": "https://en.wikipedia.org/wiki/Solomon_R._Guggenheim_Museum",
+  "year-of-africa": "https://en.wikipedia.org/wiki/Year_of_Africa",
+  "mona-lisa-america": "https://en.wikipedia.org/wiki/Mona_Lisa",
+  "florence-flood": "https://en.wikipedia.org/wiki/1966_flood_of_the_Arno",
+  "unesco-1970": "https://en.wikipedia.org/wiki/1970_UNESCO_Convention",
+  "tutankhamun-tour": "https://en.wikipedia.org/wiki/Treasures_of_Tutankhamun",
+  "world-heritage": "https://en.wikipedia.org/wiki/World_Heritage_Convention",
+  "oil-crisis": "https://en.wikipedia.org/wiki/1973_oil_crisis",
+  "un-resolution-3187": "https://en.wikipedia.org/wiki/Repatriation_(cultural_heritage)",
+  "pompidou": "https://en.wikipedia.org/wiki/Centre_Pompidou",
+  "mbow-plea": "https://en.wikipedia.org/wiki/Amadou-Mahtar_M%27Bow",
+  "mercouri": "https://en.wikipedia.org/wiki/Elgin_Marbles",
+  "louvre-pyramid": "https://en.wikipedia.org/wiki/Louvre_Pyramid",
+  "gardner-theft": "https://en.wikipedia.org/wiki/Isabella_Stewart_Gardner_Museum_theft",
+  "nagpra": "https://en.wikipedia.org/wiki/Native_American_Graves_Protection_and_Repatriation_Act",
+  "unidroit": "https://en.wikipedia.org/wiki/UNIDROIT_Convention_on_Stolen_or_Illegally_Exported_Cultural_Objects",
+  "bilbao": "https://en.wikipedia.org/wiki/Guggenheim_Museum_Bilbao",
+  "washington-principles": "https://en.wikipedia.org/wiki/Washington_Conference_Principles_on_Nazi-Confiscated_Art",
+  "tate-modern": "https://en.wikipedia.org/wiki/Tate_Modern",
+  "universal-museums": "https://en.wikipedia.org/wiki/Declaration_on_the_Importance_and_Value_of_Universal_Museums",
+  "iraq-museum": "https://en.wikipedia.org/wiki/Looting_of_the_Iraq_Museum",
+  "getty-returns": "https://en.wikipedia.org/wiki/Getty_Villa",
+  "financial-crisis": "https://en.wikipedia.org/wiki/2008_financial_crisis",
+  "acropolis-museum": "https://en.wikipedia.org/wiki/Acropolis_Museum",
+  "rijksstudio": "https://en.wikipedia.org/wiki/Rijksmuseum",
+  "palmyra": "https://en.wikipedia.org/wiki/Temple_of_Bel",
+  "tate-bp": "https://en.wikipedia.org/wiki/Tate",
+  "met-open-access": "https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art",
+  "ouagadougou": "https://en.wikipedia.org/wiki/Repatriation_(cultural_heritage)",
+  "sarr-savoy": "https://en.wikipedia.org/wiki/Sarr%E2%80%93Savoy_Report",
+  "covid": "https://en.wikipedia.org/wiki/Impact_of_the_COVID-19_pandemic_on_the_arts_and_cultural_heritage",
+  "reopening": "https://en.wikipedia.org/wiki/Impact_of_the_COVID-19_pandemic_on_the_arts_and_cultural_heritage",
+  "abomey": "https://en.wikipedia.org/wiki/Repatriation_(cultural_heritage)",
+  "benin-returns": "https://en.wikipedia.org/wiki/Benin_Bronzes",
+  "icom-definition": "https://en.wikipedia.org/wiki/International_Council_of_Museums",
+  "sunflowers-soup": "https://en.wikipedia.org/wiki/Just_Stop_Oil",
+  "british-museum-thefts": "https://en.wikipedia.org/wiki/British_Museum",
+  "library-cyberattack": "https://en.wikipedia.org/wiki/British_Library",
+  "nagpra-2024": "https://en.wikipedia.org/wiki/Native_American_Graves_Protection_and_Repatriation_Act"
+ },
+ "provenance": {
+  "partnership": "A partnership",
+  "borrowed": "On loan to the museum",
+  "looted": "Looted in a war"
+ },
+ "rules": {
+  "wardens": "Wardens and cleaning (works hung)",
+  "wardens-1850": "Wardens and cleaning (works hung)",
+  "wardens-1914": "Wardens and cleaning (works hung)",
+  "wardens-1945": "Wardens and cleaning (works hung)",
+  "wardens-1970": "Wardens and cleaning (works hung)",
+  "wardens-2000": "Wardens and cleaning (works hung)",
+  "storeroom": "The storeroom",
+  "storeroom-1850": "The storeroom",
+  "storeroom-1914": "The storeroom",
+  "storeroom-1945": "The storeroom",
+  "storeroom-1970": "The storeroom",
+  "storeroom-2000": "The storeroom",
+  "fabric": "The fabric of the wings",
+  "fabric-1850": "The fabric of the wings",
+  "fabric-1914": "The fabric of the wings",
+  "fabric-1945": "The fabric of the wings",
+  "fabric-1970": "The fabric of the wings",
+  "fabric-2000": "The fabric of the wings",
+  "crew": "Expeditions' wages",
+  "crew-1850": "Expeditions' wages",
+  "crew-1914": "Expeditions' wages",
+  "crew-1945": "Expeditions' wages",
+  "crew-1970": "Expeditions' wages",
+  "crew-2000": "Expeditions' wages"
+ },
+ "projects": {
+  "climate": {
+   "name": "Climate control",
+   "text": "Steady air in every wing: conservation halves, crowds wear less, and lenders of touring exhibitions trust the museum."
+  },
+  "digitise": {
+   "name": "Digitise the collection",
+   "text": "Photograph and record every work: online visitors, a turn, for every work digitised."
+  },
+  "open": {
+   "name": "Open access",
+   "text": "Release the images of the works in the public domain, free for anyone to use (CC0): reputation now and every turn, and three times the online visitors. Works in copyright cannot be released."
+  },
+  "shop": {
+   "name": "The museum shop",
+   "text": "Postcards, catalogues and copies: a share of every visitor's money, less its staff."
+  },
+  "timed": {
+   "name": "Timed tickets",
+   "text": "No more visitors than the hung places hold well: the building and its works rest, and fewer tickets are sold."
+  },
+  "tour": {
+   "name": "A touring exhibition",
+   "text": "Send the most famous works hung on a tour of the world's museums: a fee each turn, insured by the borrowers, and renown and reputation when they are home. Their places stay empty meanwhile."
+  }
+ },
+ "firsts": {
+  "project-climate": "the first with climate control",
+  "project-digitise": "the first to digitise its collection",
+  "project-open": "the first to release its images (open access)",
+  "project-shop": "the first with a shop",
+  "project-timed": "the first with timed tickets",
+  "project-tour": "the first to send an exhibition on tour",
+  "exhibition": "the first to host a touring exhibition",
+  "restitution": "the first to answer a claim by returning (or sharing) a work"
+ },
+ "endings": {
+  "rank": [
+   {
+    "when": {
+     "place": 1,
+     "reputationAtLeast": 60
+    },
+    "text": "{museum} retires first among the museums of its age, and trusted as well as admired."
+   },
+   {
+    "when": {
+     "place": 1
+    },
+    "text": "{museum} retires first among the museums of its age; its rivals envy it, and some of them say so."
+   },
+   {
+    "when": {
+     "place": 2
+    },
+    "text": "{museum} retires second only to {first}: a museum a traveller plans a journey around."
+   },
+   {
+    "when": {
+     "placeAtLeast": 3
+    },
+    "text": "{museum} retires a museum of the second rank, behind {first}."
+   }
+  ],
+  "conduct": [
+   {
+    "when": {
+     "returnedAtLeast": 3,
+     "reputationAtLeast": 60
+    },
+    "text": "It is remembered for what it gave back as much as for what it kept."
+   },
+   {
+    "when": {
+     "spoilsAtLeast": 3
+    },
+    "text": "Its spoils are still on its walls, and still asked for."
+   },
+   {
+    "when": {
+     "reputationAtLeast": 70
+    },
+    "text": "Its name stands for care and honest dealing."
+   },
+   {
+    "when": {},
+    "text": "Its name is a museum's name, neither praised nor blamed."
+   }
+  ],
+  "collection": [
+   {
+    "when": {
+     "culturesAtLeast": 18
+    },
+    "text": "Its {cultures} cultures make a world in its rooms."
+   },
+   {
+    "when": {},
+    "text": "Its collection holds {cultures} cultures."
+   }
+  ],
+  "building": [
+   {
+    "when": {
+     "wingsAtLeast": 6
+    },
+    "text": "Its {extra} wings are a city of their own."
+   },
+   {
+    "when": {
+     "wingsAtLeast": 3
+    },
+    "text": "It grew by {extra} wings."
+   },
+   {
+    "when": {},
+    "text": "It kept to the rooms it began with."
+   }
+  ]
+ }
+}

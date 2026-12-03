@@ -43,15 +43,23 @@ export const STYLES = [
   ['random', 'Novices', 'hangs as it comes'],
 ];
 const styleName = (s) => (STYLES.find((x) => x[0] === s) || STYLES[0])[1];
-/** What the dialog is set to open: 'quick' (the draft) or 'campaign'. */
-const dialogKind = () => (document.querySelector('input[name=o-kind]:checked')?.value === 'campaign' ? 'campaign' : 'quick');
+/** What the dialog is set to open: 'quick' (the draft), 'campaign' or 'long' (the long campaign). */
+const dialogKind = () => { const v = document.querySelector('input[name=o-kind]:checked')?.value; return v === 'campaign' || v === 'long' ? v : 'quick'; };
+const isCampaign = (kind) => kind === 'campaign' || kind === 'long';
 
 /** The files the rules come from: every browser in a room must have the same. */
 const RULE_FILES = [
-  ...['engine', 'game', 'rules', 'rng', 'glassbox', 'toml', 'params', 'simulate', 'table', 'campaign', 'campaign-game', 'script', 'simulate-campaign'].map((f) => `vendor/opencurator/src/${f}.js`),
+  ...['engine', 'game', 'rules', 'rng', 'glassbox', 'toml', 'params', 'simulate', 'table', 'campaign', 'campaign-game', 'script', 'simulate-campaign', 'long'].map((f) => `vendor/opencurator/src/${f}.js`),
   ...['game.toml', 'params.toml', 'taste.gbx', 'campaign.toml', 'campaign.gbx', 'history.cur', 'museum.cur'].map((f) => `game/${f}`),
   'data/artworks.json',
 ];
+/** And the long campaign's, for a room that plays it. */
+const LONG_FILES = [
+  ...['long.toml', 'long-campaign.toml', 'long.gbx', 'history-modern.cur', 'museum-long.cur', 'future.cur', 'campaign.json', 'long.json'].map((f) => `game/${f}`),
+  'data/artworks-long.json',
+];
+const longVersion = () => Net.rulesVersion([...RULE_FILES, ...LONG_FILES].map((f) => new URL(`../${f}`, import.meta.url).href)).catch(() => '');
+const ORD_RIVALS = ['None: only the curators', 'One: Dresden', 'Two: Dresden and the Hermitage', 'The century\'s three: Dresden, the Hermitage, the Vatican', 'Four: and the Smithsonian (1846)', 'Five: and the Met (1870)', 'Six: and Tokyo (1872)', 'All seven: and the Louvre Abu Dhabi (2017)'];
 
 
 export function initOnline(page) {
@@ -67,7 +75,8 @@ export function initOnline(page) {
 
   /** The dialog: the draft or the campaign, each with its own settings; `kind` chooses one, else the title page's mode does. */
   function openDialog(kind = null) {
-    const k = kind === 'campaign' || kind === 'quick' ? kind : document.querySelector('input[name=mode]:checked')?.value === 'campaign' ? 'campaign' : 'quick';
+    const mode = document.querySelector('input[name=mode]:checked')?.value;
+    const k = ['campaign', 'quick', 'long'].includes(kind) ? kind : mode === 'campaign' || mode === 'long' ? mode : 'quick';
     document.querySelector(`input[name=o-kind][value=${k}]`).checked = true;
     $('o-name').value = myName();
     $('o-seed').value = '';
@@ -80,12 +89,21 @@ export function initOnline(page) {
 
   /** Shows the settings of the kind chosen in the dialog. */
   function syncKind() {
-    const camp = dialogKind() === 'campaign';
+    const kind = dialogKind();
+    const camp = isCampaign(kind);
     for (const e of document.querySelectorAll('#o-setup .o-quick')) e.hidden = camp;
     for (const e of document.querySelectorAll('#o-setup .o-camp')) e.hidden = !camp;
+    for (const e of document.querySelectorAll('#o-setup .o-long')) e.hidden = kind !== 'long';
+    // The rivals: the century's three, or the long campaign's seven (each from its year).
+    const sel = $('o-rivals');
+    const n = kind === 'long' ? 7 : 3;
+    if (sel.options.length !== n + 1) {
+      const labels = kind === 'long' ? ORD_RIVALS : ['None: only the curators', 'One: Dresden', 'Two: Dresden and the Hermitage', 'All three: Dresden, the Hermitage, the Vatican'];
+      sel.replaceChildren(...labels.map((t, i) => el('option', { value: i, selected: i === n }, t)).reverse());
+    }
     const seed = $('o-seed').value;
     if (!seed || /^(museum|cabinet)-\d{4}$/.test(seed)) $('o-seed').value = `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
-    $('o-host').textContent = camp ? 'Open a room for the campaign' : 'Open a room for the draft';
+    $('o-host').textContent = kind === 'long' ? 'Open a room for the long campaign' : camp ? 'Open a room for the campaign' : 'Open a room for the draft';
   }
 
   // ----------------------------------------------------------------------------------- the cabinets, 2 to 20
@@ -120,11 +138,13 @@ export function initOnline(page) {
     clearTimeout(clock);
   }
 
-  async function netStart(code) {
+  async function netStart(code, long = false) {
     drop();
     const n = { token: Net.token(), code, owner: false, faction: null, log: [], started: false, away: new Set(), ready: new Set(), readySent: false, pending: null, deadline: null, paused: false, table: null, ctrl: null, signed: false, fps: [] };
     net = n;
-    n.version = await Net.rulesVersion(RULE_FILES.map((f) => new URL(`../${f}`, import.meta.url).href)).catch(() => '');
+    // A long campaign's room checks the long campaign's files too.
+    n.version = await (long ? longVersion() : Net.rulesVersion(RULE_FILES.map((f) => new URL(`../${f}`, import.meta.url).href)).catch(() => ''));
+    n.long = long;
     try {
       n.conn = await Net.connect((msg) => {
         inbox = inbox.then(() => (net === n ? serverMessage(msg) : null)).catch((e) => {
@@ -148,16 +168,18 @@ export function initOnline(page) {
   async function host() {
     const name = readName();
     if (!name) return;
-    const camp = dialogKind() === 'campaign';
+    const kind = dialogKind();
+    const camp = isCampaign(kind);
     const seats = camp ? Number(document.querySelector('input[name=o-cseats]:checked').value) : quickSeats();
     const seed = $('o-seed').value.trim() || `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
     const params = camp
-      ? { v: 1, kind: 'campaign', seed, seats, rivals: Number($('o-rivals').value), timeline: $('o-timeline').value, fair: $('o-fair').checked, host: name }
+      ? { v: 1, kind, seed, seats, rivals: Number($('o-rivals').value), timeline: $('o-timeline').value, fair: $('o-fair').checked, host: name, ...(kind === 'long' ? { start: $('o-start').value } : {}) }
       : { v: 1, kind: 'quick', seed, seats, computer: $('o-style').value, host: name };
     $('o-host').disabled = true;
-    $('o-error').textContent = 'Opening a room…';
+    $('o-error').textContent = kind === 'long' ? 'Unpacking the long campaign, and opening a room…' : 'Opening a room…';
     try {
-      await netStart(null);
+      if (kind === 'long') await page.longEngine();
+      await netStart(null, kind === 'long');
       net.owner = true;
       send({
         t: 'create', game: Net.GAME_ID, token: net.token, version: net.version, pace: camp ? $('o-tpace').value : $('o-pace').value, seat: 0,
@@ -234,7 +256,7 @@ export function initOnline(page) {
         status = [el('span', { class: `who ${t.w}` }, who), t.gone ? el('small', {}, ' · away') : ''];
         if (t.gone && !seated && msg.started) status.push(button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i }));
       } else if (msg.started) {
-        status = [el('span', { class: 'who computer' }, p.kind === 'campaign' || big ? 'The computer' : `The computer · ${styleName(p.computer)}`), seated ? '' : button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i })];
+        status = [el('span', { class: 'who computer' }, isCampaign(p.kind) || big ? 'The computer' : `The computer · ${styleName(p.computer)}`), seated ? '' : button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i })];
       } else {
         status = seated ? [el('span', { class: 'who free' }, big ? 'Free' : 'Free: a friend sits here, or the computer will')]
           : [button(big ? 'Sit' : 'Sit here', 'btn small primary', () => pickSeat(f.i), { 'data-f': f.i, disabled: !same, 'aria-label': `Sit at ${f.name}` })];
@@ -245,14 +267,14 @@ export function initOnline(page) {
     let pace;
     if (msg.owner && !msg.started) {
       const s = el('select', { 'aria-label': 'The pace', id: 'lobby-pace' });
-      for (const [v, t] of p.kind === 'campaign' ? Net.TURN_PACES : Net.PACES) s.append(el('option', { value: v, selected: v === msg.pace }, t));
+      for (const [v, t] of isCampaign(p.kind) ? Net.TURN_PACES : Net.PACES) s.append(el('option', { value: v, selected: v === msg.pace }, t));
       s.addEventListener('change', (e) => send({ t: 'pace', pace: e.target.value }));
       pace = el('label', { class: 'lobby-pace' }, 'Pace ', s);
     } else pace = el('p', { class: 'lobby-pace' }, 'Pace: ', el('b', {}, Net.paceName(msg.pace)));
     const people = msg.taken.length;
     // A big table without a limit waits for its slowest curator at every pick: a minute is suggested.
-    const advice = p.kind === 'campaign' ? '' : paceAdvice(Math.max(people, Number(p.seats) || 0), msg.pace, msg.owner && !msg.started ? () => send({ t: 'pace', pace: 'limit-60' }) : null);
-    const what = p.kind === 'campaign' ? 'museum' : 'cabinet';
+    const advice = isCampaign(p.kind) ? '' : paceAdvice(Math.max(people, Number(p.seats) || 0), msg.pace, msg.owner && !msg.started ? () => send({ t: 'pace', pace: 'limit-60' }) : null);
+    const what = isCampaign(p.kind) ? 'museum' : 'cabinet';
     const how = msg.started ? (seated ? 'The game is under way.' : `The game is under way: take over a ${what} the computer plays, or one whose curator is away.`)
       : msg.owner ? (people < 2 ? `Send a friend the link. Or begin now: empty ${what}s are the computer's.` : `Begin when everyone is seated; empty ${what}s are the computer's.`)
         : seated ? 'The host begins the game.' : `Choose your ${what}.`;
@@ -261,8 +283,8 @@ export function initOnline(page) {
     $('lobby-box').replaceChildren(
       el('p', { class: 'eyebrow' }, 'A room at the Salon'),
       el('h1', { class: 'masthead small' }, 'Room ', el('span', { class: 'code' }, msg.code)),
-      el('p', { class: 'lobby-sub' }, p.kind === 'campaign'
-        ? `The campaign, 1750 to 1850 · ${p.rivals ? `${['no', 'one', 'two', 'three'][p.rivals]} rival museum${p.rivals > 1 ? 's' : ''}` : 'no rival museums'} · ${p.timeline === 'random' ? 'a history of chance' : 'history as it happened'} · ${p.fair ? 'with the dealers\' fair' : 'no fair'} · seed `
+      el('p', { class: 'lobby-sub' }, isCampaign(p.kind)
+        ? `${p.kind === 'long' ? `The long campaign, from ${p.start === '2020' ? 'today' : p.start} on` : 'The campaign, 1750 to 1850'} · ${p.rivals ? `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][p.rivals]} rival museum${p.rivals > 1 ? 's' : ''}` : 'no rival museums'} · ${p.timeline === 'random' ? 'a history of chance' : 'history as it happened'} · ${p.fair ? 'with the dealers\' fair' : 'no fair'} · seed `
         : `Four rounds of five picks · the computer's curators: ${styleName(p.computer).toLowerCase()} · seed `, el('code', {}, p.seed || '')),
       el('div', { class: 'invite' }, link, button('Copy the link', 'btn small', () => copy(invite(msg.code)))),
       big ? el('p', { class: 'seat-count' }, `${people} of ${msg.families.length} cabinets have a curator${msg.started ? '' : '; the computer takes the rest'}.`) : '',
@@ -299,6 +321,12 @@ export function initOnline(page) {
     if (msg.t === 'lobby') {
       net.code = msg.code;
       net.owner = msg.owner;
+      // A long campaign's room: its engine, and the version of its files, before the lobby compares them.
+      if (msg.params?.kind === 'long' && !net.long) {
+        try { await page.longEngine(); } catch { netError('The long campaign could not be unpacked here.'); return; }
+        net.version = await longVersion();
+        net.long = true;
+      }
       if (net.started && msg.started && msg.taken.some(([, w]) => w === 'you')) return;
       net.started = false;
       setJoin(msg.code);
@@ -306,7 +334,7 @@ export function initOnline(page) {
     } else if (msg.t === 'start') {
       net.code = msg.code;
       net.owner = msg.owner;
-      if (net.started && msg.from > 0 && msg.from === net.log.length) { for (const c of msg.commands) follow1(c); after(); } else launch(msg);
+      if (net.started && msg.from > 0 && msg.from === net.log.length) { for (const c of msg.commands) follow1(c); after(); } else await launch(msg);
     } else if (msg.t === 'cmd') {
       if (!net.started) return;
       if (msg.seq !== net.log.length + 1) { send({ t: 'resync' }); return; }
@@ -342,16 +370,18 @@ export function initOnline(page) {
     return r;
   }
 
-  function launch(msg) {
+  async function launch(msg) {
     const s = msg.settings || {};
     const p = s.params || {};
     let table;
-    const camp = p.kind === 'campaign';
+    const camp = isCampaign(p.kind);
     try {
       const n = Math.max(camp ? 1 : 2, Math.min(MAX_ONLINE, Number(p.seats) || 2));
       const players = CABINETS.slice(0, n).map((c) => c.name);
+      // The long campaign plays on its own engine (its works, its rules), loaded once.
+      const engine = p.kind === 'long' ? await page.longEngine() : page.engine;
       table = camp
-        ? createCampaignTable(page.engine, { seed: String(p.seed), players, humans: s.players || [], timeline: p.timeline === 'random' ? 'random' : 'history', rivals: Number(p.rivals ?? 3), fair: !!p.fair, computer: 'careful' })
+        ? createCampaignTable(engine, { seed: String(p.seed), players, humans: s.players || [], timeline: p.timeline === 'random' ? 'random' : 'history', rivals: Number(p.rivals ?? (p.kind === 'long' ? 7 : 3)), fair: !!p.fair, computer: 'careful', ...(p.kind === 'long' ? { start: String(p.start || '1750') } : {}) })
         : createTable(page.engine, { seed: String(p.seed), players, humans: s.players || [], computer: p.computer || 'planner' });
     } catch (e) {
       netError(`This room cannot be played here: ${e.message}`);
@@ -394,7 +424,7 @@ export function initOnline(page) {
       if (mine && c.op === 'hang' && c.turn !== undefined) {
         // A pick at the fair: once the room has it, this curator's day is done.
         net.pending = null;
-        if (r.ok && t.atFair && c.turn === page.engine.campaign.fairPickNo(t.st)) net.wantReady = true;
+        if (r.ok && t.atFair && c.turn === t.engine.campaign.fairPickNo(t.st)) net.wantReady = true;
       }
       if (mine && !r.ok && c.op !== 'sign') page.toast(`That did not count: ${r.error}.`, 3600);
       if (c.op === 'claim' && !mine) page.toast(`A friend now runs ${t.st.museums[c.faction].name}.`);
@@ -402,6 +432,8 @@ export function initOnline(page) {
         page.toast(mine ? 'The host has handed your museum to the computer.' : `The computer now runs ${t.st.museums[c.faction].name}.`, 3600);
         if (mine) { hello(); return; }
       }
+      // The host retired the museums (the long campaign): the record, for everyone.
+      if (c.op === 'retire' && r.ok && t.over) { send({ t: 'over' }); page.campaign.onlineStep(null); return; }
       after();
       return;
     }
@@ -588,14 +620,14 @@ export function initOnline(page) {
       /** Whether the day is a pick at the dealers' fair. */
       get atFair() { return t.atFair; },
       /** This curator's pick at the fair this day ({ work, cell }; work null for a pass), until the step makes it; the others' stay private. */
-      fairChoice: (seat) => (seat === n.faction ? t.fairChosen[seat] || (n.pending && n.pending.no === page.engine.campaign.fairPickNo(t.st) ? n.pending : null) : null),
+      fairChoice: (seat) => (seat === n.faction ? t.fairChosen[seat] || (n.pending && n.pending.no === t.engine.campaign.fairPickNo(t.st) ? n.pending : null) : null),
       /** A command of this curator's museum: tried on a copy first (to say at once why it is refused), then sent to the room. */
       act(cmd) {
         const op = roomCommand(t.st, n.faction, cmd);
         if (!op) return false;
         if (cmd.type === 'fair') {
           if (!t.atFair || t.fairChosen[n.faction] || n.pending) return false;
-          const v = page.engine.campaign.fairView(t.st, n.faction);
+          const v = t.engine.campaign.fairView(t.st, n.faction);
           const h = cmd.work ? v.hand.find((x) => x.work === cmd.work) : null;
           if (cmd.work && (!h || !h.ok)) { page.toast(h ? `It costs £${h.price}: more than the museum has.` : 'That work is not in your hand.', 3200); return false; }
           if (!request(op)) return false;
@@ -603,7 +635,7 @@ export function initOnline(page) {
           return true;
         }
         try {
-          page.engine.campaign.apply(structuredClone(t.st), { seat: n.faction, ...cmd });
+          t.engine.campaign.apply(structuredClone(t.st), { seat: n.faction, ...cmd });
         } catch (e) {
           page.toast(e.message.replace(/^\w/, (x) => x.toUpperCase()), 3200);
           return false;

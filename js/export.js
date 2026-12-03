@@ -89,8 +89,8 @@ export function initExport(page) {
     done.textContent = 'Making it…';
     try {
       let file;
-      if (f === 'csv') file = { blob: new Blob([toCsv(collectionRows({ works: cab.works, sources, cabinet: meta(cab), tags }))], { type: 'text/csv;charset=utf-8' }), name: exportName(meta(cab), 'csv'), view: 'text/plain;charset=utf-8' };
-      else if (f === 'json') file = { blob: new Blob([JSON.stringify({ game: 'Wunderkammer', kind: cab.kind, ...collectionJson({ works: cab.works, sources, cabinet: meta(cab), tags, generator: 'Wunderkammer (OpenCurator)' }) }, null, 2)], { type: 'application/json' }), name: exportName(meta(cab), 'json'), view: 'text/plain;charset=utf-8' };
+      if (f === 'csv') file = { blob: new Blob([toCsv(collectionRows({ works: cab.works, sources, cabinet: meta(cab), tags: cab.engine ? ownFacets(cab.engine.world) : tags }))], { type: 'text/csv;charset=utf-8' }), name: exportName(meta(cab), 'csv'), view: 'text/plain;charset=utf-8' };
+      else if (f === 'json') file = { blob: new Blob([JSON.stringify({ game: 'Wunderkammer', kind: cab.kind, ...collectionJson({ works: cab.works, sources, cabinet: meta(cab), tags: cab.engine ? ownFacets(cab.engine.world) : tags, generator: 'Wunderkammer (OpenCurator)' }) }, null, 2)], { type: 'application/json' }), name: exportName(meta(cab), 'json'), view: 'text/plain;charset=utf-8' };
       else if (f === 'iiif') file = { blob: new Blob([JSON.stringify(await iiif(cab), null, 2)], { type: 'application/ld+json;profile="http://iiif.io/api/presentation/3/context.json"' }), name: exportName(meta(cab), 'iiif.json'), view: 'text/plain;charset=utf-8' };
       else if (f === 'png') file = { blob: await picture(cab), name: exportName(meta(cab), 'png') };
       else if (f === 'catalogue') {
@@ -310,11 +310,11 @@ export function catalogueHtml(cab, { fonts = {}, plates = {}, paper = 'A4', sour
         <p class="by">${esc(maker(w))}<span class="date">, ${esc(fmtDate(w))}</span>.</p>
         ${w.medium ? `<p class="medium">${esc(w.medium)}.</p>` : ''}
         <p class="held">${esc(w.museum || 'Museum unknown')}${w.accession ? `, ${esc(w.accession)}` : ''}${x.status === 'hung' && x.place ? ` <span class="where">(place ${x.place})</span>` : x.status !== 'hung' ? ` <span class="where">(${esc(x.status)})</span>` : ''}.</p>
-        <p class="refs">${page ? `<span>See it at ${link(page, w.museum && w.museum !== 'unknown' ? w.museum : 'the museum')}: <span class="url">${esc(page)}</span></span>` : ''}${w.qid ? `<span>Wikidata ${link(`https://www.wikidata.org/wiki/${w.qid}`, w.qid)}</span>` : ''}<span>Image: ${esc(w.image_licence)}</span></p>
+        <p class="refs">${page ? `<span>See it at ${link(page, w.museum && w.museum !== 'unknown' ? w.museum : 'the museum')}: <span class="url">${esc(page)}</span></span>` : ''}${w.qid ? `<span>Wikidata ${link(`https://www.wikidata.org/wiki/${w.qid}`, w.qid)}</span>` : ''}<span>${w.image ? `Image: ${esc(w.image_licence)}` : 'Image in copyright: not reproduced'}</span></p>
       </div>
     </article>`;
   };
-  const credits = cab.works.map((x, i) => `<li><b>${i + 1}.</b> <i>${esc(x.work.title)}</i>. Image: ${x.work.image_page ? link(x.work.image_page, x.work.image_credit) : esc(x.work.image_credit)} (${esc(x.work.image_licence)}). ${esc(citation(x.work, sources))}</li>`).join('');
+  const credits = cab.works.map((x, i) => `<li><b>${i + 1}.</b> <i>${esc(x.work.title)}</i>. ${x.work.image ? `Image: ${x.work.image_page ? link(x.work.image_page, x.work.image_credit) : esc(x.work.image_credit)} (${esc(x.work.image_licence)}).` : `No image: in copyright${x.work.rights_reason ? ` (${esc(x.work.rights_reason)})` : ''}.`} ${esc(citation(x.work, sources))}</li>`).join('');
   const used = [...new Set(cab.works.map((x) => x.work.source))];
   const crest = cab.crest !== null && cab.crest !== undefined ? crestSvg(cab.crest, 84) : '<span class="mark">W</span>';
   const roomsN = groups.filter((g) => byRoom.get(g).some((x) => x.status === 'hung')).length;
@@ -391,7 +391,7 @@ h2.room::before, h2.room::after { content: ' ❦ '; color: var(--ink-3); }
   ${cab.city ? `<p class="t-city">at ${esc(cab.city)}</p>` : ''}
   <div class="t-crest">${crest}</div>
   <p class="t-body">Containing ${word(cab.works.length)} works of art and of nature, from the collections of the whole world${roomsN ? `, disposed in ${word(roomsN)} room${roomsN === 1 ? '' : 's'}` : ''}; with a plate of every one, its maker, its date and materials, and where it may be seen at this day.</p>
-  <p class="t-score">${cab.kind === 'campaign' ? (cab.scoreName === 'standing' ? `Its standing in MDCCCL: ${cab.score}` : `Its quality, anno ${roman(cab.year || 1750)}: ${cab.score}`) : `Reckoned at ${cab.score} points`}${cab.place && cab.of > 1 ? `, the ${ORD(cab.place)} of ${word(cab.of)}` : ''}</p>
+  <p class="t-score">${cab.kind === 'campaign' ? (cab.scoreName === 'standing' ? (cab.long ? `Its standing on retiring, anno ${roman(cab.year)}: ${cab.score}` : `Its standing in MDCCCL: ${cab.score}`) : `Its quality, anno ${roman(cab.year || 1750)}: ${cab.score}`) : `Reckoned at ${cab.score} points`}${cab.place && cab.of > 1 ? `, the ${ORD(cab.place)} of ${word(cab.of)}` : ''}</p>
   <hr class="rule">
   <p class="t-foot">Drawn from the game of <span class="imp">Wunderkammer</span>, seed <i>${esc(cab.seed)}</i>.</p>
   <p class="t-foot">Printed ${esc(printed)}.</p>

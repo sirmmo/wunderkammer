@@ -1,0 +1,454 @@
+# A museum's fortunes through the ages, in the long campaign: gifts and bequests, dealers' offers,
+# the claims that old acquisitions bring decades later and their answers, the public's debates,
+# war (bombs on a museum that kept its doors open), exhibitions to host, sponsors and the protests
+# against them, displays rethought, loans from partners. It replaces museum.cur in the long
+# campaign (the century's events are history.cur, in both). The claims are the game's fiction:
+# "a letter from..." about how the museum came by a work in the game (its spoils, its colonial-era
+# acquisitions, works bought after a war's looting or without papers after the UNESCO rule); a
+# work with a real claim in the data is asked about with that claim's text and its source. Every
+# number is in params.toml.
+
+# ------------------------------------------------------------------------- gifts, bequests, dealers
+
+event bequest
+    scope museum
+    group fortune
+    if reputation atLeast 70
+    chance 0.25
+    do gift 2 any
+    do raise bequest
+end
+
+event gift
+    scope museum
+    group fortune
+    if reputation atLeast 45
+    chance $gift_chance
+    do gift 1 any
+    do raise gift
+end
+
+event dealer-offer
+    scope museum
+    group fortune
+    if player
+    chance $offer_chance
+    do offer sale 1 any
+    do raise dealer-offer
+end
+
+# After a war, dealers offer works whose papers stop in the war years: cheap, and claimed later.
+event looted-offer
+    scope museum
+    group fortune
+    if player
+    if year atLeast 1942
+    if year less 1960
+    chance 0.35
+    do offer sale 1 looted
+    do raise looted-offer
+end
+
+decision buy-it
+    for sale
+    label Buy it
+    if afford $offer_share
+    do buy $offer_share
+    weight 0
+end
+
+decision decline-offer
+    for sale
+    label Decline
+    default
+    weight 1
+end
+
+decision take-spoils
+    for spoils
+    label Take them, cheaply
+    if afford 0.3
+    do buy 0.3 spoils
+    do reputation add -$spoils_offer_rep
+    weight 0
+end
+
+decision leave-spoils
+    for spoils
+    label Have nothing to do with them
+    default
+    weight 1
+end
+
+# ------------------------------------------------------------------------- the century's requests (history.cur asks them)
+
+decision return-it
+    for request
+    label Return it
+    do return
+    do reputation add $return_request_rep
+    weight 0
+    weight reputation -0.01
+end
+
+decision keep-it
+    for request
+    label Keep it
+    default
+    do contest
+    do reputation add -$keep_rep
+    weight 1
+end
+
+# ------------------------------------------------------------------------- claims, through the ages
+# Only one a turn for a museum (group claims). Spoils are asked for soonest; colonial-era
+# acquisitions after decolonisation, more after 2000; works looted in a war from 1945, more after
+# the Washington Principles (1998); works bought after the UNESCO rule without documented
+# provenance, when their export is found to have been illicit.
+
+event claim-spoils-early
+    scope museum
+    group claims
+    if year less 1945
+    if holds prov=spoils atLeast 1
+    chance $claim_spoils_1850
+    do ask claim prov=spoils
+    do raise claim-spoils
+end
+
+event claim-looted
+    scope museum
+    group claims
+    if year atLeast 1945
+    if year less 1998
+    if holds prov=looted atLeast 1
+    chance $claim_looted_1945
+    do ask claim prov=looted
+    do raise claim-looted
+end
+
+event claim-looted-washington
+    scope museum
+    group claims
+    if year atLeast 1998
+    if holds prov=looted atLeast 1
+    chance $claim_looted_1998
+    do ask claim prov=looted
+    do raise claim-looted
+end
+
+event claim-real
+    scope museum
+    group claims
+    if year atLeast 2002
+    if holds claimed atLeast 1
+    chance 0.4
+    do ask claim claimed
+    do raise claim-real
+end
+
+event claim-spoils-postwar
+    scope museum
+    group claims
+    if year atLeast 1945
+    if year less 1970
+    if holds prov=spoils atLeast 1
+    chance $claim_spoils_1945
+    do ask claim prov=spoils
+    do raise claim-spoils
+end
+
+event claim-spoils-1970
+    scope museum
+    group claims
+    if year atLeast 1970
+    if year less 2000
+    if holds prov=spoils atLeast 1
+    chance $claim_spoils_1970
+    do ask claim prov=spoils
+    do raise claim-spoils
+end
+
+event claim-spoils-2000
+    scope museum
+    group claims
+    if year atLeast 2000
+    if holds prov=spoils atLeast 1
+    chance $claim_spoils_2000
+    do ask claim prov=spoils
+    do raise claim-spoils
+end
+
+event claim-colonial-1970
+    scope museum
+    group claims
+    if year atLeast 1970
+    if year less 2000
+    if holds prov=colonial atLeast 1
+    chance $claim_colonial_1970
+    do ask claim prov=colonial
+    do raise claim-colonial
+end
+
+event claim-colonial-2000
+    scope museum
+    group claims
+    if year atLeast 2000
+    if holds prov=colonial atLeast 1
+    chance $claim_colonial_2000
+    do ask claim prov=colonial
+    do raise claim-colonial
+end
+
+event claim-gaps
+    scope museum
+    group claims
+    if year atLeast 1975
+    if holds prov=gaps atLeast 1
+    chance $claim_gaps
+    do ask claim prov=gaps
+    do raise claim-gaps
+end
+
+# The answers. A computer museum keeps what is asked for until the age of repatriation (its
+# weights grow with the era), then returns, lends back or shares custody.
+
+decision return-claim
+    for claim
+    label Return it
+    do return
+    do reputation add $return_claim_rep
+    weight era 0.22
+end
+
+decision lend-back
+    for claim
+    label Return it, and borrow it back for a time
+    do lendback 4
+    do reputation add $lendback_rep
+    do goodwill add 1
+    weight era 0.2
+end
+
+decision joint-custody
+    for claim
+    label Share its custody
+    if money atLeast $custody_cost
+    do custody
+    do money add -$custody_cost
+    do reputation add $custody_rep
+    do goodwill add 0.5
+    weight era 0.19
+end
+
+decision keep-claim
+    for claim
+    label Keep it
+    default
+    do contest
+    do reputation add -$keep_claim_rep
+    weight 1
+end
+
+# Kept, a claimed work is debated in public: reputation, and visitors stay away from it.
+event public-debate
+    scope museum
+    group conscience
+    if contested atLeast 1
+    chance $debate_chance
+    do reputation add -$debate_rep
+    do raise public-debate
+end
+
+# Goodwill: the places a museum has returned works to lend it theirs.
+event partner-loan
+    scope museum
+    group partners
+    if year atLeast 1950
+    if goodwill atLeast 1
+    chance 0.3
+    do borrow 1 2 any
+    do raise partner-loan
+end
+
+# ------------------------------------------------------------------------- war
+
+decision evacuate-collection
+    for evacuate
+    label Evacuate the collection
+    do evacuate 2 $evacuate_cost
+    weight 1
+end
+
+decision stay-open
+    for evacuate
+    label Keep the doors open
+    default
+    weight 0
+end
+
+# A museum where the war is fought, its works on the walls, may be bombed.
+event bombing
+    scope museum
+    group war
+    if map War atLeast 1
+    if evacuated is 0
+    chance $bomb_chance
+    do bomb $bomb_share
+    do raise bombing
+end
+
+# ------------------------------------------------------------------------- exhibitions, sponsors, crowds
+
+# A touring exhibition is offered to museums with climate control (lenders want it).
+event exhibition-offer
+    scope museum
+    group shows
+    if year atLeast 1975
+    if player
+    chance 0.3
+    do question exhibition
+    do raise exhibition-offer
+end
+
+decision host-exhibition
+    for exhibition
+    label Host it
+    if climate is 1
+    if money atLeast $show_cost
+    do money add -$show_cost
+    do exhibit $show_boost 1
+    weight 0
+end
+
+decision decline-exhibition
+    for exhibition
+    label Let it go elsewhere
+    default
+    weight 1
+end
+
+event sponsor-offer
+    scope museum
+    group money
+    if year atLeast 1975
+    if sponsor less 1
+    chance $sponsor_chance
+    do question sponsor
+    do raise sponsor-offer
+end
+
+decision accept-sponsor
+    for sponsor
+    label Accept the sponsorship
+    do sponsor set 1
+    weight 1
+end
+
+decision decline-sponsor
+    for sponsor
+    label Decline it
+    default
+    weight 0
+end
+
+event sponsor-protest
+    scope museum
+    group money
+    if year atLeast 2010
+    if sponsor atLeast 1
+    chance $protest_chance
+    do question protest
+    do raise sponsor-protest
+end
+
+decision drop-sponsor
+    for protest
+    label End the sponsorship
+    do sponsor set 0
+    do reputation add 2
+    weight era 0.15
+end
+
+decision keep-sponsor
+    for protest
+    label Keep the sponsor
+    default
+    do reputation add -$protest_rep
+    weight 1
+end
+
+# Crowds: a museum over its capacity is asked to cap its visitors.
+event crowds
+    scope museum
+    group crowds
+    if year atLeast 2000
+    if crowd atLeast 1.3
+    chance 0.4
+    do question crowds
+    do raise crowds
+end
+
+decision timed-tickets
+    for crowds
+    label Timed tickets: no more than the rooms hold well
+    do project timed
+    weight 1
+end
+
+decision let-them-come
+    for crowds
+    label Let them all come
+    default
+    do condition add -5
+    weight 0
+end
+
+# Decolonising displays: labels written with the communities the works come from.
+event displays
+    scope museum
+    group conscience
+    if year atLeast 2005
+    if colonial atLeast 3
+    chance 0.2
+    do question display
+    do raise displays
+end
+
+decision rewrite-labels
+    for display
+    label Rewrite the displays with them
+    if money atLeast $display_cost
+    do money add -$display_cost
+    do reputation add 3
+    do map Movement.global add 0.5
+    weight era 0.2
+end
+
+decision leave-labels
+    for display
+    label Leave them as they are
+    default
+    do reputation add -1
+    weight 1
+end
+
+# ------------------------------------------------------------------------- the visitors' word, and the storeroom
+
+event guidebook
+    scope museum
+    if quality atLeast 300
+    chance 0.12
+    do reputation add $praise_rep
+    do raise guidebook
+end
+
+event storeroom-scandal
+    scope museum
+    group conscience
+    if year atLeast 1970
+    if stored atLeast 40
+    chance 0.2
+    do reputation add -2
+    do raise storeroom-scandal
+end

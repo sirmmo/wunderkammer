@@ -22,6 +22,8 @@ const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
 
 let engine = null;
+let longEngine = null;   // the long campaign's engine (game/long.toml: the works after 1750 too), loaded when first wanted
+let longLoading = null;
 let campaign = null;
 let together = null;   // online play (js/online.js)
 let exporter = null;   // the export menu (js/export.js)
@@ -33,12 +35,26 @@ const ui = { seat: 0, viewing: 0, selected: null, hover: null, pending: null, sw
 // ------------------------------------------------------------------------------------- words
 
 const label = (facet, value) => {
-  const f = W.facetById.get(facet);
-  const v = f && f.values[f.index.get(value)];
-  return v ? v.label : value;
+  for (const world of [W, longEngine?.world]) {
+    const f = world && world.facetById.get(facet);
+    const v = f && f.values[f.index.get(value)];
+    if (v) return v.label;
+  }
+  return value;
 };
 const facetLabel = (facet) => W.facetById.get(facet)?.label || facet;
-const work = (id) => engine.work(id);
+/** A work by its id: the quick game's, or (once loaded) the long campaign's, which holds the works after 1750 too. */
+const work = (id) => engine.work(id) || longEngine?.work(id);
+
+/** The long campaign's engine, loaded once (about four megabytes of works), when the long campaign is first wanted. */
+function loadLong() {
+  if (longEngine) return Promise.resolve(longEngine);
+  if (!longLoading) {
+    toast('Unpacking the crates of the long campaign: 3,482 works…', 3000);
+    longLoading = engineFromUrl(new URL('game/', location.href), { entry: 'long.toml' }).then((e) => { longEngine = e; return e; }).catch((e) => { longLoading = null; toast(`The long campaign would not open: ${e.message}`, 6000); throw e; });
+  }
+  return longLoading;
+}
 const img = (w) => imageUrl(w);   // from the packs (js/assets.js)
 const goalDef = (id) => W.goals.find((g) => g.id === id);
 const themeDef = (id) => W.themes.find((t) => t.id === id);
@@ -842,13 +858,13 @@ async function boot() {
     throw e;
   }
   W = engine.world;
-  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast });
+  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong });
   exporter = initExport({ engine, toast });
   $('end-export').addEventListener('click', () => exporter.open(quickCabinet(online ? online.seat : 0)));
   $('c-export-btn').addEventListener('click', () => { $('c-menu').close(); exporter.open(campaign?.exportMuseum()); });
   $('c-end-export').addEventListener('click', () => exporter.open(campaign?.exportMuseum()));
   together = initOnline({
-    engine, show, toast, label, campaign,
+    engine, show, toast, label, campaign, longEngine: loadLong,
     enterOnline(ctrl) {
       online = ctrl;
       st = ctrl.st;
@@ -896,7 +912,8 @@ function keepAll() {
   const note = $('keep-note');
   const sw = navigator.serviceWorker;
   if (!sw || !sw.controller) { note.textContent = 'Offline play needs the installed page (https), not this frame.'; return; }
-  const urls = assetUrls(engine.deck).map((u) => new URL(u, location.href).href);
+  // Every image (the packs hold the long campaign's works too), and the long campaign's works' data.
+  const urls = [...assetUrls(engine.deck), 'data/artworks-long.json'].map((u) => new URL(u, location.href).href);
   note.textContent = `Keeping every work's image and record, ${urls.length.toLocaleString('en')} files (about ${Math.round(engine.deck.length * 17 / 1024)} MB)…`;
   sw.addEventListener('message', (e) => {
     if (!e.data || e.data.kept === undefined) return;
@@ -949,6 +966,8 @@ window.__wunderkammer = {
   get together() { return together; },
   get ui() { return ui; },
   get campaign() { return campaign; },
+  get longEngine() { return longEngine; },
+  loadLong,
   get exporter() { return exporter; },
   quickCabinet: (seat) => quickCabinet(seat),
   select, hang, drawBack, openDetail,

@@ -74,6 +74,73 @@ Vatican Museums). History happens as it did, or as a shuffled "history of chance
 
 The campaign is saved after every command and continued from the title page.
 
+### The long campaign, 1750 to today and on
+
+The third mode on the title page: the campaign with no last turn, from 1750 to the present (2026)
+and beyond, three years a turn, until you retire the museum (in the menu: its lifetime record is
+then final). Start in 1750 for the whole story, or in **1850**, **1914**, **1945**, **1975** or
+**today (2020)**: a later start brings a collection gathered over the years before (each work with
+how, when and from where it came), wings, money and a name, so nobody must play ninety turns to
+reach the present. Three years a turn throughout: the wars (1914–18, 1939–45) need that
+resolution, and the economy's turn stays comparable from age to age; the later starts are the
+short way in.
+
+- **The works** are 3,482 (`data/artworks-long.json`): the century's 2,000 and 1,482 made after
+  1750, arriving as their years come, at the auction, the fair, on expeditions, as gifts and
+  commissions. Works still in copyright (made from 1926 on, 382 of them) come as data-only cards:
+  their record, their links, and an engraved empty frame instead of the picture, everywhere a
+  work is shown (the hand, the plan, the storeroom, the auction, the fair, the exports). Two
+  regions more, North America and Oceania (a continent of its own on the goal cards).
+- **Money** is counted in guineas of 1750's value (gns): a fixed unit, so that prices compare
+  across the ages. What changes in real terms is in each era's numbers: tourism (×1.8 in the age of
+  the great museums, ×6 in the blockbuster's, ×9 today), the art market (×1.3 to ×5), wages
+  (conservation, the storeroom's keepers, upkeep: by tiers in `game/long.gbx`), insurance, grants
+  (from 1914) and sponsors (from 1970).
+- **The ages** each have their rules (`game/long-campaign.toml`, `[[campaign.era]]`): *the age of
+  cabinets* (1750); *the great museums* (1850: world's fairs, photography, spoils still taken); *the
+  wars* (1914: no more spoils; evacuate the collection or risk bombs and seizures; looted works on
+  the market, cheap); *the public museum* (1945: grants, claims for looted art, climate control);
+  *the blockbuster* (1970: the UNESCO rule, partnerships instead of expeditions, touring
+  exhibitions, sponsors, the shop); *repatriation and open access* (2000: digitisation from 1995 and
+  open access from 2012, timed tickets); *after the present* (2026: the issues of the age, by
+  chance, `game/future.cur`). When an age ends, every museum's place in it is recorded.
+- **History**, 1851 to 2025 (`game/history-modern.cur`; texts and sources in `game/long.json`,
+  written by `tools/long-texts.py`): the Great Exhibition, the Museum of Manufactures, Perry in
+  Japan, the Summer Palace, the Met, Japonisme, the Impressionists, the Berlin Conference, Kodak, the
+  sack of Benin City, the Mona Lisa stolen, the Armory Show, the two world wars and their
+  evacuations, the Monuments Men, ICOM, the Hague Convention, the Mona Lisa in America, the 1970
+  UNESCO Convention, Tutankhamun's treasures on tour, NAGPRA, the Washington Principles, the
+  Declaration on universal museums (2002), Rijksstudio (2012), the Met's Open Access (2017), the
+  Ouagadougou speech, the Sarr–Savoy report, the Benin Bronzes going home (2022)... Every card is
+  dated and sourced, and every event changes a rule or asks a question.
+- **Provenance** on every work: how it came, from where, when, and what its source records. Spoils,
+  colonial-era acquisitions, works looted in a war and works bought without papers after 1970 come
+  back as **claims**, decades later: return it (reputation, goodwill: partners lend you works and
+  partnerships cost less), return it and borrow it back for a time, share its custody, or keep it
+  (reputation falls, and a contested work on the walls keeps visitors away). A work with a real
+  claim in the data (the Benin Bronzes) is asked about with that claim and its source; the game's
+  own claims are its fiction, "a letter from…".
+- **The building**: conservation by material and age (paper and photographs need more than stone),
+  climate control (it halves it), insurance on the value hung, the storeroom's keepers; crowds over
+  what the hung places hold wear the building's condition, and visitors fall with it. Timed tickets
+  cap the crowds. Deaccessioning (selling) costs more reputation as the ages go on; a sold work
+  comes back to the market later.
+- **Projects** of each age (the museum's side panel, *The institution*): climate control,
+  digitisation (online visitors), open access (releasing the public-domain works' images CC0:
+  reputation and three times the online visitors; works in copyright cannot be released), the shop,
+  timed tickets, a touring exhibition of your most famous works.
+- **Rivals**: Dresden, the Hermitage and the Vatican, then the Smithsonian (from 1846), the Met
+  (1870), the Tokyo National Museum (1872) and the Louvre Abu Dhabi (2017).
+- **The record**, when you retire: your place in every age, your best decade, your finest hour and
+  best name, claims and returns, works lost in war, and the firsts you achieved (the first with
+  climate control, the first to release its images...).
+- **The look** changes a little with the ages: wartime typewriting, then a cleaner chart of the
+  world and plainer type for the page's furniture; the engraved style stays.
+
+Alone, together on one device or online (up to four museums), with or without the fair. It saves in
+its own slots (with a snapshot of the state, so a long game loads at once) and is continued from the
+title page with the long campaign chosen.
+
 ### The campaign together
 
 - **On one device**: choose two, three or four museums on the title page and sign each curator's

@@ -128,8 +128,10 @@ test('pass and play keeps its own save slot: the solo campaign is not overwritte
   const js = readFileSync(new URL('../js/campaign.js', import.meta.url), 'utf8');
   const solo = /const SAVE = '([^']+)'/.exec(js)[1];
   const table = /const SAVE_TABLE = '([^']+)'/.exec(js)[1];
-  assert.notEqual(solo, table);
-  assert.match(js, /localStorage\.setItem\(SAVE_TABLE,/);
+  const long = /const SAVE_LONG = '([^']+)'/.exec(js)[1];
+  const longTable = /const SAVE_LONG_TABLE = '([^']+)'/.exec(js)[1];
+  assert.equal(new Set([solo, table, long, longTable]).size, 4, 'four slots: the century and the long campaign, alone and at a table');
+  assert.match(js, /const key = c\.long \? SAVE_LONG_TABLE : SAVE_TABLE;[\s\S]{0,200}localStorage\.setItem\(key,/);
   assert.match(js, /if \(online\) return;\s+\/\/ online, the room keeps the game/, 'the solo save is not written while a table plays');
 });
 
@@ -186,7 +188,8 @@ test('findable: the title page sets up the campaign together; the online dialog 
   assert.match(html, /each on their own device: the draft or the campaign/);
   const online = readFileSync(new URL('../js/online.js', import.meta.url), 'utf8');
   assert.match(online, /input\[name=o-kind\][^\n]*addEventListener\('change', syncKind\)/);
-  assert.match(online, /const camp = dialogKind\(\) === 'campaign';/, 'the room\'s kind is the dialog\'s choice');
+  assert.match(online, /const kind = dialogKind\(\);\s+const camp = isCampaign\(kind\);/, 'the room\'s kind is the dialog\'s choice');
+  assert.match(dialog, /name="o-kind" value="long"[^>]*>\s*<span><b>The long campaign<\/b>/);
   // One device: two to four museums, the fair, its own continue.
   for (const id of ['c-fair', 'c-names', 'c-resume-table']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /name="c-players" value="4"/);

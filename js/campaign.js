@@ -14,6 +14,15 @@
 // local handle (`online.local`), SEAT the curator behind the curtain, and the game is saved in its
 // own slot (SAVE_TABLE), so that a campaign played alone is not overwritten.
 //
+// The long campaign (the title page's third mode): the same page on another engine, game/long.toml's,
+// which holds the works made after 1750 too and the campaign that never ends: eras with their own
+// rules, a start in 1750, 1850, 1914, 1945, 1975 or today, projects (climate control, digitisation,
+// open access, the shop, timed tickets, touring exhibitions), provenance on every work and the
+// claims it brings, war, the lifetime record when the museum retires. useEngine() switches this
+// module between the century's engine and the long one (loaded when first wanted); the long
+// campaign saves in its own slots, with a snapshot of the state so that a long game loads at once.
+// The page takes on the look of each era, a little: body[data-era] (style.css).
+//
 // The dealers' fair (a campaign founded with it): each turn opens with a draft. The tray shows the
 // dealer's offer (a hand of works, with their prices), the plan the quality each would add where it
 // hangs; the curator takes one (hung, or to the storeroom) or passes. Alone, the pick is made at once
@@ -26,6 +35,9 @@ import { CABINETS, crest } from './online.js';
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.campaign';
 const SAVE_TABLE = 'wunderkammer.campaign.table';
+const SAVE_LONG = 'wunderkammer.long';
+const SAVE_LONG_TABLE = 'wunderkammer.long.table';
+const LONG_ID = 'wunderkammer-long';
 const NAMES = ['Anna', 'Ben', 'Clara', 'Daniel'];
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
@@ -33,18 +45,20 @@ let SEAT = 0;
 let online = null;
 
 let E = null; let c = null; let W = null; let CW = null; let P = null;
+/** The century's engine (the page's own); the long campaign's is P.longEngine(). */
+let quick = null;
 let st = null;
 /** At one table: { t (the campaign table), done (the curators who have ended this turn), next (the curator the curtain is for), seen ({ seat: cards seen }), turnSeen ({ seat: the turn whose news they have read }) }. */
 let local = null;
 const ui = { tab: 'museum', selected: null, hover: null, pending: null, moving: null, region: null, building: false, seen: 0, bids: {} };
 
-const money = (x) => `£${Math.round(x).toLocaleString('en')}`;
+const money = (x) => (CW ? CW.money(x) : `£${Math.round(x).toLocaleString('en')}`);
 const num = (x) => Math.round(x).toLocaleString('en');
 const pc = (x) => `${Math.round(x * 100)}%`;
 const work = (id) => c.works.get(id);
 const me = () => st.museums[SEAT];
 const regionName = (id) => W.places[W.placeIndex.get(id)]?.name || id;
-const yearsOf = (turn) => { const [a, b] = c.turnYears(turn); return a === b ? `${a}` : `${a}–${String(b).slice(-2)}`; };
+const yearsOf = (turn) => { const [a, b] = c.turnYears(turn, st); return a === b ? `${a}` : `${a}–${String(b).slice(-2)}`; };
 const odds = (p) => (p <= 0.005 ? 'almost none' : p < 0.08 ? `about 1 in ${Math.round(1 / p)}` : pc(p));
 const maker = (w) => (w.maker === 'unknown' ? 'Maker unknown' : w.maker);
 const provName = (how) => c.texts.provenance?.[how] || how;
@@ -55,6 +69,10 @@ const atFair = () => !!(st && st.fair && st.fair.open && st.fair.seats.includes(
 const fairChosen = () => (online && online.fairChoice ? online.fairChoice(SEAT) : null);
 /** Whether a work is in this curator's hand at the fair (else it is a work of the storeroom). */
 const inHand = (id) => atFair() && st.fair.hands[st.fair.seats.indexOf(SEAT)].includes(id);
+/** The turn, as the bar says it: of how many, or (in the long campaign, which has no end) the years since the start. */
+const turnOf = (turn) => (Number.isFinite(CW.turns) ? `turn ${turn + 1} of ${CW.turns}` : `turn ${turn + 1}`);
+/** The year a work came to the museum (a long campaign's founding works came before its first turn). */
+const yearOfProv = (pv) => (pv.turn < 0 || c.long ? String(pv.year) : yearsOf(pv.turn));
 /** A museum's name as the curators know it: the curator's, at a table. */
 const whoName = (seat) => (online && seat < online.table.size ? online.nameOf(seat) : CW.rivals.find((r) => r.id === st.museums[seat].rival)?.short || st.museums[seat].name);
 
@@ -62,25 +80,51 @@ const whoName = (seat) => (online && seat < online.table.size ? online.nameOf(se
 
 /** Wires the campaign into the page; returns its handle (for tests), or null if the game has none. */
 export function initCampaign(page) {
-  E = page.engine; c = E.campaign; P = page;
+  E = page.engine; c = E.campaign; P = page; quick = E;
   if (!c) return null;
   W = E.world; CW = c.world;
   setupStart();
   bind();
   const q = new URLSearchParams(location.search);
+  const seed = () => q.get('seed') || `museum-${Math.floor(1000 + Math.random() * 9000)}`;
   if (q.get('campaign') === 'resume' && readSave()) resume(readSave());
   else if (q.get('campaign') === 'table' && readTableSave()) resumeTable(readTableSave());
-  else if (q.get('campaign') === 'new') begin({ seed: q.get('seed') || `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [q.get('museum') || 'The Museum'], timeline: q.get('timeline') || 'history', ...(q.get('fair') === '1' ? { fair: true } : {}) });
+  else if (q.get('campaign') === 'new') begin({ seed: seed(), players: [q.get('museum') || 'The Museum'], timeline: q.get('timeline') || 'history', ...(q.get('fair') === '1' ? { fair: true } : {}) });
+  else if (q.get('long')) {
+    // The long campaign, from a link: its engine first.
+    useLong().then(() => {
+      if (q.get('long') === 'resume' && readSave(true)) resume(readSave(true));
+      else if (q.get('long') === 'table' && readTableSave(true)) resumeTable(readTableSave(true));
+      else if (q.get('long') === 'new') begin({ seed: seed(), players: [q.get('museum') || 'The Museum'], timeline: q.get('timeline') || 'history', start: q.get('start') || '1750', ...(q.get('fair') === '1' ? { fair: true } : {}) });
+      else useQuick();
+    }).catch(() => {});
+  }
   return {
-    get state() { return st; }, get ui() { return ui; }, context: c,
+    get state() { return st; }, get ui() { return ui; }, get context() { return c.context; }, get engine() { return E; }, get long() { return !!(c && c.long); },
     get local() { return local; }, get seat() { return SEAT; },
     begin, resume, beginTable, resumeTable, act, endTurn, showTab, decide, openWork, selectRegion, fairTake, fairPass, select,
-    enterOnline, onlineStep, onlineRefresh, showEnd, exportMuseum,
+    enterOnline, onlineStep, onlineRefresh, showEnd, exportMuseum, useLong, useQuick, retire, fund,
     /** The curtain's button, at one table: the next curator draws it back. Returns whether it was the campaign's. */
     curtain: drawBack,
     /** Back from a room: the next campaign is this device's own again. */
-    offline() { online = null; local = null; SEAT = 0; st = null; if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
+    offline() { online = null; local = null; SEAT = 0; st = null; eraLook(null); if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
   };
+}
+
+/** Plays on an engine: the century's, or the long campaign's. */
+function useEngine(engine) {
+  if (E === engine) return;
+  E = engine; c = E.campaign; W = E.world; CW = c.world;
+  Object.assign(ui, { selected: null, hover: null, pending: null, moving: null, region: null, building: false, bids: {}, mapScrolled: 0 });
+}
+/** The long campaign's engine, loaded (once) and played on. */
+async function useLong() { const L = await P.longEngine(); useEngine(L); return L; }
+/** Back to the century's engine. */
+function useQuick() { useEngine(quick); }
+
+/** The page's look of an era (or none, for the century and the title page). */
+function eraLook(era) {
+  if (era) document.body.dataset.era = era.style; else delete document.body.dataset.era;
 }
 
 /** This curator's museum as the export menu takes it (js/export.js): its holdings, hung (room, place), stored and lent. */
@@ -97,16 +141,19 @@ function exportMuseum() {
     name: m.name, city: cab ? cab.city : '', seat: at, crest: at, colour: cab ? cab.colour : null,
     seed: st.seed, score: fin ? fin.standing : c.quality(st, SEAT).quality, scoreName: fin ? 'standing' : 'quality', year: st.year,
     place: fin ? fin.place : null, of: st.final ? st.final.length : null, own: true, kind: 'campaign', grid: G, cells: m.cells.slice(),
+    engine: E, long: !!c.long,
     works: [
       ...m.cells.flatMap((id, i) => (id ? [{ work: work(id), room: G.cells[i].room >= 0 ? G.rooms[G.cells[i].room].name : '', place: i + 1, cell: i, status: 'hung' }] : [])),
       ...m.store.map((id) => ({ work: work(id), room: 'The storeroom', place: '', status: 'stored' })),
       ...m.loans.map((l) => ({ work: work(l.work), room: 'Lent out', place: '', status: 'lent' })),
+      ...(m.tours || []).flatMap((t) => t.works.map((id) => ({ work: work(id), room: 'On tour', place: '', status: 'lent' }))),
     ],
   };
 }
 
 function setupStart() {
   const modes = document.querySelectorAll('input[name=mode]');
+  const modeNow = () => document.querySelector('input[name=mode]:checked').value;
   let fairTouched = false;
   const players = () => Number(document.querySelector('input[name=c-players]:checked').value);
   const drawNames = () => {
@@ -120,83 +167,123 @@ function setupStart() {
       ? 'Alone, against three rival museums run by the computer.'
       : `${['', '', 'Two', 'Three', 'Four'][n]} curators on one device, each with a museum (${CABINETS.slice(0, n).map((x) => x.name.replace(/^The /, '')).join(', ')}), against the three rivals: each takes their turn behind the curtain, then passes the device.`;
     if (!fairTouched) $('c-fair').checked = n > 1;
-    $('begin').textContent = document.querySelector('input[name=mode]:checked').value === 'campaign' ? (n > 1 ? 'Found the museums' : 'Found the museum') : 'Open the cabinet';
+    $('begin').textContent = modeNow() !== 'game' ? (n > 1 ? 'Found the museums' : 'Found the museum') : 'Open the cabinet';
   };
   document.querySelectorAll('input[name=c-players]').forEach((r) => r.addEventListener('change', drawNames));
   $('c-fair').addEventListener('change', () => { fairTouched = true; });
   const sync = () => {
-    const camp = document.querySelector('input[name=mode]:checked').value === 'campaign';
+    const mode = modeNow();
+    const camp = mode !== 'game';
+    const long = mode === 'long';
     document.querySelector('.quick-only').hidden = camp;
     document.querySelector('.campaign-only').hidden = !camp;
+    for (const e of document.querySelectorAll('.long-only')) e.hidden = !long;
+    for (const e of document.querySelectorAll('.century-only')) e.hidden = long;
     $('begin').textContent = camp ? (players() > 1 ? 'Found the museums' : 'Found the museum') : 'Open the cabinet';
-    $('c-resume').hidden = !camp || !readSave();
-    $('c-resume-table').hidden = !camp || !readTableSave();
-    if (readTableSave()) $('c-resume-table').textContent = `Continue the campaign at this table (${readTableSave().setup.names.filter(Boolean).join(', ')})`;
+    $('c-resume').hidden = !camp || !readSave(long);
+    $('c-resume-table').hidden = !camp || !readTableSave(long);
+    $('c-resume').textContent = long ? `Continue the long campaign${readSave(true) ? ` (${readSave(true).setup.players[0]}, ${readSave(true).year || ''})` : ''}` : 'Continue the campaign';
+    if (readTableSave(long)) $('c-resume-table').textContent = `Continue the ${long ? 'long campaign' : 'campaign'} at this table (${readTableSave(long).setup.names.filter(Boolean).join(', ')})`;
+    timelineNote();
     $('resume').style.display = camp ? 'none' : '';
     if (camp && /^cabinet-/.test($('seed').value)) $('seed').value = `museum-${Math.floor(1000 + Math.random() * 9000)}`;
     if (!camp && /^museum-/.test($('seed').value)) $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`;
   };
   modes.forEach((r) => r.addEventListener('change', sync));
-  document.querySelectorAll('input[name=timeline]').forEach((r) => r.addEventListener('change', () => {
-    $('timeline-note').textContent = document.querySelector('input[name=timeline]:checked').value === 'history'
-      ? 'The real events, at their dates: the British Museum opens in 1759, the Louvre in 1793, Napoleon\'s armies take Italy\'s pictures in 1796…'
-      : 'The same kinds of events, shuffled by the seed and told as fiction: openings, wars, fashions and claims, in an order nobody can foresee.';
-  }));
-  $('setup').addEventListener('submit', (e) => {
-    if (document.querySelector('input[name=mode]:checked').value !== 'campaign') return;
+  const timelineNote = () => {
+    const hist = document.querySelector('input[name=timeline]:checked').value === 'history';
+    $('timeline-note').textContent = modeNow() === 'long'
+      ? (hist ? 'The real events, at their dates, from 1750 to 2025: the Great Exhibition, the wars, the UNESCO Convention, the Benin Bronzes going home… After 2026, the issues of the age by chance.'
+        : 'The same events shuffled within their ages and told as fiction: wars stay in the age of wars, claims in the age of claims. After 2026, the issues of the age by chance.')
+      : hist ? 'The real events, at their dates: the British Museum opens in 1759, the Louvre in 1793, Napoleon\'s armies take Italy\'s pictures in 1796…'
+        : 'The same kinds of events, shuffled by the seed and told as fiction: openings, wars, fashions and claims, in an order nobody can foresee.';
+  };
+  document.querySelectorAll('input[name=timeline]').forEach((r) => r.addEventListener('change', timelineNote));
+  $('l-start').addEventListener('change', () => { $('l-start-note').textContent = START_NOTES[$('l-start').value] || ''; });
+  $('l-start-note').textContent = START_NOTES[$('l-start').value] || '';
+  $('setup').addEventListener('submit', async (e) => {
+    const mode = modeNow();
+    if (mode === 'game') return;
     e.preventDefault();
     const seed = $('seed').value.trim() || 'museum';
     const timeline = document.querySelector('input[name=timeline]:checked').value;
     const fair = $('c-fair').checked;
+    const start = mode === 'long' ? $('l-start').value : undefined;
+    try { if (mode === 'long') await useLong(); else useQuick(); } catch { return; }
     if (players() > 1) {
       const names = [...$('c-names').querySelectorAll('input')].map((i, k) => i.value.trim().slice(0, 16) || NAMES[k]);
-      beginTable({ seed, names, timeline, fair });
+      beginTable({ seed, names, timeline, fair, start });
       return;
     }
     const name = $('c-name').value.trim() || 'The Museum';
-    begin({ seed, players: [name], timeline, ...(fair ? { fair: true } : {}) });
+    begin({ seed, players: [name], timeline, ...(fair ? { fair: true } : {}), ...(start ? { start } : {}) });
   });
-  $('c-resume').addEventListener('click', () => { const s = readSave(); if (s) resume(s); });
-  $('c-resume-table').addEventListener('click', () => { const s = readTableSave(); if (s) resumeTable(s); });
+  $('c-resume').addEventListener('click', async () => {
+    const long = modeNow() === 'long';
+    const s = readSave(long);
+    if (!s) return;
+    try { if (long) await useLong(); else useQuick(); } catch { return; }
+    resume(s);
+  });
+  $('c-resume-table').addEventListener('click', async () => {
+    const long = modeNow() === 'long';
+    const s = readTableSave(long);
+    if (!s) return;
+    try { if (long) await useLong(); else useQuick(); } catch { return; }
+    resumeTable(s);
+  });
   drawNames();
   sync();
 }
 
-function readSave() {
+/** The campaign saved alone: the century's, or (long) the long campaign's, each in its own slot. */
+function readSave(long = !!(c && c.long)) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE) || 'null');
-    return s && s.engine === 'opencurator' && s.mode === 'campaign' && s.game === W.id ? s : null;
+    const s = JSON.parse(localStorage.getItem(long ? SAVE_LONG : SAVE) || 'null');
+    return s && s.engine === 'opencurator' && s.mode === 'campaign' && s.game === (long ? LONG_ID : quick.world.id) ? s : null;
   } catch { return null; }
+}
+/** What the long campaign's snapshot must match: the engine's rules, so that a save from other rules is replayed instead. */
+function rulesKey() {
+  if (c.rulesKey) return c.rulesKey;
+  const text = JSON.stringify([CW, c.context.events.map((e) => [e.name, e.year, e.conds.length, e.effects.length]), c.context.decisions.map((d) => d.name)]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  c.rulesKey = h.toString(16);
+  return c.rulesKey;
 }
 function writeSave() {
   if (online) return;   // online, the room keeps the game
+  const key = c.long ? SAVE_LONG : SAVE;
   try {
-    if (st.over) localStorage.removeItem(SAVE);
-    else localStorage.setItem(SAVE, JSON.stringify(c.save(st)));
-  } catch { /* a private window: the campaign goes on unsaved */ }
+    if (st.over) localStorage.removeItem(key);
+    // The long campaign keeps the state itself too (a game of a hundred turns replays in seconds; this loads at once).
+    else localStorage.setItem(key, JSON.stringify(c.long ? { ...c.save(st), year: st.year, rules: rulesKey(), state: st } : c.save(st)));
+  } catch { /* a private window, or a full one: the campaign goes on unsaved */ }
 }
 
 // ------------------------------------------------------------------------------------- at one table
 
-function readTableSave() {
+function readTableSave(long = !!(c && c.long)) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_TABLE) || 'null');
-    return s && s.engine === 'opencurator' && s.mode === 'campaign-table' && s.game === W.id && s.kind === 'campaign' ? s : null;
+    const s = JSON.parse(localStorage.getItem(long ? SAVE_LONG_TABLE : SAVE_TABLE) || 'null');
+    return s && s.engine === 'opencurator' && s.mode === 'campaign-table' && s.game === (long ? LONG_ID : quick.world.id) && s.kind === 'campaign' ? s : null;
   } catch { return null; }
 }
 /** The table's save: its setup and log (tableFrom plays it again), who has ended the turn, what each has read. Extensible: readers ignore what they do not know. */
 function writeTableSave() {
   if (!local) return;
+  const key = c.long ? SAVE_LONG_TABLE : SAVE_TABLE;
   try {
-    if (local.t.over) localStorage.removeItem(SAVE_TABLE);
-    else localStorage.setItem(SAVE_TABLE, JSON.stringify({ engine: 'opencurator', mode: 'campaign-table', v: 1, game: W.id, ...local.t.save(), done: [...local.done], seen: local.seen, turnSeen: local.turnSeen }));
+    if (local.t.over) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ engine: 'opencurator', mode: 'campaign-table', v: 1, game: W.id, ...local.t.save(), done: [...local.done], seen: local.seen, turnSeen: local.turnSeen }));
   } catch { /* a private window: the campaign goes on unsaved */ }
 }
 
 /** Two to four curators on this device: the campaign table, every museum a person's. */
-function beginTable({ seed, names, timeline, fair }) {
+function beginTable({ seed, names, timeline, fair, start }) {
   const n = Math.max(2, Math.min(CABINETS.length, names.length));
-  const t = createCampaignTable(E, { seed, players: CABINETS.slice(0, n).map((x) => x.name), names: names.slice(0, n), timeline, fair: !!fair, computer: 'careful' });
+  const t = createCampaignTable(E, { seed, players: CABINETS.slice(0, n).map((x) => x.name), names: names.slice(0, n), timeline, fair: !!fair, computer: 'careful', ...(start !== undefined ? { start } : {}) });
   playTable(t, { done: [], seen: {}, turnSeen: {} });
 }
 
@@ -206,7 +293,7 @@ function resumeTable(saved) {
     t = tableFrom(E, saved);
   } catch (e) {
     console.warn('The saved table does not replay:', e);
-    try { localStorage.removeItem(SAVE_TABLE); } catch { /* */ }
+    try { localStorage.removeItem(c.long ? SAVE_LONG_TABLE : SAVE_TABLE); } catch { /* */ }
     $('c-resume-table').hidden = true;
     return;
   }
@@ -218,7 +305,7 @@ function playTable(t, saved) {
   online = localCtrl(local);
   st = t.st;
   Object.assign(ui, { selected: null, hover: null, pending: null, moving: null, region: null, building: false, bids: {}, tab: 'museum', viewing: null });
-  history.replaceState(null, '', '?campaign=table');
+  history.replaceState(null, '', c.long ? '?long=table' : '?campaign=table');
   writeTableSave();
   advance();
 }
@@ -286,7 +373,7 @@ function curtainFor(seat) {
   if ($('c-news').open) $('c-news').close();
   if ($('detail').open) $('detail').close();
   const f = t.st.fair;
-  $('curtain-round').textContent = `Anno ${roman(t.st.year)} · ${yearsOf(t.st.turn)} · ${t.atFair ? `the dealers' fair, pick ${f.pick + 1} of ${f.picks}` : `turn ${t.st.turn + 1} of ${CW.turns}`}`;
+  $('curtain-round').textContent = `Anno ${roman(t.st.year)} · ${yearsOf(t.st.turn)} · ${t.atFair ? `the dealers' fair, pick ${f.pick + 1} of ${f.picks}` : turnOf(t.st.turn)}`;
   $('curtain-name').textContent = t.nameOf(seat);
   $('curtain-note').textContent = t.atFair
     ? `${t.nameOf(seat)}, your pick at the fair, for ${t.st.museums[seat].name}. The others, look away: your hand and your purse are yours alone.`
@@ -317,8 +404,15 @@ function leaveTable() {
   writeTableSave();
   local = null; online = null; SEAT = 0;
   history.replaceState(null, '', location.pathname);
+  toTitle();
+}
+
+/** Back to the title page, the mode this campaign was in chosen. */
+function toTitle() {
+  eraLook(null);
+  history.replaceState(null, '', location.pathname);
   P.show('start');
-  document.querySelector('input[name=mode][value=campaign]').checked = true;
+  document.querySelector(`input[name=mode][value=${c.long ? 'long' : 'campaign'}]`).checked = true;
   document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
 }
 
@@ -327,7 +421,7 @@ function begin(setup) {
   st = c.newCampaign({ ...setup, players: setup.players.map((x) => x.slice(0, 32)) });
   ui.seen = 0; ui.selected = null; ui.region = null; ui.tab = 'museum'; ui.bids = {};
   writeSave();
-  history.replaceState(null, '', `?campaign=resume`);
+  history.replaceState(null, '', c.long ? '?long=resume' : '?campaign=resume');
   P.show('campaign');
   render();
   showNews({ first: true });
@@ -336,13 +430,16 @@ function begin(setup) {
 function resume(saved) {
   local = null; online = null; SEAT = 0;
   try {
-    st = c.load(saved);
+    // A long campaign's snapshot, if it is of these rules and this log; else the log, replayed.
+    const snap = c.long && saved.state && saved.rules === rulesKey() && saved.state.log?.length === saved.log.length && saved.state.seed === saved.setup.seed;
+    st = snap ? saved.state : c.load(saved);
   } catch (e) {
     console.warn('The saved campaign does not replay:', e);
-    try { localStorage.removeItem(SAVE); } catch { /* */ }
+    try { localStorage.removeItem(c.long ? SAVE_LONG : SAVE); } catch { /* */ }
     $('c-resume').hidden = true;
     return;
   }
+  history.replaceState(null, '', c.long ? '?long=resume' : '?campaign=resume');
   ui.seen = st.cards.length; ui.selected = null; ui.tab = 'museum';
   if (st.over) { showEnd(); return; }
   P.show('campaign');
@@ -396,6 +493,7 @@ function endTurn(force = false) {
 
 /** The room's campaign begins (or comes back, after a reload): this curator's museum, at its turn. */
 function enterOnline(ctrl) {
+  useEngine(ctrl.table.engine);
   local = null;
   online = ctrl;
   SEAT = ctrl.seat;
@@ -484,8 +582,15 @@ function bind() {
   $('c-end-turn').addEventListener('click', () => endTurn());
   $('c-menu-btn').addEventListener('click', () => {
     const room = online && !online.local;
-    $('c-menu-seed').textContent = `${room ? `Room ${online.code} · ` : ''}${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}${st.setup.fair ? ' · the dealers\' fair' : ''}`;
+    $('c-menu-seed').textContent = `${room ? `Room ${online.code} · ` : ''}${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}${st.setup.fair ? ' · the dealers\' fair' : ''}${c.long ? ` · founded ${st.start}` : ''}`;
+    $('c-menu').querySelector('h2').textContent = c.long ? 'The long campaign' : 'The campaign';
     $('c-abandon-btn').hidden = room;
+    // The long campaign ends when its curators retire the museum: alone, at one table, or the room's host.
+    const canRetire = c.long && !st.over && (!room || online.owner);
+    $('c-retire-btn').hidden = !canRetire;
+    $('c-retire-btn').dataset.sure = '';
+    $('c-retire-btn').textContent = online && !online.local ? 'Retire the museums (for everyone)' : online ? 'Retire the museums' : 'Retire the museum';
+    $('c-retire-note').hidden = !canRetire;
     $('c-leave-btn').textContent = room ? 'Leave the room' : 'Back to the title page';
     $('c-menu-note').textContent = room ? 'Reload, or come back with the room\'s link: the century is rebuilt from the room\'s log.'
       : online ? `Saved after every move, in this table's own place (a campaign played alone keeps its own): close the page and continue later with “Continue the campaign at this table”.` : 'Saved after every move: close the page and continue later.';
@@ -494,24 +599,30 @@ function bind() {
   $('c-leave-btn').addEventListener('click', () => {
     $('c-menu').close();
     if (online) { online.leave(); return; }
-    history.replaceState(null, '', location.pathname); P.show('start'); document.querySelector('input[name=mode][value=campaign]').checked = true; document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
+    toTitle();
+  });
+  $('c-retire-btn').addEventListener('click', () => {
+    const b = $('c-retire-btn');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Retire it now, in ${st.year}: its record is final`; return; }
+    $('c-menu').close();
+    retire();
   });
   $('c-abandon-btn').addEventListener('click', () => {
     const b = $('c-abandon-btn');
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Abandon it: the save is lost'; return; }
     b.dataset.sure = ''; b.textContent = 'Abandon this campaign';
-    try { localStorage.removeItem(online && online.local ? SAVE_TABLE : SAVE); } catch { /* */ }
+    try { localStorage.removeItem(online && online.local ? (c.long ? SAVE_LONG_TABLE : SAVE_TABLE) : c.long ? SAVE_LONG : SAVE); } catch { /* */ }
     $('c-menu').close(); location.href = location.pathname;
   });
-  $('c-rules-btn').addEventListener('click', () => { $('c-menu').close(); P.show('start'); $('campaign-rules').open = true; $('campaign-rules').scrollIntoView(); });
+  $('c-rules-btn').addEventListener('click', () => { $('c-menu').close(); eraLook(null); P.show('start'); const leaf = $(c.long ? 'long-rules' : 'campaign-rules'); leaf.open = true; leaf.scrollIntoView(); });
   $('c-news-ok').addEventListener('click', () => $('c-news').close());
   $('c-news').addEventListener('click', (e) => { if (e.target === $('c-news')) $('c-news').close(); });
   $('c-side-btn').addEventListener('click', () => $('c-side').classList.toggle('open'));
   $('c-side').addEventListener('click', (e) => { if (e.target === $('c-side')) $('c-side').classList.remove('open'); });
   $('c-confirm-btn').addEventListener('click', () => { if (ui.pending !== null) hang(ui.pending); });
   $('c-cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });
-  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline, ...(st.setup.fair ? { fair: true } : {}) }));
-  $('c-title-btn').addEventListener('click', () => { if (online) { online.leave(); return; } history.replaceState(null, '', location.pathname); P.show('start'); });
+  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline, ...(st.setup.fair ? { fair: true } : {}), ...(st.setup.start ? { start: st.setup.start } : {}) }));
+  $('c-title-btn').addEventListener('click', () => { if (online) { online.leave(); return; } toTitle(); });
   addEventListener('resize', () => { if (st && !$('campaign').hidden) render(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.selected !== null || ui.moving !== null) && !$('detail').open) { ui.selected = null; ui.moving = null; ui.pending = null; render(); } });
 }
@@ -527,6 +638,7 @@ function showTab(tab) {
 
 function render() {
   if (!st || $('campaign').hidden) return;
+  eraLook(c.long ? c.era(st) : null);
   renderBar();
   for (const b of document.querySelectorAll('#c-tabs [data-tab]')) {
     b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab));
@@ -554,14 +666,15 @@ function render() {
 function renderBar() {
   const m = me();
   $('c-museum').textContent = m.name;
-  $('c-turn').innerHTML = `<span class="anno">Anno ${roman(st.year)}</span> <span>${yearsOf(st.turn)}</span> <span class="of">· turn ${st.turn + 1} of ${CW.turns}</span>${online ? '<span class="o-clock" id="o-clock"></span>' : ''}`;
+  const era = c.long ? c.era(st) : null;
+  $('c-turn').innerHTML = `<span class="anno">Anno ${roman(st.year)}</span> <span>${yearsOf(st.turn)}</span> <span class="of">· ${era ? `<span class="era-name" title="${esc(era.text)}">${esc(era.short)}</span>` : turnOf(st.turn)}</span>${online ? '<span class="o-clock" id="o-clock"></span>' : ''}`;
   if (online) online.tick();
   const q = c.quality(st, SEAT);
   $('c-stats').innerHTML = `
-    <span title="Money"><i>£</i>${num(m.money)}</span>
+    <span title="Money${c.long ? ', in guineas of 1750' : ''}"><i>${c.long ? 'gns' : '£'}</i>${num(m.money)}</span>
     <span title="Reputation (0-100)"><i>❦</i>${m.reputation}</span>
     <span title="Visitors expected this turn"><i>☉</i>${num(q.visitors)}</span>
-    <span class="wide" title="Quality: the plan's score and the fame of what is hung"><i>✦</i>${q.quality}</span>`;
+    <span class="wide" title="Quality: the plan's score and the fame of what is hung"><i>✦</i>${q.quality}</span>${c.long ? `<span class="wide cond ${m.condition < 60 ? 'low' : ''}" title="Condition of the building and its works (0-100): crowds and unpaid conservation wear it"><i>⌂</i>${m.condition}</span>` : ''}`;
 }
 
 // ------------------------------------------------------------------------------------- the museum
@@ -638,7 +751,8 @@ function renderPlan(root = $('c-plan'), { interactive = true, museum = me(), sea
         f.append(el('img', { src: P.img(w), alt: '', loading: 'lazy', decoding: 'async' }));
         btn.append(f);
         const pv = museum.prov[id];
-        if (pv && (pv.how === 'spoils' || pv.contested)) btn.append(el('span', { class: 'prov-mark spoils', title: provName(pv.how) }, '⚑'));
+        if (pv && questioned(seat, id)) btn.append(el('span', { class: 'prov-mark spoils', title: provShort(seat, id) }, '⚑'));
+        if (pv && pv.borrowed) btn.append(el('span', { class: 'prov-mark lent', title: pv.borrowed.lentBack ? 'Returned, and lent back for a time' : 'On loan to the museum' }, '↺'));
         if (interactive && ui.moving === i) btn.classList.add('match');
         btn.addEventListener('click', () => {
           if (!interactive) return P.openDetail ? openWork(id, seat) : null;
@@ -773,7 +887,7 @@ function storeCard(id, { loan = null, coming = false } = {}) {
     <h4>${esc(w.title)}</h4>
     <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
     <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
-    <p class="card-foot"><span class="fame" title="Fame">✦ ${fame}</span><span class="prov ${pv && (pv.how === 'spoils' || pv.contested) ? 'spoils' : ''}">${loan ? `on loan · back ${c.turnYears(loan.back)[0]}` : esc(provName(pv?.how))}</span></p>
+    <p class="card-foot"><span class="fame" title="Fame">✦ ${fame}</span><span class="prov ${questioned(SEAT, id) ? 'spoils' : ''}">${loan ? `on loan · back ${c.turnYears(loan.back, st)[0]}` : esc(provShort(SEAT, id))}</span></p>
     <button class="info" type="button" aria-label="The full card">i</button>`;
   card.querySelector('.info').addEventListener('click', (e) => { e.stopPropagation(); openWork(id); });
   if (!loan && !coming) {
@@ -913,7 +1027,7 @@ function renderStore() {
   box.replaceChildren();
   for (const id of m.store) box.append(storeCard(id));
   for (const l of m.loans) box.append(storeCard(l.work, { loan: l }));
-  const upkeep = c.unitMoney('stored');
+  const upkeep = c.unitMoney('stored', st);
   const coming = m.expeditions.length ? ` ${m.expeditions.length} expedition${m.expeditions.length > 1 ? 's' : ''} away.` : '';
   $('c-store-note').textContent = m.store.length
     ? `${m.store.length} stored, ${money(upkeep)} a turn each.${m.loans.length ? ` ${m.loans.length} on loan.` : ''}${coming}`
@@ -935,26 +1049,27 @@ function renderSide() {
   }).join('');
   const wings = c.wingPrices(st, SEAT);
   const next = wings.find((w) => w.next);
-  const fabric = c.unitMoney('wing');
+  const fabric = c.unitMoney('wing', st);
   const sure = ui.building;
   const wingHtml = next ? `
     <div class="wing-next">
       <h4>${esc(next.name)}</h4><p>${esc(next.text)}</p>
       <p class="price">${money(next.cost)}<small> and ${money(fabric * (m.wings + 1))} a turn to keep (each wing costs more to keep than the last)</small></p>
-      <button class="btn small ${sure ? 'primary' : ''}" id="c-build" type="button" ${m.money < next.cost ? 'disabled' : ''}>${m.money < next.cost ? `${money(next.cost - m.money)} short` : sure ? `Build it: ${money(next.cost)} of your ${money(m.money)}` : `Build · ${money(next.cost)}`}</button>
+      <button class="btn small ${sure ? 'primary' : ''}" id="c-build" type="button" ${m.money < next.cost || next.notYet ? 'disabled' : ''}>${next.notYet ? `Not before ${next.from}` : m.money < next.cost ? `${money(next.cost - m.money)} short` : sure ? `Build it: ${money(next.cost)} of your ${money(m.money)}` : `Build · ${money(next.cost)}`}</button>
     </div>
-    <table class="wing-table"><caption>Every wing costs ${CW.wingTable.growth}× the one before</caption>
-      ${wings.map((w) => `<tr class="${w.built ? 'built' : w.next ? 'next' : ''}"><td>${esc(w.name)}</td><td>${w.places} places</td><td>${w.built ? 'built' : money(w.cost)}</td></tr>`).join('')}
+    <table class="wing-table"><caption>${c.long ? `The century's wings each cost ${CW.wingTable.growth}× the one before; the modern ones, from their years` : `Every wing costs ${CW.wingTable.growth}× the one before`}</caption>
+      ${wings.map((w) => `<tr class="${w.built ? 'built' : w.next ? 'next' : ''}"><td>${esc(w.name)}</td><td>${w.places} places</td><td>${w.built ? 'built' : `${money(w.cost)}${w.notYet ? ` <small>from ${w.from}</small>` : ''}`}</td></tr>`).join('')}
     </table>` : '<p class="hint">Every wing is built.</p>';
-  $('c-side').innerHTML = `${fairPicksHTML()}
+  $('c-side').innerHTML = `${fairPicksHTML()}${c.long ? institutionHTML() : ''}
     <section class="panel score-panel"><h3>Quality</h3>
       <div class="score"><div class="big">${q.quality}<small>${num(q.visitors)} visitors this turn</small></div>${parts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
-      <p class="hint">Visitors = (quality + ${CW.economy.taste_weight} × the public's taste for what is hung, ${Math.round(q.appeal)}) × ${CW.economy.visitors_per_point} × ${q.repFactor.toFixed(2)} for reputation × ${q.public.toFixed(2)} for the public's appetite. Each pays ${money(CW.economy.ticket * 100)} per hundred.</p>
+      <p class="hint">Visitors = (quality + ${CW.economy.taste_weight} × the public's taste for what is hung, ${Math.round(q.appeal)}) × ${CW.economy.visitors_per_point} × ${q.repFactor.toFixed(2)} for reputation × ${q.public.toFixed(2)} for the public's appetite${c.long ? ` × ${q.factor.toFixed(2)} for the age's tourism (${q.tourism}), the building's condition, exhibitions and protests${q.capped ? ', capped by timed tickets' : ''}` : ''}. Each pays ${money(CW.economy.ticket * 100 * (c.long ? c.era(st).ticket : 1))} per hundred.</p>
     </section>
     <section class="panel wings-panel"><h3>The building</h3>${wingHtml}</section>
     <section class="panel gazette"><h3>In vogue</h3><div class="vogue"><div class="tags">${st.vogue.map((t) => { const [f, v] = t.split(':'); return P.chip(f, v, 'vogue-tag'); }).join('')}</div>
       <p class="hint">What the public at home wants to see now: a point a work, and more visitors.</p></div></section>
     <section class="panel"><h3>The trustees' wishes</h3><div class="goals">${goals}</div></section>`;
+  bindInstitution($('c-side'));
   const b = $('c-build');
   if (b) b.addEventListener('click', () => {
     if (!ui.building) { ui.building = true; renderSide(); return; }
@@ -977,7 +1092,7 @@ function openWork(id, seat = SEAT) {
   const loan = m.loans.find((l) => l.work === id);
   let provLine = 'Not in the museum.';
   if (pv) {
-    const yrs = yearsOf(pv.turn);
+    const yrs = yearOfProv(pv);
     provLine = {
       founding: `In the founding collection, ${yrs}.`,
       bought: `Bought ${pv.from === 'auction' ? 'at auction' : pv.from ? `from ${pv.from}` : ''}, ${yrs}${pv.price ? `, for ${money(pv.price)}` : ''}.`,
@@ -985,8 +1100,16 @@ function openWork(id, seat = SEAT) {
       excavated: `Excavated with permission in ${regionName(pv.from)}, ${yrs}.`,
       spoils: `Taken as spoils ${pv.from && W.placeIndex.has(pv.from) ? `from ${regionName(pv.from)}` : 'in war'}, ${yrs}.`,
       gift: `A gift or bequest, ${yrs}.`,
+      partnership: `Found in a partnership in ${regionName(pv.from)}, shared with the country, ${yrs}.`,
+      borrowed: `On loan to the museum (${esc(String(pv.from || 'a partner').replace(/-/g, ' '))}), ${yrs}.`,
     }[pv.how] || provName(pv.how);
-    if (pv.contested) provLine += ' Its return has been asked for, and refused.';
+    if (pv.looted) provLine += ' Its papers stop in the war years: it was looted.';
+    if (pv.gaps) provLine += ' Bought after the UNESCO Convention without documented provenance.';
+    if (pv.recovered) provLine += ` Seized in the war, recovered in ${pv.recovered}.`;
+    if (pv.borrowed?.lentBack) provLine += ` Returned to ${regionName(pv.borrowed.from) || 'its owners'}, and lent back until ${c.turnYears(pv.borrowed.back, st)[0]}.`;
+    else if (pv.borrowed) provLine += ` It goes back in ${c.turnYears(pv.borrowed.back, st)[0]}.`;
+    if (pv.custody) provLine += ' Held in joint custody with those who asked for it.';
+    if (pv.contested && !pv.custody) provLine += ' Its return has been asked for, and refused.';
     if (pv.renown) provLine += ` Lent ${pv.renown} time${pv.renown > 1 ? 's' : ''}: renown ${pv.renown}.`;
   }
   const actions = [];
@@ -1001,16 +1124,18 @@ function openWork(id, seat = SEAT) {
       const t = c.loanTerms(st, SEAT, id);
       actions.push({ act: 'loan', label: 'Lend it', note: t.ok ? `${money(t.fee)} a turn for ${t.turns} turns, renown +${t.renown}, reputation +${t.reputation}` : t.why, disabled: !t.ok });
       const s = c.saleTerms(st, SEAT, id);
-      actions.push({ act: 'sell', label: 'Sell it', note: `${money(s.money)} now${s.doubtful ? ' (its papers make buyers wary)' : ''}, reputation ${s.reputation}`, warn: true });
-      if (pv.how === 'spoils' || pv.contested) actions.push({ act: 'return', label: `Return it to ${regionName(w.tags.place)}`, note: `reputation +${CW.economy.return_rep}` });
+      if (!(c.long && (pv.borrowed || pv.custody))) actions.push({ act: 'sell', label: c.long ? 'Deaccession: sell it' : 'Sell it', note: `${money(s.money)} now${s.doubtful ? ' (its papers make buyers wary)' : ''}, reputation ${s.reputation}${c.long && c.era(st).deaccession ? ' (the age frowns on it)' : ''}`, warn: true });
+      if (c.long ? canReturn(id) : pv.how === 'spoils' || pv.contested) actions.push({ act: 'return', label: `Return it to ${regionName(pv.from && W.placeIndex.has(pv.from) ? pv.from : w.tags.place)}`, note: `reputation +${CW.economy.return_rep}${c.long ? ', goodwill +1' : ''}` });
     }
+    if (c.long && pv.borrowed) actions.length = where === 'hung' ? 2 : where === 'stored' ? 1 : 0;
   }
   const html = `<section class="in-museum">
       <h3>${seat === SEAT ? 'In your museum' : `In ${esc(m.name)}`}</h3>
       <p class="prov-line ${pv && (pv.how === 'spoils' || pv.contested) ? 'spoils' : ''}"><span>Provenance</span> ${esc(provLine)}</p>
-      ${where ? `<p><span>Where</span> ${where === 'hung' ? `Hung${room ? ` in ${esc(room)}` : ''}` : where === 'stored' ? 'In the storeroom' : `On loan, back in ${c.turnYears(loan.back)[0]}`}</p>` : ''}
+      ${where ? `<p><span>Where</span> ${where === 'hung' ? `Hung${room ? ` in ${esc(room)}` : ''}` : where === 'stored' ? 'In the storeroom' : `On loan, back in ${c.turnYears(loan.back, st)[0]}`}</p>` : ''}
       <p><span>Fame ${f.points}</span> ${f.why.length ? f.why.map((x) => `${esc(x.text)} ${x.points > 0 ? '+' : ''}${x.points}`).join(' · ') : 'nothing known of its maker, nothing in the records'}</p>
       <p><span>Worth</span> about ${money(c.value(st, id, pv ? seat : null))} on the market now</p>
+      ${c.long ? longWorkHTML(id, seat) : ''}
       ${actions.length ? `<div class="sheet-actions">${actions.map((a, k) => `<button class="btn small ${a.primary ? 'primary' : ''} ${a.warn ? 'warn' : ''}" type="button" data-k="${k}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}<small>${esc(a.note)}</small></button>`).join('')}</div>` : ''}
     </section>`;
   P.openDetail(id, {
@@ -1025,7 +1150,7 @@ function openWork(id, seat = SEAT) {
         if (a.act === 'takeDown') { if (act({ type: 'takeDown', cell })) P.toast('Taken down, to the storeroom.'); return; }
         if (a.act === 'loan') { if (act({ type: 'loan', work: id })) P.toast(`Lent: ${money(c.loanTerms(st, SEAT, id).fee)} a turn.`); return; }
         if (a.act === 'sell') { const s = c.saleTerms(st, SEAT, id); if (act({ type: 'sell', work: id })) P.toast(`Sold, for ${money(s.money)}.`); return; }
-        if (a.act === 'return') { if (act({ type: 'return', work: id })) P.toast(`Returned to ${regionName(w.tags.place)}.`, 2600); }
+        if (a.act === 'return') { if (act({ type: 'return', work: id })) P.toast(`Returned to ${regionName(pv.from && W.placeIndex.has(pv.from) ? pv.from : w.tags.place)}.`, 2600); }
       }));
     },
   });
@@ -1063,7 +1188,13 @@ const LABEL = {
   'western-europe': [-12, 2, 'end'], 'central-europe': [10, -10, 'start'], 'southern-europe': [12, 6, 'start'],
   'near-east': [0, 24], 'persia': [6, -14, 'start'], 'north-africa': [-10, 18, 'end'], 'south-asia': [0, -14],
   'east-asia': [0, -14], 'southeast-asia': [12, 4, 'start'], 'sub-saharan-africa': [0, -14],
-  'mesoamerica': [0, -14], 'south-america': [0, -14],
+  'mesoamerica': [0, -14], 'south-america': [0, -14], 'north-america': [0, -14], 'oceania': [0, 24],
+};
+// The long campaign's world has Oceania: Australia and New Guinea, which the century's map leaves out.
+const COASTS_LONG = {
+  australia: [[114, -22], [122, -18], [130, -12], [137, -12], [142, -10.7], [146, -19], [153, -26], [151, -34], [146, -39], [140, -38], [135, -35], [129, -31.5], [115, -34], [113.5, -26]],
+  newGuinea: [[131, -1.5], [141, -2.6], [148, -6], [150, -10.3], [143, -9], [138, -8.4], [133, -4]],
+  newZealand: [[172.7, -34.5], [178.5, -37.7], [175, -41.5], [171, -44], [167, -46.3], [170, -42], [174, -39]],
 };
 const pathOf = (pts) => (pts.length ? `M${pts.map(([lo, la]) => `${px(lo).toFixed(1)},${py(la).toFixed(1)}`).join('L')}Z` : '');
 
@@ -1095,6 +1226,7 @@ function shipAt(x, y, mode, lost = false) {
 
 function renderWorld() {
   const m = me();
+  const era = c.long ? c.era(st) : null;
   const home = m.home;
   if (!ui.region || ui.region === home) ui.region = W.places.find((p) => p.id !== home && c.expeditionPlan(st, SEAT, p.id).ok)?.id || W.places.find((p) => p.id !== home).id;
   const W2 = (LON1 - LON0) * SCALE; const H2 = (LAT0 - LAT1) * SCALE;
@@ -1117,7 +1249,7 @@ function renderWorld() {
     <rect width="${W2}" height="${H2}" fill="#efe1bf"/>
     <rect width="${W2}" height="${H2}" fill="url(#sea)"/>
     <g class="graticule">${grat.join('')}</g>
-    <g class="coast" filter="url(#rough)">${Object.values(COASTS).map((p) => `<path d="${pathOf(p)}"/>`).join('')}</g>
+    <g class="coast" filter="url(#rough)">${Object.values(c.long ? { ...COASTS, ...COASTS_LONG } : COASTS).map((p) => `<path d="${pathOf(p)}"/>`).join('')}</g>
     <g class="lake">${Object.values(LAKES).map((p) => `<path d="${pathOf(p)}"/>`).join('')}</g>
     <g class="routes">${routes.map(([a, b]) => {
       const A = W.places[a].id; const B = W.places[b].id;
@@ -1143,8 +1275,8 @@ function renderWorld() {
     <g class="ships">${m.expeditions.map((x) => { const [sx, sy] = regionXY(W.places[x.path[x.at]].id); return shipAt(sx + 12, sy - 4, x.mode); }).join('')}</g>
     <g class="cartouche" transform="translate(${px(-108)},${py(-14)})">
       <rect width="210" height="74" rx="3"/><rect x="5" y="5" width="200" height="64" rx="2" class="inner"/>
-      <text x="105" y="27" class="t1">A New Map of the World</text>
-      <text x="105" y="45" class="t2">with the Routes of Commerce</text>
+      <text x="105" y="27" class="t1">${c.long && st.year >= 1914 ? 'The World' : 'A New Map of the World'}</text>
+      <text x="105" y="45" class="t2">${c.long ? (st.year >= 1970 ? 'its partners and their routes' : st.year >= 1914 ? 'with the Routes of Steam and Air' : st.year >= 1850 ? 'with the Routes of Steam' : 'with the Routes of Commerce') : 'with the Routes of Commerce'}</text>
       <text x="105" y="61" class="t3">for the use of ${esc(m.name.slice(0, 26))}</text>
     </g>
     <g class="rose" transform="translate(${px(-25)},${py(-28)})">
@@ -1155,22 +1287,22 @@ function renderWorld() {
     const dest = regionName(x.region);
     const where = regionName(W.places[x.path[x.at]].id);
     const leg = x.leg === 'out' ? `on the way out, at ${where}` : x.leg === 'dig' ? `digging in ${dest}` : `on the way home, at ${where}, with ${x.finds.length} works`;
-    return `<li class="${x.mode}"><b>${esc(dest)}</b> ${x.mode === 'spoils' ? '<span class="tag-spoils">for spoils</span>' : '<span class="tag-permit">with permission</span>'}<br><span>${esc(leg)}; expected home ${c.turnYears(Math.max(x.eta, st.turn + 1))[0]}</span></li>`;
+    return `<li class="${x.mode}"><b>${esc(dest)}</b> ${x.mode === 'spoils' ? '<span class="tag-spoils">for spoils</span>' : `<span class="tag-permit">${c.long && era.partnership ? 'a partnership' : 'with permission'}</span>`}<br><span>${esc(leg)}; expected home ${c.turnYears(Math.max(x.eta, st.turn + 1))[0]}</span></li>`;
   }).join('');
   const P0 = c.expeditionPlan(st, SEAT, ui.region, 'permit');
   const P1 = c.expeditionPlan(st, SEAT, ui.region, 'spoils');
   const name = regionName(ui.region);
   const card = (p, mode) => `
     <div class="exp-plan ${mode}">
-      <h4>${mode === 'spoils' ? 'For spoils' : 'With permission'}</h4>
-      <p class="exp-sub">${mode === 'spoils' ? 'Take what can be carried: cheap and fast. The works are spoils.' : 'Dig and buy with the authorities\' leave: slower, dearer, above board.'}</p>
+      <h4>${c.long ? esc(mode === 'spoils' ? era.spoils_label || 'For spoils' : era.permit || 'With permission') : mode === 'spoils' ? 'For spoils' : 'With permission'}</h4>
+      <p class="exp-sub">${mode === 'spoils' ? (c.long && !era.spoils ? 'Taking works by force is over: it is a crime now, and the market will not touch them.' : 'Take what can be carried: cheap and fast. The works are spoils.') : c.long && era.partnership ? 'Excavate with the country\'s scholars, the finds shared: fewer works, clean papers, and goodwill makes it cheaper.' : 'Dig and buy with the authorities\' leave: slower, dearer, above board.'}</p>
       ${p.path ? `<dl>
         <dt>Cost</dt><dd>${money(p.cost)}${p.wages ? ` + ${money(p.wages)} wages` : ''}</dd>
         <dt>Away</dt><dd>${p.turns} turn${p.turns > 1 ? 's' : ''} (${p.turns * CW.years} years), more if delayed</dd>
         <dt>Route</dt><dd>${p.path.map(regionName).map(esc).join(' → ')}</dd>
         <dt>Lost</dt><dd class="${p.lost >= 0.15 ? 'bad' : ''}">${odds(p.lost)}, with all it carries</dd>
         <dt>Delayed</dt><dd>${odds(p.delayed)}</dd>
-        <dt>Brings</dt><dd>${p.finds} work${p.finds === 1 ? '' : 's'} made in ${esc(name)} by ${c.turnYears(st.turn)[1]} (${p.pool} left to find)</dd>
+        <dt>Brings</dt><dd>${p.finds} work${p.finds === 1 ? '' : 's'} made in ${esc(name)} by ${c.turnYears(st.turn, st)[1]} (${p.pool} left to find)</dd>
         ${mode === 'spoils' ? `<dt>Reputation</dt><dd class="bad">${p.reputation} on its return; requests for their return will follow</dd>` : ''}
       </dl>` : ''}
       <button class="btn ${mode === 'spoils' ? 'warn' : 'primary'}" type="button" data-send="${mode}" ${p.ok ? '' : 'disabled'}>${p.ok ? `Send it · ${money(p.cost)}` : esc(p.why || 'Not now')}</button>
@@ -1179,7 +1311,7 @@ function renderWorld() {
     <div class="map-wrap"><div class="map-scroll">${svg}</div></div>
     <div class="world-side">
       <section class="panel"><h3>${esc(name)}</h3>
-        ${closed(ui.region) ? `<p class="warn-line">Closed to travellers until ${c.turnYears(st.closed[ui.region])[0]}.</p>` : ''}
+        ${closed(ui.region) ? `<p class="warn-line">Closed to travellers until ${c.turnYears(st.closed[ui.region], st)[0]}.</p>` : ''}
         <p class="hint">${m.expeditions.length} of ${CW.expedition.max} expeditions out. Each turn away they cost wages; each crossing has its risk (the map's dotted routes, redder for danger).</p>
         <div class="exp-plans">${card(P0, 'permit')}${card(P1, 'spoils')}</div>
       </section>
@@ -1232,12 +1364,12 @@ function renderAuction() {
         <h3><button type="button" class="linkish" data-open="${lot.work}">${esc(w.title)}</button></h3>
         <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
         <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
-        <dl class="lot-facts"><dt>Estimate</dt><dd>${money(lot.estimate)}</dd><dt>Reserve</dt><dd>${money(lot.reserve)}</dd><dt>Fame</dt><dd>✦ ${fame}</dd>
+        <dl class="lot-facts"><dt>Estimate</dt><dd>${money(lot.estimate)}</dd><dt>Reserve</dt><dd>${money(lot.reserve)}</dd><dt>Fame</dt><dd>✦ ${fame}</dd>${c.long ? lotProvenance(lot.work) : ''}
           <dt>For you</dt><dd>${empty >= 0 ? `up to +${gain} quality, hung` : 'no empty place: it would wait in the storeroom'}</dd></dl>
         <p class="room-title">In the room</p><ul class="room">${room || '<li>nobody else, it seems</li>'}</ul>
         <div class="bid">
           <input type="range" min="${lot.reserve}" max="${Math.max(lot.reserve + 10, Math.min(m.money, Math.round(lot.estimate * 2.5)))}" step="5" value="${Math.min(amount, Math.max(lot.reserve, m.money))}" aria-label="Your bid" data-range="${i}">
-          <label>£<input type="number" min="${lot.reserve}" step="5" value="${amount}" data-amount="${i}" aria-label="Your bid in pounds"></label>
+          <label>${esc(CW.currency.prefix)}<input type="number" min="${lot.reserve}" step="5" value="${amount}" data-amount="${i}" aria-label="Your bid"></label>${CW.currency.suffix ? `<span class="cur">${esc(CW.currency.suffix)}</span>` : ''}
           <p class="odds" data-odds="${i}">${oddsLine(v, amount, m)}</p>
           <div class="bid-actions">
             <button class="btn primary small" type="button" data-bid="${i}">${mine ? 'Change the bid' : 'Place a sealed bid'}</button>
@@ -1301,11 +1433,12 @@ function renderLedger() {
   const wingUnits = (m.wings * (m.wings + 1)) / 2;
   const fc = [
     ['Tickets', q.tickets, `${num(q.visitors)} visitors`],
-    ...m.loans.map((l) => [`Loan: ${work(l.work).title.slice(0, 36)}`, l.fee, `back ${c.turnYears(l.back)[0]}`]),
-    [ruleName('wardens'), -hung * c.unitMoney('exhibited'), `${hung} hung × ${money(c.unitMoney('exhibited'))}`],
-    [ruleName('storeroom'), -m.store.length * c.unitMoney('stored'), `${m.store.length} stored × ${money(c.unitMoney('stored'))}`],
-    [ruleName('fabric'), -wingUnits * c.unitMoney('wing'), `${m.wings} wing${m.wings > 1 ? 's' : ''}: ${Array.from({ length: m.wings }, (_, k) => money((k + 1) * c.unitMoney('wing'))).join(' + ')}`],
-    [ruleName('crew'), -m.expeditions.length * c.unitMoney('expedition'), `${m.expeditions.length} away × ${money(c.unitMoney('expedition'))}`],
+    ...m.loans.map((l) => [`Loan: ${work(l.work).title.slice(0, 36)}`, l.fee, `back ${c.turnYears(l.back, st)[0]}`]),
+    [ruleName('wardens'), -hung * c.unitMoney('exhibited', st), `${hung} hung × ${money(c.unitMoney('exhibited', st))}`],
+    [ruleName('storeroom'), -m.store.length * c.unitMoney('stored', st), `${m.store.length} stored × ${money(c.unitMoney('stored', st))}`],
+    [ruleName('fabric'), -wingUnits * c.unitMoney('wing', st), `${m.wings} wing${m.wings > 1 ? 's' : ''}: ${Array.from({ length: m.wings }, (_, k) => money((k + 1) * c.unitMoney('wing', st))).join(' + ')}`],
+    [ruleName('crew'), -m.expeditions.length * c.unitMoney('expedition', st), `${m.expeditions.length} away × ${money(c.unitMoney('expedition', st))}`],
+    ...(c.long ? c.bills(st, SEAT).map((l) => [l.label, l.amount, l.note || '']) : []),
   ].filter(([, v]) => v);
   const net = fc.reduce((a, [, v]) => a + v, 0);
   const spent = m.ledger.filter((x) => x.amount);
@@ -1330,6 +1463,7 @@ function renderLedger() {
       <section class="panel"><h3>${book ? `The accounts of ${yearsOf(book.turn)}` : 'The accounts'}</h3>${book ? `<table class="accounts">${bookRows}</table>${book.unpaid ? `<p class="warn-line">${money(book.unpaid)} of bills went unpaid.</p>` : ''}` : '<p class="hint">The first accounts close at the end of this turn.</p>'}</section>
       <section class="panel"><h3>Reputation</h3>
         <p>At ${m.reputation}, visitors come at ×${(E2.rep_base + E2.rep_scale * m.reputation).toFixed(2)} (×${E2.rep_base.toFixed(2)} at nothing, ×${(E2.rep_base + E2.rep_scale * 100).toFixed(2)} at a hundred). Lenders want ${CW.loan.min_reputation} or more; friends give gifts above 45, and collectors leave bequests above 70.</p>
+        ${c.long ? `<p>The age, ${esc(c.era(st).name)}: tourism ×${c.era(st).tourism}, the art market ×${c.era(st).prices}; a sale costs ${CW.sale.rep + c.era(st).deaccession} reputation. Condition ${m.condition}: visitors ×${(0.5 + m.condition / 200).toFixed(2)}.${m.crowd > 1 ? ` The rooms are crowded (${m.crowd.toFixed(1)}× what they hold well): the building wears.` : ''}</p>` : ''}
         <p class="hint">Selling costs ${CW.sale.rep}; spoils ${CW.expedition.spoils_rep} a work; keeping a work whose return is asked ${'a little each time'}; unpaid bills ${E2.unpaid_rep}. Lending earns ${CW.loan.rep}, returning ${E2.return_rep}. Below ${E2.rep_rest} it mends by ${E2.rep_recover} a turn.</p>
       </section>
       <section class="panel"><h3>The rival museums</h3>
@@ -1343,21 +1477,27 @@ function renderLedger() {
 // ------------------------------------------------------------------------------------- the timeline and the news
 
 function cardHTML(k, { fresh = false } = {}) {
+  if (k.id === 'era-begins' && c.long) return eraCardHTML(k, { fresh });
   const t = c.cardText(st, k);
   const works = k.vars?.works || (k.vars?.work ? [k.vars.work] : []);
+  const src = c.long ? c.texts.sources?.[k.id] : null;
   return `<article class="tcard ${fresh ? 'fresh' : ''} ${k.seat !== null && k.seat !== undefined && k.seat !== SEAT ? 'other' : ''}">
-    <p class="when">${yearsOf(k.turn)}</p><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p>
+    <p class="when">${yearsOf(k.turn)}</p><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p>${src && !k.fiction ? `<p class="src"><a href="${esc(src)}" target="_blank" rel="noopener">Source ↗</a></p>` : ''}${k.vars?.url ? `<p class="src"><a href="${esc(k.vars.url)}" target="_blank" rel="noopener">The claim's source ↗</a></p>` : ''}
     ${works.length ? `<div class="thumbs">${works.slice(0, 5).map((id) => `<button type="button" data-open="${id}" title="${esc(work(id).title)}"><img src="${esc(P.img(work(id)))}" alt=""></button>`).join('')}</div>` : ''}
   </article>`;
 }
 
 function questionHTML(q) {
-  const ev = c.texts.events[q.event] ? c.cardText(st, { id: q.event, turn: q.turn, seat: q.seat, vars: q.vars, fiction: st.timeline === 'random' }) : { title: q.kind, text: '' };
-  const kind = { request: 'A request for return', spoils: 'An offer of spoils', sale: 'A dealer\'s offer' }[q.kind] || 'A question';
+  // The question's words are its event's card (the card it raises, which may be shared by several events).
+  const raised = c.context.eventByName.get(q.event)?.effects.find((x) => x.t === 'raise')?.id;
+  const tid = c.texts.events[q.event] ? q.event : raised && c.texts.events[raised] ? raised : null;
+  const ev = tid ? c.cardText(st, { id: tid, turn: q.turn, seat: q.seat, vars: q.vars, fiction: st.timeline === 'random' }) : { title: q.kind, text: '' };
+  const kind = { request: 'A request for return', spoils: 'An offer of spoils', sale: 'A dealer\'s offer', claim: 'A claim', evacuate: 'War', exhibition: 'An exhibition', sponsor: 'A sponsor', protest: 'A protest', crowds: 'The crowds', display: 'The displays', conservators: 'A call for help', security: 'Security', 'open-access': 'Open access', 'digital-offer': 'An offer' }[q.kind] || 'A question';
   return `<article class="question" data-q="${q.id}">
     <p class="eyebrow">${kind}</p><h4>${esc(ev.title)}</h4><p>${esc(ev.text)}</p>
     <div class="thumbs">${q.works.map((id) => `<button type="button" data-open="${id}" title="${esc(work(id).title)}"><img src="${esc(P.img(work(id)))}" alt=""><span>${esc(work(id).title.slice(0, 40))}</span></button>`).join('')}</div>
-    <p class="hint">Worth about ${money(q.value)} on the market.${q.kind === 'request' ? ` Returning it: reputation +${CW.economy.return_rep}. Keeping it: reputation falls now, and the question will be asked again in public.` : ''}</p>
+    ${q.works.length ? `<p class="hint">Worth about ${money(q.value)} on the market.${q.kind === 'request' ? ` Returning it: reputation +${CW.economy.return_rep}. Keeping it: reputation falls now, and the question will be asked again in public.` : ''}${q.kind === 'claim' ? ` ${claimHint(q)}` : ''}</p>` : questionHint(q)}
+    ${q.vars?.url ? `<p class="src"><a href="${esc(q.vars.url)}" target="_blank" rel="noopener">The claim's source ↗</a></p>` : ''}
     ${atFair() ? '<p class="fair-banner">Answer after the dealers\' fair.</p>' : ''}
     <div class="choices">${q.choices.map((ch) => `<button class="btn small ${ch.default ? '' : 'primary'}" type="button" data-choice="${ch.name}" ${ch.ok && !atFair() ? '' : 'disabled'}>${esc(ch.label)}${ch.price ? ` · ${money(ch.price)}` : ''}${ch.default ? '<small>if you say nothing</small>' : ''}</button>`).join('')}</div>
   </article>`;
@@ -1390,7 +1530,10 @@ function renderTimeline() {
   let future = '';
   if (st.timeline === 'history') {
     const next = c.context.events.filter((e) => e.year !== null && !st.passed[e.name] && e.effects.some((x) => x.t === 'raise') && e.scope === 'world').sort((a, b) => a.year - b.year);
-    future = next.length ? `<section class="t-future"><h3><span>To come</span></h3><ul>${next.map((e) => `<li><b>${e.year}</b> ${esc(c.texts.events[e.effects.find((x) => x.t === 'raise').id].title)}</li>`).join('')}</ul></section>` : '';
+    // The long campaign shows the next few years' history only, and after the present, nothing.
+    const shown = c.long ? next.filter((e) => e.year < st.year + 30).slice(0, 12) : next;
+    future = shown.length ? `<section class="t-future"><h3><span>To come</span></h3><ul>${shown.map((e) => `<li><b>${e.year}</b> ${esc(c.texts.events[e.effects.find((x) => x.t === 'raise').id].title)}</li>`).join('')}</ul>${c.long && next.length > shown.length ? '<p class="hint">And more, further off.</p>' : ''}</section>`
+      : c.long && st.year >= CW.present - 3 ? '<section class="t-future"><p class="hint">After the present, history is unwritten: the issues of the age come by chance.</p></section>' : '';
   } else future = '<section class="t-future"><p class="hint">A history of chance: what comes next is unknown.</p></section>';
   $('c-timeline').innerHTML = `
     ${qs.length ? `<section class="questions"><h2>Waiting for your answer</h2>${qs.map(questionHTML).join('')}</section>` : ''}
@@ -1412,14 +1555,17 @@ function fillNews(opts) {
   const book = m.books[m.books.length - 1];
   $('c-news-eyebrow').textContent = `Anno ${roman(st.year)} · ${yearsOf(st.turn)}`;
   $('c-news-title').textContent = opts.first ? `${m.name} opens its doors` : opts.before ? 'Before the turn ends' : `The news of ${yearsOf(st.turn)}`;
+  const eraCard = c.long && !opts.before ? fresh.find((k) => k.id === 'era-begins') : null;
   const fairLine = atFair() ? `<p class="fair-banner">The dealers' fair opens the turn: ${st.fair.picks} picks from the dealer's offer, at the bottom of the museum's page. Take a work, or nothing; then the rest of the turn.</p>` : '';
-  const summary = opts.first
+  const summary = opts.first && c.long
+    ? `<p class="lead">${esc(longOpening(m))}</p>${eraCardHTML({ id: 'era-begins', turn: st.turn, vars: { era: c.era(st).id } }, { fresh: true, first: true })}${fairLine}`
+    : opts.first
     ? `<p class="lead">A hundred years to make a museum. ${m.store.length} works wait in the storeroom: hang them on the plan. The auction, the map and the ledger are in the tabs above.</p>${fairLine}`
     : book && opts.ended ? `<p class="lead">In ${opts.ended}: ${num(book.visitors)} visitors, quality ${book.quality}; the books closed at ${money(book.money)} (${book.items.reduce((a, x) => a + x.amount, 0) >= 0 ? '+' : '−'}${money(Math.abs(book.items.reduce((a, x) => a + x.amount, 0)))}), reputation ${book.reputation}.${book.unpaid ? ` <span class="bad">${money(book.unpaid)} of bills unpaid.</span>` : ''}</p>` : '';
-  $('c-news-list').innerHTML = `${summary}${opts.first ? '' : fairLine}
+  $('c-news-list').innerHTML = `${summary}${eraCard ? cardHTML(eraCard, { fresh: true }) : ''}${opts.first ? '' : fairLine}
     ${opts.before ? '<p class="lead">Questions are waiting. Answer them, or end the turn and let the answers marked "if you say nothing" stand.</p>' : ''}
     ${qs.map(questionHTML).join('')}
-    ${!opts.before ? fresh.map((k) => cardHTML(k, { fresh: true })).join('') : ''}
+    ${!opts.before ? fresh.filter((k) => k !== eraCard).map((k) => cardHTML(k, { fresh: true })).join('') : ''}
     ${!opts.before && !fresh.length && !qs.length ? '<p class="hint">A quiet turn.</p>' : ''}`;
   bindCards($('c-news-list'));
   const ok = $('c-news-ok');
@@ -1433,7 +1579,11 @@ function fillNews(opts) {
 // ------------------------------------------------------------------------------------- the end
 
 function showEnd() {
+  eraLook(c.long ? c.era(st) : null);
   P.show('c-end');
+  $('c-end-eyebrow').textContent = c.long ? `Anno ${roman(st.year)} · the museum retires` : 'Anno MDCCCL · the century judged';
+  $('c-again-btn').textContent = c.long ? 'Another museum' : 'Another century';
+  $('c-record').innerHTML = c.long ? recordHTML() : '';
   $('c-again-btn').hidden = !!online;
   $('c-title-btn').textContent = online && !online.local ? 'Leave the room' : 'The title page';
   const f = st.final;
@@ -1441,15 +1591,15 @@ function showEnd() {
   const mine = online && online.local ? f.find((r) => r.seat < online.table.size) : f.find((r) => r.seat === SEAT);
   if (online && online.local) SEAT = mine.seat;
   $('c-end-title').textContent = mine.rank || 'A museum';
-  $('c-end-sub').textContent = `${mine.name}, ${['first', 'second', 'third', 'fourth', 'fifth'][mine.place - 1] || `${mine.place}th`} of ${f.length}, with a standing of ${num(mine.standing)}.`;
+  $('c-end-sub').textContent = `${mine.name}, ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][mine.place - 1] || `${mine.place}th`} of ${f.length}${c.long ? ` in ${lowerFirst(c.era(st).name)}` : ''}, with a standing of ${num(mine.standing)}.`;
   $('c-epilogue').innerHTML = c.epilogue(st, SEAT).map((x) => `<p>${esc(x.text)}</p>`).join('');
   const parts = (r) => r.parts;
   $('c-standings').innerHTML = `<table><thead><tr><th>Museum</th><th>Quality</th><th><span class="long">Visitors</span><span class="short">Visit.</span></th><th><span class="long">Reputation</span><span class="short">Rep.</span></th><th>Breadth</th><th>Money</th><th>Standing</th></tr></thead><tbody>
     ${f.map((r, k) => `<tr class="${k === 0 ? 'first' : ''} ${r.seat === SEAT ? 'mine' : ''}"><td>${esc(r.name)}${online && r.seat < online.table.size && online.table.names[r.seat] ? ` <small>${esc(online.nameOf(r.seat))}</small>` : ''}</td><td>${num(parts(r).quality)}</td><td title="${num(r.visitors)} visitors">${num(parts(r).visitors)}</td><td title="reputation ${r.reputation}">${num(parts(r).reputation)}</td><td title="${r.cultures} cultures, ${r.kinds} kinds">${num(parts(r).breadth)}</td><td title="${money(r.money)}">${num(parts(r).money)}</td><td class="total">${num(r.standing)}</td></tr>`).join('')}
   </tbody></table>
-  <p class="hint">Standing = quality + visitors × ${CW.final.visitors} + reputation × ${CW.final.reputation} + (cultures + kinds held) × ${CW.final.breadth} + money × ${CW.final.money}. You welcomed ${num(mine.visitors)} visitors in a century; you hold ${mine.works} works from ${mine.cultures} cultures${mine.spoils ? `, ${mine.spoils} of them spoils` : ''}.</p>`;
+  <p class="hint">Standing = quality + visitors × ${CW.final.visitors}${c.long ? ` (the age's${CW.record.online ? `, and its online visitors × ${CW.record.online}` : ''})` : ''} + reputation × ${CW.final.reputation} + (cultures + kinds held) × ${CW.final.breadth} + money × ${CW.final.money}. You welcomed ${num(mine.visitors)} visitors ${c.long ? 'in this age' : 'in a century'}; you hold ${mine.works} works from ${mine.cultures} cultures${mine.spoils ? `, ${mine.spoils} of them spoils` : ''}.</p>`;
   const gal = $('c-end-museum');
-  gal.innerHTML = '<section class="gallery"><h2>The museum in 1850</h2><div class="plan-wrap"><div class="plan" id="c-end-plan"></div></div></section>';
+  gal.innerHTML = `<section class="gallery"><h2>The museum in ${st.year}</h2><div class="plan-wrap"><div class="plan" id="c-end-plan"></div></div></section>`;
   renderPlan($('c-end-plan'), { interactive: false });
   // Online: the other curators' museums too.
   if (online) {
@@ -1457,7 +1607,7 @@ function showEnd() {
       if (s === SEAT) continue;
       const sec = el('section', { class: 'gallery' });
       sec.style.setProperty('--c', online.cabinet(s).colour);
-      const h = el('h2', {}, online.crest(s), ` ${st.museums[s].name} in 1850`);
+      const h = el('h2', {}, online.crest(s), ` ${st.museums[s].name} in ${st.year}`);
       const wrap = el('div', { class: 'plan-wrap' });
       const plan = el('div', { class: 'plan' });
       wrap.append(plan);
@@ -1466,4 +1616,194 @@ function showEnd() {
       renderPlan(plan, { interactive: false, museum: st.museums[s], seat: s });
     }
   }
+}
+
+// ------------------------------------------------------------------------------------- the long campaign
+
+const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/** What each start brings, on the title page. */
+const START_NOTES = {
+  1750: 'The whole story: a cabinet of curiosities in 1750, the century of revolutions, then the great museums, the wars, the public museum, the blockbuster, repatriation and open access, and the years after.',
+  1850: 'From 1850: a museum of two wings, its collection bought, given and brought back from abroad over the century before; the world\'s fairs, photography, the colonial market.',
+  1914: 'From 1914: a great museum on the eve of war, three wings and a hundred and fifty years of acquisitions. The first question is whether to evacuate.',
+  1945: 'From 1945: a national museum reopening after the war; the state pays, claims for looted art begin, provenance starts to matter.',
+  1975: 'From 1975: four wings, climate control, a storeroom full; touring exhibitions, sponsors, the shop, and the UNESCO rule on what you buy.',
+  2020: 'Today, from 2020: a museum of the present, partly digitised, with claims at the door; after 2026, the future, by chance.',
+};
+
+/** A provenance's words (the engine's, long.js), as the cards say them; the first questionable one is the work's mark. */
+const PROV_LABEL = {
+  spoils: 'Taken as spoils', colonial: 'A colonial-era acquisition', looted: 'Looted in a war', gaps: 'Gaps in its papers (bought under the UNESCO rule)', claimed: 'A real-world claim', contested: 'Contested: kept after a claim',
+  custody: 'Held in joint custody', clean: 'Clean provenance', bought: 'Bought', gift: 'A gift or bequest', founding: 'The founding collection', excavated: 'Excavated with permission', partnership: 'A partnership', borrowed: 'On loan to the museum', commissioned: 'Commissioned',
+};
+const QUESTIONED = ['spoils', 'colonial', 'looted', 'gaps', 'claimed', 'contested'];
+
+const provWords = (seat, id) => (c.long && st.museums[seat].prov[id] ? c.provenance(st, seat, id) : []);
+/** Whether a work's provenance is questioned: spoils, contested (and in the long campaign, colonial, looted, gaps, claimed). */
+function questioned(seat, id) {
+  const pv = st.museums[seat].prov[id];
+  if (!pv) return false;
+  if (!c.long) return pv.how === 'spoils' || pv.contested;
+  return provWords(seat, id).some((w) => QUESTIONED.includes(w));
+}
+/** A work's provenance in a few words, for its card in the storeroom. */
+function provShort(seat, id) {
+  const pv = st.museums[seat].prov[id];
+  if (!c.long || !pv) return provName(pv?.how);
+  const ws = provWords(seat, id);
+  const q = QUESTIONED.find((w) => ws.includes(w));
+  if (pv.borrowed) return pv.borrowed.lentBack ? 'Lent back' : 'On loan to us';
+  if (ws.includes('custody')) return 'Joint custody';
+  return q ? PROV_LABEL[q].replace(/ \(.*\)$/, '') : provName(pv.how);
+}
+/** Whether a work may be returned of the museum's own accord (its provenance questioned, and it the museum's to give). */
+function canReturn(id) {
+  const pv = me().prov[id];
+  return !!pv && !pv.borrowed && !pv.custody && questioned(SEAT, id);
+}
+
+/** A work's long-campaign facts on its card: provenance in the game, the data's provenance and claim, its care, its image's rights. */
+function longWorkHTML(id, seat) {
+  const w = work(id);
+  const pv = st.museums[seat].prov[id];
+  const ws = pv ? provWords(seat, id) : [];
+  const P0 = w.provenance || {};
+  const text = P0.text ? (P0.text.length > 420 ? `${P0.text.slice(0, 400).replace(/\s+\S*$/, '')}…` : P0.text) : '';
+  const flags = (P0.flags || []).map((f) => ({ 'colonial-era-acquisition': 'acquired in the colonial era', 'wartime-displacement': 'displaced in wartime', excavated: 'excavated', restituted: 'restituted', 'unknown-gaps': 'gaps in its history' })[f] || f);
+  const care = c.care(id);
+  const m = st.museums[seat];
+  return `${pv ? `<p class="prov-words"><span>Its papers</span> ${ws.map((x) => `<b class="pw ${QUESTIONED.includes(x) ? 'bad' : x === 'clean' ? 'good' : ''}">${esc(PROV_LABEL[x] || x)}</b>`).join(' ')}</p>` : ''}
+    <p class="prov-real"><span>As the source records it</span> ${text ? `${esc(text)} <small>(${esc(P0.from || 'its source')})</small>` : 'No provenance beyond its museum\'s credit line.'}${flags.length ? ` <small class="flags">The source notes: ${esc(flags.join(', '))}.</small>` : ''}</p>
+    ${P0.claim ? `<p class="prov-claim"><span>A claim</span> ${esc(P0.claim.text)} ${P0.claim.url ? `<a href="${esc(P0.claim.url)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</p>` : ''}
+    <p><span>Care</span> a need of ${care.toFixed(1)} (its material and age): ${money(care * CW.care.cost * c.era(st).care * (m.climate ? CW.care.climate : 1))} a turn on the walls now${m.digital?.[id] ? '; digitised' : ''}${w.image ? '' : '; in copyright: its image cannot be released'}</p>`;
+}
+
+/** A lot's provenance, at the auction: documented, or with gaps (a risk under the UNESCO rule), looted. */
+function lotProvenance(id) {
+  const looted = st.looted?.[id];
+  const risk = c.unescoRisk(st, id);
+  const doc = c.documented(id);
+  return `<dt>Papers</dt><dd class="${looted || risk ? 'bad' : ''}">${looted ? 'they stop in the war years: looted' : doc ? 'a documented provenance' : risk ? 'gaps, under the UNESCO rule: a claim may follow' : 'a credit line, no more'}</dd>`;
+}
+
+/** The institution: the age, the building's condition and crowds, the grants and sponsors, the projects of the age. */
+function institutionHTML() {
+  const m = me();
+  const era = c.era(st);
+  const cap = c.capacity(st, SEAT);
+  const q = c.quality(st, SEAT);
+  const on = c.online(st, SEAT);
+  const incomes = c.bills(st, SEAT).filter((l) => l.amount > 0);
+  const names = c.texts.projects || {};
+  const projects = c.projects(st, SEAT).filter((p) => p.done || p.ok || !/^not yet/.test(p.why || '')).map((p) => {
+    const n = names[p.id] || { name: p.id, text: '' };
+    const state = p.id === 'timed' ? (m.timed ? 'on' : 'off') : p.done ? (p.id === 'tour' ? 'on tour' : 'done') : '';
+    const label = p.id === 'timed' ? (m.timed ? 'Lift the cap' : 'Cap the crowds') : p.id === 'tour' ? `Send ${p.works?.length || 0} works · ${money(p.fee || 0)} a turn` : p.cost ? `${n.name} · ${money(p.cost)}` : n.name;
+    const tour = p.id === 'tour' && p.works?.length && !p.done ? `<small class="tour-works">${p.works.slice(0, 6).map((x) => esc(work(x).title.slice(0, 28))).join(' · ')}</small>` : '';
+    return `<li class="project ${state ? 'is-done' : ''}"><b>${esc(n.name)}</b>${state ? ` <span class="state">${state}</span>` : ''}<p>${esc(n.text)}</p>${tour}
+      ${(!p.done || p.id === 'timed') ? `<button class="btn small" type="button" data-project="${p.id}" ${p.ok ? '' : 'disabled'}>${esc(p.ok ? label : p.why)}</button>` : ''}</li>`;
+  }).join('');
+  return `<section class="panel institution"><h3>The institution</h3>
+    <p class="era-line"><b>${esc(era.name)}</b>${esc(era.text)}</p>
+    <div class="gauge"><span>Condition</span><i style="--v:${m.condition}%" class="${m.condition < 60 ? 'low' : ''}"></i><b>${m.condition}</b></div>
+    <div class="gauge"><span>Crowds</span><i style="--v:${Math.min(100, (q.visitors / cap) * 66)}%" class="${q.visitors > cap ? 'low' : ''}"></i><b>${num(q.visitors)} / ${num(cap)}</b></div>
+    <p class="hint">${q.visitors > cap ? 'More visitors than the hung places hold well: the building wears, and conservation costs more. More places, climate control or timed tickets help.' : 'The hung places hold this many visitors well.'}${on.digitised ? ` Online: ${num(on.visitors)} visitors a turn, ${on.digitised} works digitised${on.released ? `, ${on.released} released` : ''}${on.inCopyright ? ` (${on.inCopyright} in copyright, not releasable)` : ''}.` : ''}</p>
+    ${incomes.length ? `<table class="accounts">${incomes.map((l) => `<tr><td>${esc(l.label)}</td><td class="in">+${money(l.amount)}</td></tr>`).join('')}</table>` : ''}
+    ${projects ? `<ul class="projects">${projects}</ul>` : ''}
+  </section>`;
+}
+
+function bindInstitution(root) {
+  root.querySelectorAll('[data-project]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.project;
+    const t = c.project(st, SEAT, id);
+    if (t.cost && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Fund it: ${money(t.cost)} of your ${money(me().money)}`; return; }
+    fund(id);
+  }));
+}
+
+/** Funds a project of the age. */
+function fund(id) {
+  const name = c.texts.projects?.[id]?.name || id;
+  if (act({ type: 'project', id })) P.toast(id === 'timed' ? (me().timed ? 'Timed tickets: no more visitors than the rooms hold well.' : 'The cap is lifted.') : id === 'tour' ? 'The exhibition sets out on its tour.' : `${name}: done.`, 2600);
+}
+
+/** The curators retire the museum: the campaign ends, its record final. */
+function retire() {
+  if (!c.long || st.over) return;
+  if (!act({ type: 'retire' })) return;
+  if (online && online.local) { writeTableSave(); if (local.t.over) { st = local.t.st; showEnd(); } return; }
+  if (!online) { writeSave(); showEnd(); }
+}
+
+/** What answering a claim does. */
+function claimHint() {
+  return `Return it: reputation +${CW.economy.return_rep} or more, and goodwill (partners lend you works, and partnerships cost less). Return it and borrow it back: it stays on your walls for a while, then goes. Share its custody: it stays, at a cost, and the question is settled. Keep it: reputation falls now; a contested work on the walls keeps visitors away, and the debate goes on.`;
+}
+
+/** What a question without works is about (war, exhibitions, sponsors...). */
+function questionHint(q) {
+  const m = st.museums[q.seat];
+  const hung = m.cells.filter(Boolean).length;
+  const t = {
+    evacuate: `Evacuating packs ${hung} works and empties the galleries for two turns, at a cost for each work; visitors fall to a quarter. Open, the museum may be bombed where the war is fought, and its works seized.`,
+    exhibition: 'Hosting it costs money and needs climate control (the lenders insist); the crowds are larger for a turn.',
+    sponsor: 'A sponsor pays every turn; its name may draw protests in years to come.',
+    protest: 'Ending the sponsorship loses its money and mends the museum\'s name; keeping it costs reputation.',
+    crowds: 'Timed tickets cap the visitors at what the rooms hold well: fewer tickets, a building that rests.',
+    display: 'Rewriting the displays costs money and earns reputation; the public\'s taste for the world\'s art grows.',
+    conservators: 'Sending them costs money and earns reputation and goodwill.',
+    security: 'An audit costs money, mends the building and the museum\'s name.',
+    'open-access': 'Releasing the images of the works in the public domain earns reputation and three times the online visitors.',
+    'digital-offer': 'The collection digitised for nothing, its images another\'s: a little reputation lost.',
+  }[q.kind];
+  return t ? `<p class="hint">${esc(t)}</p>` : '';
+}
+
+/** An era's card: its name, what it holds, and the standing in the age that ended. */
+function eraCardHTML(k, { fresh = false, first = false } = {}) {
+  const era = CW.eras.find((e) => e.id === k.vars?.era) || c.era(st);
+  const rules = [
+    era.spoils ? 'spoils may still be taken' : 'no more spoils',
+    era.unesco ? 'the UNESCO rule: buy without papers, and claims follow' : null,
+    era.climate ? 'climate control' : null, era.tour ? 'touring exhibitions' : null, era.shop ? 'the museum shop' : null,
+    era.digital ? 'digitisation' : null, era.open ? 'open access' : null, era.timed ? 'timed tickets' : null,
+    era.grant ? `a public grant of about ${money(era.grant)} a turn` : null, era.sponsor ? 'sponsors' : null,
+    `tourism ×${era.tourism}`, `the art market ×${era.prices}`,
+  ].filter(Boolean);
+  const last = !first && st.eraStand?.length ? st.eraStand[st.eraStand.length - 1] : null;
+  const row = last ? last.rows.find((r) => r.seat === SEAT) : null;
+  const prevEra = last ? CW.eras.find((e) => e.id === last.era) : null;
+  return `<article class="tcard era-card ${fresh ? 'fresh' : ''}" data-era="${esc(era.style)}">
+    <p class="when">${first ? 'Founded' : `From ${yearsOf(k.turn).slice(0, 4)}`}</p><h4>${esc(era.name)}</h4><p>${esc(era.text)}</p>
+    <p class="era-rules">${esc(rules.join(' · '))}</p>
+    ${row ? `<p class="era-verdict">In ${esc(lowerFirst(prevEra.name))}, ${esc(me().name)} stood <b>${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][row.place - 1] || `${row.place}th`} of ${last.rows.length}</b>, with a standing of ${num(row.standing)}.</p>` : ''}
+  </article>`;
+}
+
+/** The first news of a long campaign: the year it starts in, and what it brings. */
+function longOpening(m) {
+  const s0 = CW.starts.find((x) => x.id === st.setup.start) || CW.starts[0];
+  return `${s0 ? s0.text : ''} ${m.cells.filter(Boolean).length ? `${m.cells.filter(Boolean).length} works are hung` : ''}${m.store.length ? `${m.cells.filter(Boolean).length ? ', ' : ''}${m.store.length} wait in the storeroom: hang them on the plan` : ''}. The campaign has no last turn: retire the museum from the menu when you choose.`;
+}
+
+/** The lifetime record, at the end: the eras and the museum's place in each, its best decade, peaks, firsts. */
+function recordHTML() {
+  const R = c.record(st, SEAT);
+  const ord = (n) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n - 1] || `${n}th`;
+  const firsts = R.firsts.map((f) => `<li><b>${f.year}</b> ${esc(c.texts.firsts?.[f.key] || f.key)}</li>`).join('');
+  return `<section class="record">
+    <h2>The record of ${esc(me().name)}, ${R.founded} to ${st.year}</h2>
+    <div class="record-facts">
+      <div><span>Visitors</span><b>${num(R.visitors)}</b>${R.online ? `<small>and ${num(R.online)} online</small>` : ''}</div>
+      ${R.bestDecade ? `<div><span>Its best decade</span><b>the ${R.bestDecade.decade}s</b><small>${num(R.bestDecade.visitors)} visitors</small></div>` : ''}
+      ${R.peak ? `<div><span>Its finest hour</span><b>quality ${R.peak.quality}</b><small>in ${R.peak.year}</small></div>` : ''}
+      ${R.repPeak ? `<div><span>Its best name</span><b>reputation ${R.repPeak.value}</b><small>in ${R.repPeak.year}</small></div>` : ''}
+      <div><span>Claims</span><b>${R.claims}</b><small>${R.returned} work${R.returned === 1 ? '' : 's'} returned</small></div>
+      ${R.destroyed ? `<div><span>Lost in war</span><b>${R.destroyed}</b><small>works destroyed</small></div>` : ''}
+    </div>
+    ${R.eras.length ? `<table class="era-table"><thead><tr><th>The age</th><th>Years</th><th>Place</th><th>Standing</th></tr></thead><tbody>${R.eras.map((e) => { const era = CW.eras.find((x) => x.id === e.era); return `<tr class="${e.place === 1 ? 'first' : ''}"><td>${esc(era ? era.name : e.era)}</td><td>${e.from}–${e.to}</td><td>${e.place ? `${ord(e.place)} of ${e.of}` : '—'}</td><td>${e.standing === null ? '—' : num(e.standing)}</td></tr>`; }).join('')}</tbody></table>` : ''}
+    ${firsts ? `<h3>Firsts</h3><ul class="firsts">${firsts}</ul>` : '<p class="hint">No firsts: other museums led the way.</p>'}
+  </section>`;
 }

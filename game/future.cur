@@ -1,0 +1,159 @@
+# After the present: history is unwritten. From 2026 on, each turn may bring one of the issues of
+# the age (group future), drawn by chance from the museum's circumstances: these are the game's
+# fiction, told as such, never claims about real people or real objects. Every number is in
+# params.toml.
+
+event future-cuts
+    group future
+    if year atLeast 2026
+    chance 0.12
+    do grant mul 0.85
+    do raise future-cuts
+end
+
+event future-boom
+    group future
+    if year atLeast 2026
+    chance 0.08
+    do public mul 1.1
+    do raise future-boom
+end
+
+event future-pandemic
+    group future
+    if year atLeast 2026
+    chance 0.05
+    do public mul 0.7
+    do raise future-pandemic
+end
+
+event future-recovery
+    group future
+    if year atLeast 2026
+    if public less 0.9
+    chance 0.5
+    do public mul 1.3
+    do raise future-recovery
+end
+
+event future-market
+    group future
+    if year atLeast 2026
+    chance 0.08
+    do prices mul 1.15
+    do raise future-market
+end
+
+event future-slump
+    group future
+    if year atLeast 2026
+    chance 0.06
+    do prices mul 0.85
+    do raise future-slump
+end
+
+event future-heatwave
+    scope museum
+    group future
+    if year atLeast 2026
+    chance 0.1
+    if climate is 0
+    do condition add -12
+    do raise future-heatwave
+end
+
+event future-energy
+    scope museum
+    group future
+    if year atLeast 2026
+    chance 0.1
+    if climate is 1
+    do money add -$future_energy
+    do raise future-energy
+end
+
+event future-flood
+    scope museum
+    group future
+    if year atLeast 2026
+    if stored atLeast 25
+    chance 0.08
+    do condition add -10
+    do reputation add -2
+    do raise future-flood
+end
+
+event future-law
+    scope museum
+    group future
+    if year atLeast 2026
+    if colonial atLeast 1
+    chance 0.15
+    do ask claim prov=colonial
+    do raise future-law
+end
+
+event future-descendants
+    scope museum
+    group future
+    if year atLeast 2026
+    if holds culture=african|oceanic|native-american|andean|mesoamerican atLeast 1
+    chance 0.1
+    do ask claim culture=african|oceanic|native-american|andean|mesoamerican
+    do raise future-descendants
+end
+
+event future-digital
+    scope museum
+    group future
+    if year atLeast 2026
+    if open is 0
+    chance 0.1
+    do question digital-offer
+    do raise future-digital
+end
+
+decision accept-digital
+    for digital-offer
+    label Accept: digitise the collection
+    do project digitise
+    do reputation add -1
+    weight 1
+end
+
+decision decline-digital
+    for digital-offer
+    label Decline
+    default
+    weight 0
+end
+
+event future-bequest
+    scope museum
+    group future
+    if year atLeast 2026
+    if reputation atLeast 60
+    chance 0.1
+    do gift 2 any
+    do raise future-bequest
+end
+
+event future-overtourism
+    scope museum
+    group future
+    if year atLeast 2026
+    if crowd atLeast 1.2
+    chance 0.15
+    do condition add -6
+    do raise future-overtourism
+end
+
+event future-volunteers
+    scope museum
+    group future
+    if year atLeast 2026
+    if condition less 70
+    chance 0.15
+    do condition add 8
+    do raise future-volunteers
+end

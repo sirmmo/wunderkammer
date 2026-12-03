@@ -1,0 +1,92 @@
+# Wunderkammer's long campaign: the same cabinet, the same rules of hanging, from 1750 to the
+# present and on, with the works made after 1750 too (data/artworks-long.json: the 2,000 classic
+# works and 1,482 modern ones, some of them data-only, in copyright; see DATA.md). A variant of
+# game.toml (OpenCurator's `extends`): everything there, and what this file adds or changes; its
+# campaign is long-campaign.toml, not campaign.toml. The engine's documentation:
+# https://ingmmo.com/opencurator/long.html
+extends = "game.toml"
+include = ["long-campaign.toml"]
+
+[game]
+id = "wunderkammer-long"
+name = "Wunderkammer"
+
+[works]
+file = "../data/artworks-long.json"
+max_year = 9999
+
+# The continents of the goal cards, with North America and Oceania.
+[[facet]]
+id = "continent"
+values = [["europe", "Europe"], ["asia", "Asia"], ["africa", "Africa"], ["americas", "The Americas"], ["oceania", "Oceania"]]
+map = { "western-europe" = "europe", "central-europe" = "europe", "southern-europe" = "europe", "near-east" = "asia", "persia" = "asia", "south-asia" = "asia", "southeast-asia" = "asia", "east-asia" = "asia", "north-africa" = "africa", "sub-saharan-africa" = "africa", "mesoamerica" = "americas", "south-america" = "americas", "north-america" = "americas", "oceania" = "oceania" }
+
+# Two regions more: North America, and Oceania (a continent of its own).
+[[place]]
+id = "north-america"
+name = "North America"
+continent = "americas"
+x = -80
+y = 40
+[[place]]
+id = "oceania"
+name = "Oceania"
+continent = "oceania"
+x = 140
+y = -22
+
+# Their routes: the Atlantic to North America, overland to Mexico; Oceania by the islands of
+# Southeast Asia, and across the Pacific to the Americas.
+[[route]]
+from = "western-europe"
+to = "north-america"
+risk = $risk_ocean
+[[route]]
+from = "north-america"
+to = "mesoamerica"
+risk = $risk_land
+[[route]]
+from = "southeast-asia"
+to = "oceania"
+risk = $risk_sea
+[[route]]
+from = "north-america"
+to = "oceania"
+risk = $risk_far
+
+# Four goal cards of the modern collections, dealt with the others.
+[[goal]]
+id = "photography-room"
+name = "A room of photographs"
+text = "A room holding three photographs."
+kind = "room"
+n = 3
+where = { type = "photograph" }
+points = 18
+
+[[goal]]
+id = "modern-movement"
+name = "The modern movement"
+text = "Three works of the twentieth century side by side in a straight line."
+kind = "line"
+n = 3
+where = { era = ["turn-of-century", "interwar", "postwar", "contemporary"] }
+points = 18
+
+[[goal]]
+id = "design-gallery"
+name = "A design gallery"
+text = "Three posters or works of design, joined as neighbours."
+kind = "cluster"
+n = 3
+where = { type = ["poster", "design"] }
+points = 18
+
+[[goal]]
+id = "five-continents"
+name = "Five continents"
+text = "A work from Europe, Asia, Africa, the Americas and Oceania."
+kind = "distinct"
+of = "continent"
+n = 5
+points = 16

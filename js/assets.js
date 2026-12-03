@@ -136,7 +136,7 @@ export function noImageUrl(w) {
 <g fill="none" stroke="${gilt}" stroke-width="1.2">${corner(35, 35)}${corner(265, 35)}${corner(35, 325)}${corner(265, 325)}</g>
 <g><rect x="58" y="128" width="184" height="104" rx="6" fill="#22160f" stroke="${gilt}" stroke-width="1.2"/><rect x="63" y="133" width="174" height="94" rx="4" fill="none" stroke="${gilt}" stroke-width="0.5"/></g>
 <g font-family="'IM Fell English', 'Fell', Georgia, 'Times New Roman', serif" text-anchor="middle">
-<text x="150" y="160" fill="${pale}" font-size="15" letter-spacing="2.4">IMAGE IN COPYRIGHT</text>
+<text x="150" y="160" fill="${pale}" font-size="13" letter-spacing="1.5" textLength="164" lengthAdjust="spacingAndGlyphs">IMAGE IN COPYRIGHT</text>
 <text x="150" y="182" fill="${dim}" font-size="13" font-style="italic">see it at</text>
 ${lines.map((l, i) => `<text x="150" y="${202 + i * 17}" fill="${pale}" font-size="14.5" font-style="italic">${xml(l)}</text>`).join('')}
 </g></svg>`;

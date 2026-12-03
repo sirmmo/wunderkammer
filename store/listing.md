@@ -67,6 +67,22 @@ becomes the people's, Napoleon carries off Italy's pictures and 1815 sends them 
 Stone, the Elgin Marbles. Works taken as spoils bring letters asking for them back. Or play a
 history of chance, the same kinds of events shuffled.
 
+**The long campaign**
+
+Or keep going: start in 1750, 1850, 1914, 1945, 1975 or today, and run your museum to the
+present and beyond, with no last turn, until you retire it. Each age has its own rules. The world's
+fairs and the great national museums; the wars, when you decide whether to evacuate the collection
+or risk the bombs, and looted works come onto the market cheap; the public museum, the 1970
+UNESCO Convention and provenance that matters; the blockbuster, with climate control, insurance,
+touring exhibitions, sponsors and the shop; then repatriation and open access. What you did in one
+age comes back in another: spoils taken in the 1790s become claims in the 2000s, and you choose
+to return them, lend them back, share their custody, or keep them and face the protests. Release
+your images under CC0 for reputation and online visitors; cap the crowds before they wear the
+building out. 3,482 real works, the newer ones arriving as their years come; those still in
+copyright come as data-only cards, with their record and a link to see them at their museum.
+Retire when you choose, and your museum's lifetime record is kept: its place in every age, its
+best decade, its firsts.
+
 **Anywhere**
 
 It plays in the browser, on a computer or a phone, and saves after every move. From
@@ -96,7 +112,7 @@ License. Play it on the web at [ingmmo.com/wunderkammer](https://ingmmo.com/wund
 ### itch.io
 
 - **Kind of project:** HTML, played in the browser.
-- **Release status:** Released (the quick game and the campaign).
+- **Release status:** Released (the quick game, the campaign and the long campaign).
 - **Genre:** Strategy.
 - **Tags** (itch.io allows ten): `board-game`, `card-game`, `drafting`, `turn-based`,
   `hot-seat`, `local-multiplayer`, `singleplayer`, `historical`, `art`, `museum`.

@@ -7,7 +7,8 @@
 // are kept as they are first fetched, across builds, and served from the cache from then on; the
 // page can also ask for all of them at once (the menu's "Keep every work for offline play").
 // Unpacked single images (data/img/*.webp, in development) are kept the same way. Other sites and
-// non-GET requests are never touched.
+// non-GET requests are never touched. The long campaign's works (data/artworks-long.json) are not
+// kept at install: they are kept when the long campaign is first opened, or with the rest.
 
 const BUILD = '__BUILD__';            // replaced with the commit id when deploying
 const CACHE = `wunderkammer-${BUILD}`;
@@ -23,6 +24,10 @@ const CORE = [
   'vendor/opencurator/src/table.js', 'vendor/opencurator/src/simulate.js', 'vendor/opencurator/src/simulate-campaign.js',
   'game/game.toml', 'game/params.toml', 'game/taste.gbx', 'data/artworks.json',
   'game/campaign.toml', 'game/campaign.gbx', 'game/history.cur', 'game/museum.cur', 'game/campaign.json',
+  // The long campaign's rules (small); its works (data/artworks-long.json, four megabytes) are kept
+  // when it is first played, or with the menu's "Keep every work", not by every visitor.
+  'vendor/opencurator/src/long.js', 'game/long.toml', 'game/long-campaign.toml', 'game/long.gbx', 'game/history-modern.cur',
+  'game/museum-long.cur', 'game/future.cur', 'game/long.json',
   'fonts/im-fell-english.woff2', 'fonts/im-fell-english-italic.woff2', 'fonts/im-fell-english-sc.woff2',
   'fonts/im-fell-dw-pica.woff2', 'fonts/im-fell-dw-pica-italic.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',

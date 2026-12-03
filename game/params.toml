@@ -176,3 +176,160 @@ fair_discount = 0.15
 fair_taste = 0.5
 fair_rival_margin = 2
 fair_rival_reserve = 400
+
+# ---------------------------------------------------------------------------------------------
+# The long campaign (long.toml, long-campaign.toml, long.gbx, history-modern.cur, museum-long.cur,
+# future.cur), from 1750 to the present and on. Money is in guineas (gns) of 1750's value: the
+# eras multiply prices, wages and visitors (long-campaign.toml's [[campaign.era]]).
+long_return_rep = 6
+long_rival_money = 2500
+long_rival_money_2017 = 30000
+
+# Each era's numbers: tourism (x visitors), the art market's prices, conservation (care, gns a
+# point of need a turn), insurance (a share of the value hung, a turn), the public grant and
+# sponsors (gns a turn), the storeroom's keepers (gns a stored work, a turn).
+era2_tourism = 1.8
+era2_prices = 1.3
+era2_care = 0.6
+era2_store = 2
+era3_tourism = 1.6
+era3_prices = 1.4
+era3_care = 1
+era3_insurance = 0.001
+era3_grant = 250
+era3_store = 5
+era4_tourism = 3
+era4_prices = 2
+era4_care = 1.6
+era4_insurance = 0.002
+era4_grant = 900
+era4_store = 10
+era5_tourism = 6
+era5_prices = 3.5
+era5_care = 2.5
+era5_insurance = 0.003
+era5_grant = 1300
+era5_sponsor = 800
+era5_store = 18
+era6_tourism = 9
+era6_prices = 5
+era6_care = 3.5
+era6_insurance = 0.004
+era6_grant = 1200
+era6_sponsor = 1600
+era6_store = 28
+era7_tourism = 9
+era7_prices = 5
+era7_care = 4
+era7_grant = 1000
+era7_store = 30
+
+# Upkeep by the age (long.gbx: the wages of wardens, keepers, builders and diggers rise), gns a turn:
+# a work hung, a work stored, a wing (the k-th counts k times), an expedition away.
+exhibit_upkeep_1850 = 5
+exhibit_upkeep_1914 = 7
+exhibit_upkeep_1945 = 10
+exhibit_upkeep_1970 = 15
+exhibit_upkeep_2000 = 20
+store_upkeep_1850 = 4
+store_upkeep_1914 = 5
+store_upkeep_1945 = 7
+store_upkeep_1970 = 10
+store_upkeep_2000 = 14
+wing_upkeep_1850 = 55
+wing_upkeep_1914 = 75
+wing_upkeep_1945 = 110
+wing_upkeep_1970 = 160
+wing_upkeep_2000 = 220
+expedition_wages_1850 = 40
+expedition_wages_1914 = 55
+expedition_wages_1945 = 80
+expedition_wages_1970 = 120
+expedition_wages_2000 = 160
+
+# Conservation, climate control, digitisation, tours, the shop, crowds.
+care_cost = 4
+care_store = 0.5
+care_climate = 0.5
+care_capacity = 900
+care_crowd = 0.6
+care_wear = 6
+care_recover = 4
+care_unpaid = 8
+climate_cost = 1500
+climate_upkeep = 60
+digital_cost = 10
+digital_online = 150
+digital_open_online = 3
+digital_open_rep = 6
+digital_rep_turn = 1
+digital_rep_cap = 85
+tour_works = 6
+tour_turns = 2
+tour_fee = 0.2
+tour_rep = 3
+tour_min_reputation = 45
+shop_cost = 4000
+shop_rate = 0.02
+shop_upkeep = 300
+claim_visitors = 0.03
+loot_discount = 0.45
+rival_adopt = 0.1
+evacuated_visitors = 0.25
+
+# The wings after the century's four (from their years).
+wing5_cost = 30000
+wing6_cost = 60000
+wing7_cost = 110000
+
+# The starts.
+begin1850_money = 4000
+begin1850_rival_money = 3000
+begin1914_money = 9000
+begin1914_rival_money = 8000
+begin1945_money = 12000
+begin1945_rival_money = 12000
+begin1975_money = 30000
+begin1975_rival_money = 30000
+begin2020_money = 60000
+begin2020_rival_money = 60000
+
+# Events of the long campaign (history-modern.cur, museum-long.cur, future.cur).
+claim_spoils_1850 = 0.04
+claim_spoils_1945 = 0.1
+claim_spoils_1970 = 0.18
+claim_spoils_2000 = 0.3
+claim_colonial_1970 = 0.08
+claim_colonial_2000 = 0.2
+claim_looted_1945 = 0.25
+claim_looted_1998 = 0.35
+claim_gaps = 0.15
+return_claim_rep = 8
+keep_claim_rep = 4
+lendback_rep = 5
+custody_rep = 3
+custody_cost = 300
+evacuate_cost = 15
+bomb_chance = 0.5
+bomb_share = 0.08
+sponsor_chance = 0.25
+protest_chance = 0.3
+protest_rep = 4
+future_chance = 0.45
+
+# The standing in an era: its visitors weigh less than the century's (there are more of them).
+long_final_visitors = 0.0004
+long_final_online = 0.0001
+long_final_money = 0.002
+long_rank_2 = 500
+long_rank_3 = 800
+long_rank_4 = 1100
+long_rank_5 = 1400
+show_cost = 2500
+show_boost = 0.35
+display_cost = 1500
+future_energy = 2000
+glazing_cost = 400
+cyber_cost = 1500
+conservators_cost = 1200
+security_cost = 1500

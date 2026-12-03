@@ -38,6 +38,7 @@
         <legend>Play</legend>
         <label><input type="radio" name="mode" value="game" checked><span>A game<small>an evening's cabinet</small></span></label>
         <label><input type="radio" name="mode" value="campaign"><span>The campaign<small>a museum's century, 1750–1850</small></span></label>
+        <label><input type="radio" name="mode" value="long"><span>The long campaign<small>1750 to today, and on</small></span></label>
       </fieldset>
       <div class="quick-only">
       <fieldset class="count">
@@ -55,7 +56,19 @@
       <div class="names" id="names"></div>
       </div>
       <div class="campaign-only" hidden>
-        <p class="mode-note">Run a museum for a hundred years, three at a turn: buy at auction, send expeditions, build wings, and answer for how every work came to you.</p>
+        <p class="mode-note century-only">Run a museum for a hundred years, three at a turn: buy at auction, send expeditions, build wings, and answer for how every work came to you.</p>
+        <p class="mode-note long-only" hidden>Run a museum from the age of cabinets to the present and beyond, three years a turn, with no last turn: the great museums, the wars, the public museum, the blockbuster, repatriation and open access. Every acquisition has a history, and history comes back.</p>
+        <label class="o-field long-only l-start" hidden>Founded in
+          <select id="l-start">
+            <option value="1750" selected>1750: the whole story</option>
+            <option value="1850">1850: the great museums</option>
+            <option value="1914">1914: the wars</option>
+            <option value="1945">1945: the public museum</option>
+            <option value="1975">1975: the blockbuster</option>
+            <option value="2020">Today, from 2020</option>
+          </select>
+        </label>
+        <p class="mode-note long-only" id="l-start-note" hidden></p>
         <fieldset class="count c-count">
           <legend>Museums</legend>
           <label><input type="radio" name="c-players" value="1" checked><span>Alone</span></label>
@@ -116,6 +129,20 @@
         <li><b>The dealers' fair</b> (if you choose it when you found the museum): every season opens with a draft, as in a game. The dealers deal each museum a hand of four works, the rivals' too; take one, at its price, and hang it at once or store it, or take nothing; the hands pass on, three times. A work passed on is cheaper at the next pick; what nobody takes goes back to the market. You cannot take what you cannot pay for.</li>
         <li><b>Together on one device</b>: choose two to four museums. Each curator takes their turn behind the curtain (their ledger, storeroom, bids and answers are their own), then passes the device; when all have ended the turn, it resolves for everyone, and sealed bids are opened together. At the fair, each picks in turn behind the curtain, and the picks are made together. The game is saved after every move, apart from a campaign played alone.</li>
         <li><b>Online</b> (<i>Play online…</i>, then <i>The campaign</i>), two to four museums share the century, each on their own device: open a room and send its link. Every curator's turn happens at once, and when all have ended it the turn resolves for everyone. Bids are sealed against each other and the rivals; two expeditions to one region share its works, the nearer first. With the fair, everyone picks at once and the hands pass when all have chosen. <i>The others</i> shows their museums.</li>
+      </ol>
+    </details>
+    <details class="leaf" id="long-rules">
+      <summary>The long campaign, 1750 to today and on</summary>
+      <ol>
+        <li>The campaign's rules, with no last turn: a turn is three years, from 1750 to the present and beyond, until you <b>retire</b> the museum (in the menu). Start in 1750 for the whole story, or in 1850, 1914, 1945, 1975 or today: a later start brings a collection gathered over the years before, wings, money, and its history.</li>
+        <li><b>The ages</b> each have their rules: the age of cabinets; the great museums (world's fairs, photography, the colonial market); the wars (evacuate the collection, or risk bombs and seizures; looted works come onto the market, cheap); the public museum (grants, claims for looted art); the blockbuster (touring exhibitions, climate control, sponsors, the shop, and the 1970 UNESCO rule: buy a work without documented provenance and a claim may follow); repatriation and open access; and after 2026 the issues of the age, by chance. When an age ends, every museum's place in it is recorded.</li>
+        <li><b>Money</b> is counted in guineas of 1750's value (gns), so that prices can be compared across the ages: tourism, the art market and wages rise with them, as the ages say.</li>
+        <li><b>Provenance</b>: every work keeps how it came (bought, given, excavated, taken as spoils, a partnership), from where and when, and what its source records. Spoils and colonial-era acquisitions, works looted in a war and works bought without papers come back as <b>claims</b>, decades later: return the work (reputation, goodwill: partners lend you theirs), return it and borrow it back for a time, share its custody, or keep it (reputation falls, and a contested work keeps visitors away). A work with a real claim in the data is asked about with that claim and its source.</li>
+        <li><b>The building</b>: each work needs conservation (by its material and age, dearer as the ages go on); climate control halves it. More visitors than the hung places hold well wear the building: its condition falls, and visitors with it. Timed tickets cap the crowds. Insurance is a share of the value hung. A big storeroom costs keepers and care: deaccessioning (selling) relieves it, at a cost in reputation that grows with the ages.</li>
+        <li><b>Projects</b> of their age: climate control, digitisation (online visitors), open access (release the images of the public-domain works, CC0: reputation and more online visitors; works in copyright cannot be released), the shop, timed tickets, a touring exhibition of your most famous works.</li>
+        <li><b>The works</b> include those made after 1750 as their years come: 3,482 in all. Works still in copyright come as data-only cards: their record, their links, an empty engraved frame instead of the picture.</li>
+        <li>The rivals: Dresden, the Hermitage, the Vatican, and as the years come the Smithsonian (1846), the Met (1870), the Tokyo National Museum (1872) and the Louvre Abu Dhabi (2017).</li>
+        <li>Alone, at one table, or online (up to four museums), with or without the dealers' fair. At the end, the <b>lifetime record</b>: the museum's place in each age, its best decade, its peaks, and the firsts it achieved.</li>
       </ol>
     </details>
     <details class="leaf">
@@ -264,10 +291,11 @@
 <!-- The campaign's end -->
 <section id="c-end" class="screen end" hidden>
   <div class="end-inner">
-    <p class="eyebrow">Anno MDCCCL · the century judged</p>
+    <p class="eyebrow" id="c-end-eyebrow">Anno MDCCCL · the century judged</p>
     <h1 id="c-end-title" class="masthead small"></h1>
     <p id="c-end-sub" class="end-sub"></p>
     <div id="c-epilogue" class="epilogue"></div>
+    <div id="c-record"></div>
     <div id="c-standings" class="standings"></div>
     <div id="c-end-museum" class="galleries"></div>
     <div class="actions">
@@ -296,6 +324,8 @@
   <div class="actions column">
     <button class="btn" id="c-rules-btn" type="button">How the campaign works</button>
     <button class="btn" id="c-leave-btn" type="button">Back to the title page</button>
+    <button class="btn" id="c-retire-btn" type="button" hidden>Retire the museum</button>
+    <p class="hint" id="c-retire-note" hidden>The long campaign has no last turn: retire the museum when you choose, and its lifetime record is final.</p>
     <button class="btn" id="c-abandon-btn" type="button">Abandon this campaign</button>
     <button class="btn" id="c-export-btn" type="button">Export the collection…</button>
   </div>
@@ -313,6 +343,7 @@
         <legend>What to play</legend>
         <label><input type="radio" name="o-kind" value="quick" checked><span><b>The draft</b><small>an evening's cabinet: everyone drafts at once, the hands pass</small></span></label>
         <label><input type="radio" name="o-kind" value="campaign"><span><b>The campaign</b><small>a museum's century, 1750–1850, turn by turn</small></span></label>
+        <label><input type="radio" name="o-kind" value="long"><span><b>The long campaign</b><small>1750 to today and on, until the host retires the museums</small></span></label>
       </fieldset>
       <fieldset class="o-quick o-seats">
         <legend>Cabinets</legend>
@@ -337,6 +368,16 @@
           <option value="2">Two: Dresden and the Hermitage</option>
           <option value="1">One: Dresden</option>
           <option value="0">None: only the curators</option>
+        </select>
+      </label>
+      <label class="o-field o-long" hidden>Founded in
+        <select id="o-start">
+          <option value="1750">1750: the whole story</option>
+          <option value="1850">1850: the great museums</option>
+          <option value="1914">1914: the wars</option>
+          <option value="1945" selected>1945: the public museum</option>
+          <option value="1975">1975: the blockbuster</option>
+          <option value="2020">Today, from 2020</option>
         </select>
       </label>
       <label class="o-field o-camp" hidden>History

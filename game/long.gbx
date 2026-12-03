@@ -1,0 +1,272 @@
+# The long campaign in GlassBox: as campaign.gbx, the engine puts every museum's units on the map
+# of regions each turn (a museum at its home; one `wing` per wing, the k-th counting k times; one
+# `exhibited` per work hung, one `stored` per work in the storeroom, one `loaned` per work out on
+# loan, one `expedition` where each expedition is) with the museum's account (Money, Reputation,
+# Visitors, Quality, and the Year), and runs one tick: these unit rules take the upkeep from the
+# account (what cannot be paid is not: the bills go unpaid, and reputation suffers), then the map
+# rules move the taste of the age.
+#
+# The wages rise with the ages: each rule holds for its years (`test global Year`), so a museum
+# pays the upkeep of its own time. The long campaign's other costs (conservation, climate
+# control, insurance) and incomes (grants, sponsors, the shop, tours) are the engine's, by the
+# eras' numbers in long-campaign.toml.
+
+# ------------------------------------------------------------------------- upkeep, by the age
+
+
+# Wardens and cleaning: every work hung.
+unitRule wardens
+  appliesTo exhibited
+  test global Year less 1850
+  global Money in $exhibit_upkeep
+end
+unitRule wardens-1850
+  appliesTo exhibited
+  test global Year atLeast 1850
+  test global Year less 1914
+  global Money in $exhibit_upkeep_1850
+end
+unitRule wardens-1914
+  appliesTo exhibited
+  test global Year atLeast 1914
+  test global Year less 1945
+  global Money in $exhibit_upkeep_1914
+end
+unitRule wardens-1945
+  appliesTo exhibited
+  test global Year atLeast 1945
+  test global Year less 1970
+  global Money in $exhibit_upkeep_1945
+end
+unitRule wardens-1970
+  appliesTo exhibited
+  test global Year atLeast 1970
+  test global Year less 2000
+  global Money in $exhibit_upkeep_1970
+end
+unitRule wardens-2000
+  appliesTo exhibited
+  test global Year atLeast 2000
+  global Money in $exhibit_upkeep_2000
+end
+
+# The storeroom: crates, damp, an under-keeper.
+unitRule storeroom
+  appliesTo stored
+  test global Year less 1850
+  global Money in $store_upkeep
+end
+unitRule storeroom-1850
+  appliesTo stored
+  test global Year atLeast 1850
+  test global Year less 1914
+  global Money in $store_upkeep_1850
+end
+unitRule storeroom-1914
+  appliesTo stored
+  test global Year atLeast 1914
+  test global Year less 1945
+  global Money in $store_upkeep_1914
+end
+unitRule storeroom-1945
+  appliesTo stored
+  test global Year atLeast 1945
+  test global Year less 1970
+  global Money in $store_upkeep_1945
+end
+unitRule storeroom-1970
+  appliesTo stored
+  test global Year atLeast 1970
+  test global Year less 2000
+  global Money in $store_upkeep_1970
+end
+unitRule storeroom-2000
+  appliesTo stored
+  test global Year atLeast 2000
+  global Money in $store_upkeep_2000
+end
+
+# The fabric of each wing: roofs, glazing, fuel; later light, lifts and security.
+unitRule fabric
+  appliesTo wing
+  test global Year less 1850
+  global Money in $wing_upkeep
+end
+unitRule fabric-1850
+  appliesTo wing
+  test global Year atLeast 1850
+  test global Year less 1914
+  global Money in $wing_upkeep_1850
+end
+unitRule fabric-1914
+  appliesTo wing
+  test global Year atLeast 1914
+  test global Year less 1945
+  global Money in $wing_upkeep_1914
+end
+unitRule fabric-1945
+  appliesTo wing
+  test global Year atLeast 1945
+  test global Year less 1970
+  global Money in $wing_upkeep_1945
+end
+unitRule fabric-1970
+  appliesTo wing
+  test global Year atLeast 1970
+  test global Year less 2000
+  global Money in $wing_upkeep_1970
+end
+unitRule fabric-2000
+  appliesTo wing
+  test global Year atLeast 2000
+  global Money in $wing_upkeep_2000
+end
+
+# An expedition's wages and provisions, every turn it is away.
+unitRule crew
+  appliesTo expedition
+  test global Year less 1850
+  global Money in $expedition_wages
+end
+unitRule crew-1850
+  appliesTo expedition
+  test global Year atLeast 1850
+  test global Year less 1914
+  global Money in $expedition_wages_1850
+end
+unitRule crew-1914
+  appliesTo expedition
+  test global Year atLeast 1914
+  test global Year less 1945
+  global Money in $expedition_wages_1914
+end
+unitRule crew-1945
+  appliesTo expedition
+  test global Year atLeast 1945
+  test global Year less 1970
+  global Money in $expedition_wages_1945
+end
+unitRule crew-1970
+  appliesTo expedition
+  test global Year atLeast 1970
+  test global Year less 2000
+  global Money in $expedition_wages_1970
+end
+unitRule crew-2000
+  appliesTo expedition
+  test global Year atLeast 2000
+  global Money in $expedition_wages_2000
+end
+
+# ------------------------------------------------------------------------- the movements of taste
+
+# The Grand Tour: Italy, Rome and the antique, the young gentleman's education.
+mapRule grand-tour
+  test map Movement.grandtour greater 0.5
+  map Taste.era.antiquity out $movement
+  map Taste.place.southern-europe out $movement
+  map Taste.culture.italian out $movement
+end
+
+# Neoclassicism: Winckelmann's "noble simplicity and quiet grandeur"; Greece over Rome.
+mapRule neoclassicism
+  test map Movement.neoclassical greater 0.5
+  map Taste.culture.greek out $movement
+  map Taste.culture.roman out $movement
+  map Taste.type.sculpture out $movement
+end
+
+# Chinoiserie: porcelain rooms and lacquer, strongest at mid-century and fading after.
+mapRule chinoiserie
+  test map Movement.chinoiserie greater 0.5
+  map Taste.culture.chinese out $movement
+  map Taste.culture.japanese out $movement
+  map Taste.type.ceramic out $movement
+end
+
+# Egyptomania, after Bonaparte's savants and the Rosetta Stone.
+mapRule egyptomania
+  test map Movement.egyptomania greater 0.5
+  map Taste.culture.egyptian out $movement
+  map Taste.place.north-africa out $movement
+end
+
+# Romanticism: the Middle Ages, wild landscape, feeling over rule.
+mapRule romanticism
+  test map Movement.romantic greater 0.5
+  map Taste.era.middle-ages out $movement
+  map Taste.subject.landscape out $movement
+  map Taste.culture.german out $movement
+end
+
+# The Gothic Revival: churches, manuscripts, the arts of faith.
+mapRule gothic-revival
+  test map Movement.gothic greater 0.5
+  map Taste.subject.religion out $movement
+  map Taste.type.book out $movement
+  map Taste.culture.byzantine out $movement
+end
+
+# Orientalism: the Ottoman lands, Persia and the Arab world, seen from Europe.
+mapRule orientalism
+  test map Movement.orientalism greater 0.5
+  map Taste.culture.ottoman out $movement
+  map Taste.culture.persian out $movement
+  map Taste.culture.islamic out $movement
+end
+
+# The Assyrian finds: Nineveh and Nimrud in the newspapers.
+mapRule assyria
+  test map Movement.assyria greater 0.5
+  map Taste.culture.near-eastern out $movement
+  map Taste.place.near-east out $movement
+end
+
+
+# Japonisme, after Japan opens to the West: prints, lacquer, the decorative arts of Japan.
+mapRule japonisme
+  test map Movement.japonisme greater 0.5
+  map Taste.culture.japanese out $movement
+  map Taste.place.east-asia out $movement
+  map Taste.type.drawing out $movement
+end
+
+# Impressionism: light, landscape, modern life; Paris.
+mapRule impressionism
+  test map Movement.impressionism greater 0.5
+  map Taste.culture.french out $movement
+  map Taste.subject.landscape out $movement
+  map Taste.subject.everyday out $movement
+end
+
+# Modernism: abstraction and the art of the new century.
+mapRule modernism
+  test map Movement.modernism greater 0.5
+  map Taste.subject.abstraction out $movement
+  map Taste.era.interwar out $movement
+  map Taste.era.postwar out $movement
+end
+
+# Photography becomes an art, and a museum's.
+mapRule photography
+  test map Movement.photography greater 0.5
+  map Taste.type.photograph out $movement
+  map Taste.material.photo out $movement
+end
+
+# Design: the poster, the chair, the plastic object in the museum.
+mapRule design
+  test map Movement.design greater 0.5
+  map Taste.type.design out $movement
+  map Taste.type.poster out $movement
+  map Taste.material.plastic out $movement
+end
+
+# The world's art on its own terms: displays rethought, voices from where the works were made.
+mapRule global
+  test map Movement.global greater 0.5
+  map Taste.culture.african out $movement
+  map Taste.culture.oceanic out $movement
+  map Taste.culture.native-american out $movement
+  map Taste.culture.latin-american out $movement
+end
