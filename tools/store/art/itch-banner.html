@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wunderkammer itch.io banner</title>
+<!-- itch.io page banner, 960 × 300 (rendered at 2×): the cover's wall, works hung either side of
+     the title plate, the title the only words. -->
+<link rel="stylesheet" href="art.css">
+<style>
+  .plate svg { width: 260px; height: 22px; }
+  .plate .rules { inset: 7px; } .plate .rules::after { inset: 4px; border-width: 1.4px; }
+  .cornice { box-shadow: 0 5px 10px rgba(0,0,0,.55); }
+</style>
+</head>
+<body>
+<script type="module">
+import { wall, pic, plate } from './scene.js';
+window.ready = false;
+const add = (...nodes) => document.body.append(...nodes);
+add(...wall({ height: 300, cornice: 10 }));
+const works = [
+  // left of the plate
+  { id: 'met-435802', x: 18, y: 26, w: 74, fw: 7 },
+  { id: 'aic-25364', x: 108, y: 38, w: 58, fw: 7, oval: true },
+  { id: 'aic-123402', x: 182, y: 24, w: 52, fw: 6 },
+  { id: 'met-435809', x: 18, y: 160, w: 120, fw: 7 },
+  { id: 'aic-136314', x: 154, y: 150, w: 42, fw: 6, mount: true },
+  { id: 'aic-139865', x: 206, y: 196, w: 46, fw: 6, oval: true },
+  // right of the plate
+  { id: 'met-436101', x: 714, y: 26, w: 70, fw: 7 },
+  { id: 'met-194007', x: 800, y: 38, w: 58, fw: 7, oval: true },
+  { id: 'met-436485', x: 874, y: 24, w: 68, fw: 6, ebony: true },
+  { id: 'met-436637', x: 714, y: 164, w: 118, fw: 7, ebony: true },
+  { id: 'met-436575', x: 848, y: 154, w: 46, fw: 6 },
+  { id: 'aic-111016', x: 904, y: 206, w: 42, fw: 6, oval: true },
+];
+for (const w of works) add(await pic(w));
+add(plate({ x: 262, y: 72, w: 436, h: 156, size: 52, flourishWidth: 330, corners: 28, pad: 10 }));
+const light = document.createElement('div'); light.className = 'light'; add(light);
+await document.fonts.load("52px Fell");
+await document.fonts.ready;
+window.ready = true;
+</script>
+</body>
+</html>

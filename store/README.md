@@ -7,6 +7,7 @@ builds (`tools/wavedash.sh` and `tools/itch.sh` copy only the game's own folders
 |---|---|---|
 | `cover.png` | 1920 × 1080 (16:9) | The cover: the title on a frontispiece plate, its only words, in a gilt frame on a claret damask wall hung salon-style with eighteen of the game's works (Bronzino, Bruegel, El Greco, Gerard David, Ogata Kōrin's irises, Moromasa's Danjūrō, Hilliard's miniature, an Egyptian shabti, Ptolemaic coins, maiolica, two vanitas still lifes…), above a walnut cabinet of eight lit niches (a Greek amphora, a nautilus cup, a flame-crested Japanese helmet, a clockwork celestial globe, a blue-and-white jar, a carved conch, the Diana and stag automaton, a suit of Japanese armour) with blank specimen tags. It fills the frame. |
 | `itch-cover.png` | 630 × 500 | The same scene recomposed: five works, the plate, four niches. |
+| `itch-banner.png` | 1920 × 600 (960 × 300 at 2×) | The page banner: the title plate on the claret wall, six works hung either side (Bronzino, Bruegel, Moromasa's Danjūrō, the shabti and a coin on the left; Gerard David, a vanitas, a still life, El Greco and two miniatures on the right). `itch-banner-960.png` is the same at 960 × 300. |
 | `preview.webm` | 1280 × 720, 29 s, VP8, no sound, 3.2 MB | A scripted play of the live game. The first ten seconds: the title page, the game continued at its tenth work, two works dragged onto the plan (every place shows its points, the one under the pointer why), lines forming and a goal met (+14, +27). Then two more picks, El Greco's *View of Toledo* opened to its card (the Met's page, Wikidata), the last six picks, and the exhibition: 254 points, the cabinet outlined in gold, its best combinations. |
 | `screenshot-1-offer.png` | 1920 × 1080 | The dealer's offer, eleven works hung: a Korean *Brahma* chosen, every empty place showing its points, the Rotunda's +27 under the pointer. |
 | `screenshot-2-cabinet.png` | 1920 × 1080 | Late in the game, 208 points: Filippo Lippi's *Portrait of a Woman* about to make two lines, finish a room and meet a goal (+33); two goal cards met already. |
@@ -30,6 +31,7 @@ builds (`tools/wavedash.sh` and `tools/itch.sh` copy only the game's own folders
 **itch.io** (Edit game):
 
 - Cover image: `itch-cover.png` (630 × 500).
+- Banner: Edit theme → Banner image: `itch-banner.png` (itch.io shows it 960 wide; the 2× file stays sharp on high-density screens).
 - Screenshots: the five `screenshot-*.png`. Optionally the trailer: itch.io takes a YouTube or
   Vimeo link, not a file, so `preview.webm` would have to be uploaded there first.
 - Description: the long description and the credits and licence from `listing.md`; the short
