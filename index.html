@@ -52,7 +52,17 @@
       </div>
       <div class="campaign-only" hidden>
         <p class="mode-note">Run a museum for a hundred years, three at a turn: buy at auction, send expeditions, build wings, and answer for how every work came to you.</p>
-        <label class="seed">Your museum <input id="c-name" maxlength="32" value="The Museum" spellcheck="false"></label>
+        <fieldset class="count c-count">
+          <legend>Museums</legend>
+          <label><input type="radio" name="c-players" value="1" checked><span>Alone</span></label>
+          <label><input type="radio" name="c-players" value="2"><span>Two</span></label>
+          <label><input type="radio" name="c-players" value="3"><span>Three</span></label>
+          <label><input type="radio" name="c-players" value="4"><span>Four</span></label>
+        </fieldset>
+        <label class="seed c-solo">Your museum <input id="c-name" maxlength="32" value="The Museum" spellcheck="false"></label>
+        <div class="names c-names" id="c-names" hidden></div>
+        <p class="mode-note" id="c-players-note">Alone, against three rival museums run by the computer.</p>
+        <label class="toggle"><input type="checkbox" id="c-fair"><span><b>The dealers' fair</b><small id="c-fair-note">Each season opens with a draft: the dealers deal every museum a hand, take one, pay for it, pass the rest.</small></span></label>
         <fieldset class="count timeline">
           <legend>History</legend>
           <label><input type="radio" name="timeline" value="history" checked><span>As it happened</span></label>
@@ -65,9 +75,10 @@
         <button type="submit" class="btn primary" id="begin">Open the cabinet</button>
         <button type="button" class="btn" id="resume" hidden>Continue the game</button>
         <button type="button" class="btn" id="c-resume" hidden>Continue the campaign</button>
+        <button type="button" class="btn" id="c-resume-table" hidden>Continue the campaign at this table</button>
       </div>
       <div class="online-call">
-        <span class="online-or">or, each on their own device</span>
+        <span class="online-or">or, each on their own device: the draft or the campaign</span>
         <button type="button" class="btn" id="o-open">Play online…</button>
       </div>
       <p class="loading" id="loading" role="status">Unpacking the crates…</p>
@@ -97,7 +108,9 @@
         <li><b>Expeditions</b> cross the world's routes to a region and bring back works made there, by the year it is: with permission (slower, dearer) or as <b>spoils</b> (cheap and fast, at a cost in reputation, and their owners will ask for them back). Every route has its risk; the map shows the odds.</li>
         <li>Three lots a turn at the <b>auction</b>, against the rival museums' agents: a sealed bid; the highest pays the second bid and a step.</li>
         <li>History brings openings, wars, fashions and claims. In 1850 the century is judged: quality, visitors, reputation, the breadth of the collection.</li>
-        <li><b>Online</b>, two to four museums share the century: every curator's turn happens at once, and when all have ended it the turn resolves for everyone. Bids are sealed against each other and the rivals; two expeditions to one region share its works, the nearer first. <i>The others</i> shows their museums.</li>
+        <li><b>The dealers' fair</b> (if you choose it when you found the museum): every season opens with a draft, as in a game. The dealers deal each museum a hand of four works, the rivals' too; take one, at its price, and hang it at once or store it, or take nothing; the hands pass on, three times. A work passed on is cheaper at the next pick; what nobody takes goes back to the market. You cannot take what you cannot pay for.</li>
+        <li><b>Together on one device</b>: choose two to four museums. Each curator takes their turn behind the curtain (their ledger, storeroom, bids and answers are their own), then passes the device; when all have ended the turn, it resolves for everyone, and sealed bids are opened together. At the fair, each picks in turn behind the curtain, and the picks are made together. The game is saved after every move, apart from a campaign played alone.</li>
+        <li><b>Online</b> (<i>Play online…</i>, then <i>The campaign</i>), two to four museums share the century, each on their own device: open a room and send its link. Every curator's turn happens at once, and when all have ended it the turn resolves for everyone. Bids are sealed against each other and the rivals; two expeditions to one region share its works, the nearer first. With the fair, everyone picks at once and the hands pass when all have chosen. <i>The others</i> shows their museums.</li>
       </ol>
     </details>
     <details class="leaf">
@@ -229,8 +242,9 @@
   </div>
   <footer class="tray c-tray" id="c-tray">
     <div class="tray-head">
-      <h2>The storeroom</h2>
+      <h2 id="c-store-title">The storeroom</h2>
       <p id="c-store-note" class="hand-note"></p>
+      <div class="fair-bar" id="c-fair-bar" hidden></div>
       <button class="btn small" id="c-side-btn" type="button">The museum's state</button>
     </div>
     <div class="hand" id="c-store" role="listbox" aria-label="The storeroom"></div>
@@ -287,6 +301,11 @@
   <div class="o-halves">
     <section class="o-half">
       <h3>Open a room</h3>
+      <fieldset class="o-kind" id="o-kind">
+        <legend>What to play</legend>
+        <label><input type="radio" name="o-kind" value="quick" checked><span><b>The draft</b><small>an evening's cabinet: everyone drafts at once, the hands pass</small></span></label>
+        <label><input type="radio" name="o-kind" value="campaign"><span><b>The campaign</b><small>a museum's century, 1750–1850, turn by turn</small></span></label>
+      </fieldset>
       <fieldset class="count o-quick">
         <legend>Cabinets</legend>
         <label><input type="radio" name="o-seats" value="2"><span>Two</span></label>
@@ -315,6 +334,7 @@
           <option value="random">A history of chance</option>
         </select>
       </label>
+      <label class="toggle o-camp" hidden><input type="checkbox" id="o-fair" checked><span><b>The dealers' fair</b><small>each season opens with a draft from the dealers' stock; each pick has the pace's time</small></span></label>
       <label class="o-field o-camp" hidden>Pace
         <select id="o-tpace">
           <option value="wait">No time limit</option>

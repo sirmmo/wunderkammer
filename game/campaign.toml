@@ -118,6 +118,21 @@ jitter = 1
 exhibit = $campaign_taste_exhibit
 steps = 1
 
+# The dealers' fair (when the campaign has it): each turn, before anything else, dealers bring a
+# hand of works for every museum, drawn from the works nobody holds (the more the public at home
+# likes them, the likelier); everyone takes one at once, or passes, and the hands pass on. A work
+# costs its value x markup, less discount for each time its hand has been passed on. The rivals draft
+# too, a work they like while they have an empty place and money to spare.
+[campaign.fair]
+hand = $fair_hand
+picks = $fair_picks
+markup = $fair_markup
+discount = $fair_discount
+taste = $fair_taste
+rivals = 1
+rival_margin = $fair_rival_margin
+rival_reserve = $fair_rival_reserve
+
 # The final assessment, in 1850: a weighted sum of these.
 [campaign.final]
 quality = $final_quality

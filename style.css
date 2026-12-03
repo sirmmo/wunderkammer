@@ -856,3 +856,52 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- playing the campaign together */
+
+/* A switch on the title page and in the dialogs: a checkbox with its words. */
+.toggle { display: flex; gap: 0.6rem; align-items: flex-start; justify-content: center; margin: 0.8rem auto 0; max-width: 30rem; cursor: pointer; text-align: left; }
+.toggle input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--claret); flex: none; }
+.toggle b { font-family: var(--caps); font-weight: normal; letter-spacing: 0.06em; color: var(--ink-2); }
+.toggle small { display: block; color: var(--ink-3); font-style: italic; font-size: 0.85rem; }
+.o-half .toggle { justify-content: flex-start; margin: 0.8rem 0 0; }
+
+/* Play online: the draft or the campaign, two big options. */
+.o-kind { border: 0; padding: 0; margin: 0 0 0.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.o-kind legend { font-family: var(--caps); letter-spacing: 0.12em; color: var(--ink-3); font-size: 0.85rem; margin-bottom: 0.4rem; }
+.o-kind label { cursor: pointer; display: block; }
+.o-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.o-kind span { display: block; height: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 2px; }
+.o-kind b { display: block; font-family: var(--display); font-weight: normal; font-size: 1.2rem; color: var(--ink); }
+.o-kind small { display: block; color: var(--ink-3); font-size: 0.8rem; line-height: 1.25; }
+.o-kind input:checked + span { background: var(--ink); border-color: var(--ink); }
+.o-kind input:checked + span b { color: #f3dfb0; }
+.o-kind input:checked + span small { color: #d9c7a0; }
+.o-kind input:focus-visible + span { outline: 2px solid var(--lapis); outline-offset: 2px; }
+
+/* The dealers' fair: the tray holds the dealer's offer, with its prices. */
+.c-tray.fair { background: linear-gradient(#3a2418, #2a1a12); }
+.c-tray.fair .tray-head h2::before { content: '⚖ '; color: var(--gilt-solid); }
+.fair-bar { display: flex; gap: 0.5rem; margin-left: auto; align-items: center; flex-wrap: wrap; }
+.card .card-foot .price { font-family: var(--display); font-size: 0.95rem; color: var(--claret); font-style: normal; }
+.card.dear { opacity: 0.5; filter: grayscale(0.6); }
+.card.dear .card-foot .price { text-decoration: line-through; }
+.card .short { display: block; margin: 0.1rem 3px 0; font-size: 0.68rem; color: var(--claret); font-style: italic; }
+.fair-picks { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+.fair-picks li { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.fair-picks img { width: 34px; height: 34px; object-fit: cover; border: 2px solid var(--gilt-solid); background: var(--case); flex: none; }
+.fair-picks .who { font-family: var(--caps); letter-spacing: 0.04em; color: var(--ink-2); }
+.fair-picks .pass { color: var(--ink-3); font-style: italic; }
+.fair-banner { margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--claret); background: rgba(124, 31, 40, 0.06); font-style: italic; color: var(--ink-2); }
+.cell.chosen .frame.ghosted { opacity: 0.75; }
+.tray-divider { flex: none; align-self: stretch; display: grid; place-items: center; width: 2.2rem; border-left: 1px dashed rgba(240, 223, 181, 0.4); margin-left: 0.4rem; }
+.tray-divider span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--caps); font-size: 0.72rem; letter-spacing: 0.1em; color: #d9c7a0; white-space: nowrap; }
+.fair-bar .btn { white-space: nowrap; }
+@media (max-width: 700px) {
+  .c-tray.fair .tray-head { flex-wrap: wrap; row-gap: 0.25rem; }
+  .c-tray.fair .tray-head h2 { font-size: 1rem; }
+  .c-tray.fair .hand-note { order: 4; flex-basis: 100%; font-size: 0.82rem; margin: 0; }
+  .c-tray.fair .fair-bar { order: 3; margin-left: 0; }
+  .fair-bar .btn { padding: 0.3rem 0.55rem; font-size: 0.78rem; }
+  .c-tray.fair #c-side-btn { order: 2; margin-left: auto; padding: 0.3rem 0.55rem; font-size: 0.78rem; }
+}

@@ -63,8 +63,28 @@ Vatican Museums). History happens as it did, or as a shuffled "history of chance
   give and bequeath (more to a museum with a good name), and new works can be commissioned.
 - **In 1850** the century is judged: quality, visitors over the century, reputation, the breadth of
   the collection, money; a ranking against the rivals and an epilogue.
+- **The dealers' fair** (a switch when you found the museum: off alone, on for two or more, either
+  way as you like): every season opens with a draft, the quick game's inside the campaign. The
+  dealers deal each museum a hand of four works, the rivals' too, drawn from the works nobody holds
+  (the more the public at home likes a work, the likelier); everyone takes one at once, at its
+  price, hung where you choose (every empty place shows the quality it would add) or sent to the
+  storeroom, or takes nothing; the hands pass on, three times. A work costs its value × 1.6, 15% less
+  each time its hand is passed on; you cannot take what you cannot pay for, and what nobody takes
+  goes back to the market. Meanwhile you may hang what your storeroom holds.
 
 The campaign is saved after every command and continued from the title page.
+
+### The campaign together
+
+- **On one device**: choose two, three or four museums on the title page and sign each curator's
+  name; each runs one of the age's collections (the Ashmolean, the Royal Kunstkammer, the Palazzo
+  Poggi, the Kunsthaus) against the three rivals. Each curator takes their turn behind the curtain,
+  as in a game: their ledger, storeroom, bids and answers are their own; *End the turn, pass the
+  device* hands it on, and when everyone has ended the turn it resolves for all, sealed bids opened
+  together. At the fair each picks in turn behind the curtain and the picks are made together. It is
+  saved after every move in its own place (a campaign played alone keeps its own) and continued
+  with *Continue the campaign at this table*.
+- **Online**: *Play online…*, then *The campaign* (below).
 
 Choose a card, then a place: every empty place shows what the work would bring there, and the one
 you point at shows why (the neighbours it matches, the lines and rooms it completes, the goals it
@@ -80,8 +100,9 @@ deals the same game.
 
 *Play online…* on the title page, each curator on their own device, through the
 [Lilienstern room server](https://github.com/sirmmo/lilienstern/tree/main/crates/lilienstern-server)
-(`wss://lilienstern.fantasymaps.org/ws`). It plays both modes; the title page's choice (a game, or
-the campaign) says which.
+(`wss://lilienstern.fantasymaps.org/ws`). It plays both modes: the dialog opens with a choice
+between **The draft** and **The campaign**, each with its own settings (it starts on the one the
+title page has chosen).
 
 - **The room.** *Open a room* with your name: two to four cabinets, how the computer's curators
   play (masters, collectors, magpies or novices: the simulator's planner, goals, greedy and random
@@ -103,8 +124,12 @@ the campaign) says which.
   already chosen and all. A curator who leaves for good can be replaced by the computer (the host's
   menu: *… has left: let the computer curate*); someone else can take a cabinet over from the lobby.
 - **The campaign online.** With *The campaign* chosen: two to four museums in the same century, with
-  all, some or none of the three rival museums, history as it happened or by chance, and three, five
-  or ten minutes a turn (or no limit). Every curator's turn happens at once: hanging, building,
+  all, some or none of the three rival museums, history as it happened or by chance, the dealers'
+  fair (on unless you turn it off), and three, five or ten minutes a turn (or no limit; a pick at
+  the fair has the same time). At the fair everyone picks at once, as in the draft: choose a work
+  and its place (or the storeroom), or take nothing; when all have (or the clock runs out: then your
+  assistant picks as a careful curator would, the same in every browser) every pick is made and the
+  hands pass; after three, the rest of the turn. Every curator's turn happens at once: hanging, building,
   lending, selling, bidding, sending expeditions, answering requests. *End the turn* says you are
   done; when everyone is (or the clock runs out) one step resolves it for all: sealed bids opened
   together, people against each other and the rivals; expeditions to the same region sharing its
@@ -172,6 +197,7 @@ npm test                                              # the data, the game folde
 npm run check                                         # load the game folder
 node vendor/opencurator/tools/simulate.mjs game --games 200 --set culture_weight=3
 node vendor/opencurator/tools/simulate.mjs game --campaign --games 20    # the campaign's strategies
+node vendor/opencurator/tools/simulate.mjs game --campaign --games 20 --fair   # the same, with the dealers' fair
 python3 -m http.server 8000                           # then open http://localhost:8000/
 ```
 
@@ -208,7 +234,8 @@ Three phases, all built ([OpenCurator's roadmap](https://ingmmo.com/opencurator/
 1. **The simple game**: rounds, a draft, rooms where tags combine; solo and pass-and-play.
 2. **The long campaign, 1750 to 1850**: a museum's century, above.
 3. **Online play** on the Lilienstern room server (this too): the quick game and the campaign,
-   each curator's commands replayed by everyone; see *Playing together*.
+   each curator's commands replayed by everyone; see *Playing together*. Then the campaign on one
+   device, and the dealers' fair.
 
 ## Licence
 

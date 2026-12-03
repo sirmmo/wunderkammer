@@ -7,10 +7,26 @@
 // command goes to the room, every browser runs the same table on the room's log, and the turn
 // resolves for all at once when everyone has ended it (or the clock runs out); `online` is then the
 // room's handle and SEAT this curator's museum.
+//
+// Together on one device, two to four curators play the same campaign table as online
+// (createCampaignTable), passing the device behind the curtain: each takes their turn in seat order
+// and ends it; when all have, the table's step resolves the turn for everyone. `online` is then a
+// local handle (`online.local`), SEAT the curator behind the curtain, and the game is saved in its
+// own slot (SAVE_TABLE), so that a campaign played alone is not overwritten.
+//
+// The dealers' fair (a campaign founded with it): each turn opens with a draft. The tray shows the
+// dealer's offer (a hand of works, with their prices), the plan the quality each would add where it
+// hangs; the curator takes one (hung, or to the storeroom) or passes. Alone, the pick is made at once
+// and the rivals pick with it; at one table each curator picks behind the curtain, then the step
+// makes every pick; online, everyone picks at once.
 import { el, esc, roman, fmtDate } from './util.js';
+import { createCampaignTable, tableFrom, roomCommand } from '../vendor/opencurator/src/table.js';
+import { CABINETS, crest } from './online.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.campaign';
+const SAVE_TABLE = 'wunderkammer.campaign.table';
+const NAMES = ['Anna', 'Ben', 'Clara', 'Daniel'];
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
 let SEAT = 0;
@@ -18,6 +34,8 @@ let online = null;
 
 let E = null; let c = null; let W = null; let CW = null; let P = null;
 let st = null;
+/** At one table: { t (the campaign table), done (the curators who have ended this turn), next (the curator the curtain is for), seen ({ seat: cards seen }), turnSeen ({ seat: the turn whose news they have read }) }. */
+let local = null;
 const ui = { tab: 'museum', selected: null, hover: null, pending: null, moving: null, region: null, building: false, seen: 0, bids: {} };
 
 const money = (x) => `£${Math.round(x).toLocaleString('en')}`;
@@ -31,6 +49,14 @@ const odds = (p) => (p <= 0.005 ? 'almost none' : p < 0.08 ? `about 1 in ${Math.
 const maker = (w) => (w.maker === 'unknown' ? 'Maker unknown' : w.maker);
 const provName = (how) => c.texts.provenance?.[how] || how;
 const ruleName = (r) => c.texts.rules?.[r] || r;
+/** Whether this curator is at the dealers' fair now. */
+const atFair = () => !!(st && st.fair && st.fair.open && st.fair.seats.includes(SEAT));
+/** This curator's pick at the fair, made and waiting for the others (online), or null. */
+const fairChosen = () => (online && online.fairChoice ? online.fairChoice(SEAT) : null);
+/** Whether a work is in this curator's hand at the fair (else it is a work of the storeroom). */
+const inHand = (id) => atFair() && st.fair.hands[st.fair.seats.indexOf(SEAT)].includes(id);
+/** A museum's name as the curators know it: the curator's, at a table. */
+const whoName = (seat) => (online && seat < online.table.size ? online.nameOf(seat) : CW.rivals.find((r) => r.id === st.museums[seat].rival)?.short || st.museums[seat].name);
 
 // ------------------------------------------------------------------------------------- setup
 
@@ -43,24 +69,47 @@ export function initCampaign(page) {
   bind();
   const q = new URLSearchParams(location.search);
   if (q.get('campaign') === 'resume' && readSave()) resume(readSave());
-  else if (q.get('campaign') === 'new') begin({ seed: q.get('seed') || `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [q.get('museum') || 'The Museum'], timeline: q.get('timeline') || 'history' });
+  else if (q.get('campaign') === 'table' && readTableSave()) resumeTable(readTableSave());
+  else if (q.get('campaign') === 'new') begin({ seed: q.get('seed') || `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [q.get('museum') || 'The Museum'], timeline: q.get('timeline') || 'history', ...(q.get('fair') === '1' ? { fair: true } : {}) });
   return {
     get state() { return st; }, get ui() { return ui; }, context: c,
-    begin, resume, act, endTurn, showTab, decide, openWork, selectRegion,
+    get local() { return local; }, get seat() { return SEAT; },
+    begin, resume, beginTable, resumeTable, act, endTurn, showTab, decide, openWork, selectRegion, fairTake, fairPass, select,
     enterOnline, onlineStep, onlineRefresh, showEnd,
+    /** The curtain's button, at one table: the next curator draws it back. Returns whether it was the campaign's. */
+    curtain: drawBack,
     /** Back from a room: the next campaign is this device's own again. */
-    offline() { online = null; SEAT = 0; st = null; if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
+    offline() { online = null; local = null; SEAT = 0; st = null; if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
   };
 }
 
 function setupStart() {
   const modes = document.querySelectorAll('input[name=mode]');
+  let fairTouched = false;
+  const players = () => Number(document.querySelector('input[name=c-players]:checked').value);
+  const drawNames = () => {
+    const n = players();
+    const box = $('c-names');
+    const old = [...box.querySelectorAll('input')].map((i) => i.value);
+    box.replaceChildren(...Array.from({ length: n > 1 ? n : 0 }, (_, i) => el('label', { class: 'c-name-row' }, crest(i), ' ', el('input', { 'aria-label': `Curator ${i + 1}, at ${CABINETS[i].name}`, maxlength: 16, value: old[i] || NAMES[i], title: `${CABINETS[i].name}, ${CABINETS[i].city}` }))));
+    box.hidden = n === 1;
+    document.querySelector('.c-solo').hidden = n > 1;
+    $('c-players-note').textContent = n === 1
+      ? 'Alone, against three rival museums run by the computer.'
+      : `${['', '', 'Two', 'Three', 'Four'][n]} curators on one device, each with a museum (${CABINETS.slice(0, n).map((x) => x.name.replace(/^The /, '')).join(', ')}), against the three rivals: each takes their turn behind the curtain, then passes the device.`;
+    if (!fairTouched) $('c-fair').checked = n > 1;
+    $('begin').textContent = document.querySelector('input[name=mode]:checked').value === 'campaign' ? (n > 1 ? 'Found the museums' : 'Found the museum') : 'Open the cabinet';
+  };
+  document.querySelectorAll('input[name=c-players]').forEach((r) => r.addEventListener('change', drawNames));
+  $('c-fair').addEventListener('change', () => { fairTouched = true; });
   const sync = () => {
     const camp = document.querySelector('input[name=mode]:checked').value === 'campaign';
     document.querySelector('.quick-only').hidden = camp;
     document.querySelector('.campaign-only').hidden = !camp;
-    $('begin').textContent = camp ? 'Found the museum' : 'Open the cabinet';
+    $('begin').textContent = camp ? (players() > 1 ? 'Found the museums' : 'Found the museum') : 'Open the cabinet';
     $('c-resume').hidden = !camp || !readSave();
+    $('c-resume-table').hidden = !camp || !readTableSave();
+    if (readTableSave()) $('c-resume-table').textContent = `Continue the campaign at this table (${readTableSave().setup.names.filter(Boolean).join(', ')})`;
     $('resume').style.display = camp ? 'none' : '';
     if (camp && /^cabinet-/.test($('seed').value)) $('seed').value = `museum-${Math.floor(1000 + Math.random() * 9000)}`;
     if (!camp && /^museum-/.test($('seed').value)) $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -74,10 +123,20 @@ function setupStart() {
   $('setup').addEventListener('submit', (e) => {
     if (document.querySelector('input[name=mode]:checked').value !== 'campaign') return;
     e.preventDefault();
+    const seed = $('seed').value.trim() || 'museum';
+    const timeline = document.querySelector('input[name=timeline]:checked').value;
+    const fair = $('c-fair').checked;
+    if (players() > 1) {
+      const names = [...$('c-names').querySelectorAll('input')].map((i, k) => i.value.trim().slice(0, 16) || NAMES[k]);
+      beginTable({ seed, names, timeline, fair });
+      return;
+    }
     const name = $('c-name').value.trim() || 'The Museum';
-    begin({ seed: $('seed').value.trim() || 'museum', players: [name], timeline: document.querySelector('input[name=timeline]:checked').value });
+    begin({ seed, players: [name], timeline, ...(fair ? { fair: true } : {}) });
   });
   $('c-resume').addEventListener('click', () => { const s = readSave(); if (s) resume(s); });
+  $('c-resume-table').addEventListener('click', () => { const s = readTableSave(); if (s) resumeTable(s); });
+  drawNames();
   sync();
 }
 
@@ -95,7 +154,154 @@ function writeSave() {
   } catch { /* a private window: the campaign goes on unsaved */ }
 }
 
+// ------------------------------------------------------------------------------------- at one table
+
+function readTableSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_TABLE) || 'null');
+    return s && s.engine === 'opencurator' && s.mode === 'campaign-table' && s.game === W.id && s.kind === 'campaign' ? s : null;
+  } catch { return null; }
+}
+/** The table's save: its setup and log (tableFrom plays it again), who has ended the turn, what each has read. Extensible: readers ignore what they do not know. */
+function writeTableSave() {
+  if (!local) return;
+  try {
+    if (local.t.over) localStorage.removeItem(SAVE_TABLE);
+    else localStorage.setItem(SAVE_TABLE, JSON.stringify({ engine: 'opencurator', mode: 'campaign-table', v: 1, game: W.id, ...local.t.save(), done: [...local.done], seen: local.seen, turnSeen: local.turnSeen }));
+  } catch { /* a private window: the campaign goes on unsaved */ }
+}
+
+/** Two to four curators on this device: the campaign table, every museum a person's. */
+function beginTable({ seed, names, timeline, fair }) {
+  const n = Math.max(2, Math.min(CABINETS.length, names.length));
+  const t = createCampaignTable(E, { seed, players: CABINETS.slice(0, n).map((x) => x.name), names: names.slice(0, n), timeline, fair: !!fair, computer: 'careful' });
+  playTable(t, { done: [], seen: {}, turnSeen: {} });
+}
+
+function resumeTable(saved) {
+  let t;
+  try {
+    t = tableFrom(E, saved);
+  } catch (e) {
+    console.warn('The saved table does not replay:', e);
+    try { localStorage.removeItem(SAVE_TABLE); } catch { /* */ }
+    $('c-resume-table').hidden = true;
+    return;
+  }
+  playTable(t, saved);
+}
+
+function playTable(t, saved) {
+  local = { t, done: new Set(saved.done || []), next: null, seen: { ...(saved.seen || {}) }, turnSeen: { ...(saved.turnSeen || {}) } };
+  online = localCtrl(local);
+  st = t.st;
+  Object.assign(ui, { selected: null, hover: null, pending: null, moving: null, region: null, building: false, bids: {}, tab: 'museum', viewing: null });
+  history.replaceState(null, '', '?campaign=table');
+  writeTableSave();
+  advance();
+}
+
+/** The handle the page draws a table with, as online: who plays, who has ended, the moves. */
+function localCtrl(L) {
+  const t = L.t;
+  const people = () => [...t.humans].sort((a, b) => a - b);
+  return {
+    kind: 'campaign', local: true, table: t, get st() { return t.st; },
+    get seat() { return SEAT; },
+    code: null, owner: true,
+    nameOf: (seat) => t.nameOf(seat),
+    cabinet: (seat) => CABINETS[seat],
+    crest,
+    status: (seat) => ((t.atFair ? !!t.fairChosen[seat] : L.done.has(seat)) ? 'done' : 'working'),
+    who: (seat) => `curated by ${t.nameOf(seat)}`,
+    get ended() { return t.atFair ? !!t.fairChosen[SEAT] : L.done.has(SEAT); },
+    get atFair() { return t.atFair; },
+    fairChoice: (seat) => (seat === SEAT ? t.fairChosen[seat] : null),
+    act(cmd) {
+      const op = roomCommand(t.st, SEAT, cmd);
+      if (!op) return false;
+      const r = t.command({ ...op, faction: SEAT });
+      if (!r.ok) { P.toast(r.error.replace(/^\w/, (x) => x.toUpperCase()), 3200); return false; }
+      writeTableSave();
+      if (cmd.type === 'fair') setTimeout(advance, 650);
+      return true;
+    },
+    endTurn() { L.done.add(SEAT); writeTableSave(); advance(); },
+    get waitingFor() { return people().filter((s) => s !== SEAT && !(t.atFair ? t.fairChosen[s] : L.done.has(s))); },
+    paused: false,
+    tick() {},
+    get fingerprints() { return []; },
+    fingerprint: () => t.fingerprint(),
+    get log() { return t.log.slice(); },
+    away: [],
+    release() {},
+    pause() {},
+    leave() { leaveTable(); },
+  };
+}
+
+/** Who plays next at the table: at the fair, the first curator who has not picked; else the first who has not ended the turn. When all have, the step. */
+function advance() {
+  if (!local) return;
+  const t = local.t;
+  for (let guard = 0; guard < 8; guard++) {
+    if (t.over) { writeTableSave(); st = t.st; SEAT = 0; showEnd(); return; }
+    const people = [...t.humans].sort((a, b) => a - b);
+    const next = people.find((s) => (t.atFair ? !t.fairChosen[s] : !local.done.has(s)));
+    if (next !== undefined) { curtainFor(next); return; }
+    const wasFair = t.atFair;
+    const r = t.step();
+    if (!wasFair) local.done.clear();
+    local.report = r;
+    writeTableSave();
+  }
+}
+
+/** The curtain between curators: the next one's name; the others look away. */
+function curtainFor(seat) {
+  local.next = seat;
+  const t = local.t;
+  if ($('c-news').open) $('c-news').close();
+  if ($('detail').open) $('detail').close();
+  const f = t.st.fair;
+  $('curtain-round').textContent = `Anno ${roman(t.st.year)} · ${yearsOf(t.st.turn)} · ${t.atFair ? `the dealers' fair, pick ${f.pick + 1} of ${f.picks}` : `turn ${t.st.turn + 1} of ${CW.turns}`}`;
+  $('curtain-name').textContent = t.nameOf(seat);
+  $('curtain-note').textContent = t.atFair
+    ? `${t.nameOf(seat)}, your pick at the fair, for ${t.st.museums[seat].name}. The others, look away: your hand and your purse are yours alone.`
+    : `${t.nameOf(seat)}, your turn at ${t.st.museums[seat].name}. The others, look away: your ledger, storeroom, bids and answers are yours alone.`;
+  P.show('curtain');
+  $('curtain-btn').focus();
+}
+
+/** The curtain drawn back: the curator's museum, and their news. */
+function drawBack() {
+  if (!local || local.next === null || $('curtain').hidden) return false;
+  SEAT = local.next;
+  local.next = null;
+  st = local.t.st;
+  Object.assign(ui, { selected: null, hover: null, pending: null, moving: null, building: false, bids: {}, tab: 'museum', viewing: null });
+  ui.seen = local.seen[SEAT] ?? 0;
+  P.show('campaign');
+  render();
+  if (local.turnSeen[SEAT] !== st.turn) {
+    local.turnSeen[SEAT] = st.turn;
+    showNews(st.turn === 0 && !st.museums[SEAT].books.length ? { first: true } : { ended: yearsOf(st.turn - 1) });
+  } else if (st.cards.length > ui.seen || (!atFair() && c.questions(st, SEAT).length)) showNews({});
+  else if (local.report && local.report.fair) fairToast(local.report);
+  return true;
+}
+
+function leaveTable() {
+  writeTableSave();
+  local = null; online = null; SEAT = 0;
+  history.replaceState(null, '', location.pathname);
+  P.show('start');
+  document.querySelector('input[name=mode][value=campaign]').checked = true;
+  document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
+}
+
 function begin(setup) {
+  local = null; online = null; SEAT = 0;
   st = c.newCampaign({ ...setup, players: setup.players.map((x) => x.slice(0, 32)) });
   ui.seen = 0; ui.selected = null; ui.region = null; ui.tab = 'museum'; ui.bids = {};
   writeSave();
@@ -106,6 +312,7 @@ function begin(setup) {
 }
 
 function resume(saved) {
+  local = null; online = null; SEAT = 0;
   try {
     st = c.load(saved);
   } catch (e) {
@@ -129,6 +336,7 @@ function act(cmd) {
     render();
     return ok;
   }
+  const fair = cmd.type === 'fair' ? st.fair.taken.length : null;
   try {
     c.apply(st, { seat: SEAT, ...cmd });
   } catch (e) {
@@ -137,11 +345,17 @@ function act(cmd) {
   }
   writeSave();
   render();
+  if (fair !== null) {
+    // Alone, the pick is made at once, the rivals' with it.
+    fairToast({ fair: true, picks: st.fair.taken.slice(fair) });
+    if (!st.fair.open && c.questions(st, SEAT).length) setTimeout(() => showNews({}), 900);
+  }
   return true;
 }
 
 function endTurn(force = false) {
   if (st.over) return;
+  if (atFair()) { P.toast('The dealers\' fair comes first: take a work, or take nothing.', 2600); return; }
   if (!force && c.questions(st, SEAT).length) { showNews({ before: true }); return; }
   if (online) {
     ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false;
@@ -160,6 +374,7 @@ function endTurn(force = false) {
 
 /** The room's campaign begins (or comes back, after a reload): this curator's museum, at its turn. */
 function enterOnline(ctrl) {
+  local = null;
   online = ctrl;
   SEAT = ctrl.seat;
   st = ctrl.st;
@@ -173,11 +388,18 @@ function enterOnline(ctrl) {
   else if (c.questions(st, SEAT).length) showNews({});
 }
 
-/** The room ended the turn: everyone's museum has moved on a turn. */
+/** The room ended the day: a pick at the fair made for everyone, or everyone's museum moved on a turn. */
 function onlineStep(report) {
   if (!online) return;
   st = online.st;
-  ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false; ui.bids = {};
+  ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false;
+  if (report && report.fair) {
+    render();
+    fairToast(report);
+    if (!atFair() && c.questions(st, SEAT).length) setTimeout(() => showNews({}), 1200);
+    return;
+  }
+  ui.bids = {};
   if (st.over) { if ($('c-news').open) $('c-news').close(); showEnd(); return; }
   showNews({ ended: report ? yearsOf(report.turn) : '' });
 }
@@ -196,7 +418,7 @@ function renderOnline() {
   box.replaceChildren();
   for (let s = 0; s < online.table.size; s++) {
     const status = online.status(s);
-    const b = el('button', { type: 'button', class: `o-seat ${status}${s === SEAT ? ' me' : ''}`, title: `${online.nameOf(s)}, ${online.cabinet(s).name}: ${{ done: 'has ended the turn', working: 'at work', computer: 'the computer', away: 'away' }[status] || ''}`, 'data-seat': s });
+    const b = el('button', { type: 'button', class: `o-seat ${status}${s === SEAT ? ' me' : ''}`, title: `${online.nameOf(s)}, ${online.cabinet(s).name}: ${{ done: atFair() ? 'has chosen' : 'has ended the turn', working: atFair() ? 'choosing' : 'at work', computer: 'the computer', away: 'away' }[status] || ''}`, 'data-seat': s });
     b.append(online.crest(s), el('i', { class: 'o-mark' }));
     b.addEventListener('click', () => { ui.viewing = s; showTab(s === SEAT ? 'museum' : 'others'); });
     box.append(b);
@@ -204,9 +426,9 @@ function renderOnline() {
   const btn = $('c-end-turn');
   if (online.ended) {
     const w = online.waitingFor.map((x) => online.nameOf(x));
-    btn.textContent = w.length ? `Waiting for ${w.length > 1 ? `${w.length} curators` : w[0]}…` : 'The turn ends…';
+    btn.textContent = w.length ? `Waiting for ${w.length > 1 ? `${w.length} curators` : w[0]}…` : atFair() ? 'The picks are made…' : 'The turn ends…';
     btn.disabled = true;
-  } else { btn.textContent = 'End the turn'; btn.disabled = false; }
+  } else if (!atFair()) { btn.textContent = online.local ? 'End the turn, pass the device' : 'End the turn'; btn.disabled = false; }
 }
 
 /** Online: the other museums, as the public sees them (their plans; their money is their own). */
@@ -239,10 +461,12 @@ function bind() {
   $('c-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
   $('c-end-turn').addEventListener('click', () => endTurn());
   $('c-menu-btn').addEventListener('click', () => {
-    $('c-menu-seed').textContent = `${online ? `Room ${online.code} · ` : ''}${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}`;
-    $('c-abandon-btn').hidden = !!online;
-    $('c-leave-btn').textContent = online ? 'Leave the room' : 'Back to the title page';
-    $('c-menu-note').textContent = online ? 'Reload, or come back with the room\'s link: the century is rebuilt from the room\'s log.' : 'Saved after every move: close the page and continue later.';
+    const room = online && !online.local;
+    $('c-menu-seed').textContent = `${room ? `Room ${online.code} · ` : ''}${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}${st.setup.fair ? ' · the dealers\' fair' : ''}`;
+    $('c-abandon-btn').hidden = room;
+    $('c-leave-btn').textContent = room ? 'Leave the room' : 'Back to the title page';
+    $('c-menu-note').textContent = room ? 'Reload, or come back with the room\'s link: the century is rebuilt from the room\'s log.'
+      : online ? `Saved after every move, in this table's own place (a campaign played alone keeps its own): close the page and continue later with “Continue the campaign at this table”.` : 'Saved after every move: close the page and continue later.';
     $('c-menu').showModal();
   });
   $('c-leave-btn').addEventListener('click', () => {
@@ -254,7 +478,7 @@ function bind() {
     const b = $('c-abandon-btn');
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Abandon it: the save is lost'; return; }
     b.dataset.sure = ''; b.textContent = 'Abandon this campaign';
-    try { localStorage.removeItem(SAVE); } catch { /* */ }
+    try { localStorage.removeItem(online && online.local ? SAVE_TABLE : SAVE); } catch { /* */ }
     $('c-menu').close(); location.href = location.pathname;
   });
   $('c-rules-btn').addEventListener('click', () => { $('c-menu').close(); P.show('start'); $('campaign-rules').open = true; $('campaign-rules').scrollIntoView(); });
@@ -264,7 +488,7 @@ function bind() {
   $('c-side').addEventListener('click', (e) => { if (e.target === $('c-side')) $('c-side').classList.remove('open'); });
   $('c-confirm-btn').addEventListener('click', () => { if (ui.pending !== null) hang(ui.pending); });
   $('c-cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });
-  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline }));
+  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline, ...(st.setup.fair ? { fair: true } : {}) }));
   $('c-title-btn').addEventListener('click', () => { if (online) { online.leave(); return; } history.replaceState(null, '', location.pathname); P.show('start'); });
   addEventListener('resize', () => { if (st && !$('campaign').hidden) render(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.selected !== null || ui.moving !== null) && !$('detail').open) { ui.selected = null; ui.moving = null; ui.pending = null; render(); } });
@@ -288,7 +512,12 @@ function render() {
     if (b.dataset.tab === 'auction') b.innerHTML = `The auction${Object.keys(st.lots.reduce((a, l) => (l.bids[SEAT] ? { ...a, x: 1 } : a), {})).length ? ' <b class="badge quiet">bid</b>' : ''}`;
     if (b.dataset.tab === 'world') b.innerHTML = `The world${me().expeditions.length ? ` <b class="badge quiet">${me().expeditions.length}</b>` : ''}`;
   }
+  const endBtn = $('c-end-turn');
+  endBtn.textContent = atFair() ? 'At the fair' : 'End the turn';
+  endBtn.title = atFair() ? 'The dealers\' fair first: take a work, or nothing; then the rest of the turn' : '';
+  endBtn.disabled = atFair();
   renderOnline();
+  if (atFair() && online) { endBtn.textContent = online.ended ? $('c-end-turn').textContent : 'At the fair'; endBtn.disabled = true; }
   for (const p of document.querySelectorAll('#campaign .tab-panel')) p.hidden = p.dataset.panel !== ui.tab;
   $('c-tray').hidden = ui.tab !== 'museum';
   $('campaign').classList.toggle('no-tray', ui.tab !== 'museum');
@@ -395,6 +624,13 @@ function renderPlan(root = $('c-plan'), { interactive = true, museum = me(), sea
           if (ui.moving === i) { ui.moving = null; return render(); }
           openWork(id);
         });
+      } else if (interactive && atFair() && fairChosen() && fairChosen().cell === i) {
+        const ch = fairChosen();
+        btn.classList.add('chosen');
+        btn.setAttribute('aria-label', `${work(ch.work).title}: chosen, bought when everyone has chosen`);
+        const f = el('div', { class: 'frame ghosted' });
+        f.append(el('img', { src: P.img(work(ch.work)), alt: '' }));
+        btn.append(f, el('span', { class: 'chosen-tag' }, 'chosen'));
       } else {
         btn.setAttribute('aria-label', `${cell.room >= 0 ? G.rooms[cell.room].name : 'A place'}, empty`);
         if (interactive && ui.moving !== null) {
@@ -463,6 +699,7 @@ function cellClick(i) {
 }
 
 function hang(i) {
+  if (inHand(ui.selected)) { fairTake(i); return; }
   const id = ui.selected;
   const p = c.previewHang(st, SEAT, id, i);
   if (act({ type: 'hang', work: id, cell: i })) {
@@ -487,16 +724,20 @@ function renderPreview() {
   }
   if (ui.selected === null) {
     $('c-plan-note').textContent = `${me().cells.filter(Boolean).length} of ${me().cells.length} places hung`;
-    box.innerHTML = `<span class="hint">${me().store.length ? `${touchy.matches ? 'Tap' : 'Choose'} a work in the storeroom to hang it: free on an empty wall.` : 'Open a hung work to move, lend, sell or return it.'}</span>`;
+    const mine = atFair() ? fairChosen() : null;
+    if (mine && mine.work) $('c-plan-note').textContent = `“${work(mine.work).title.slice(0, 48)}” is chosen`;
+    box.innerHTML = `<span class="hint">${atFair() ? (mine || (online && online.ended) ? 'Bought when every curator has chosen. Meanwhile, look round the others\' museums.' : `The dealers' fair: ${touchy.matches ? 'tap' : 'choose'} a work in the dealer's offer below to see what it would add on every empty place.`) : me().store.length ? `${touchy.matches ? 'Tap' : 'Choose'} a work in the storeroom to hang it: free on an empty wall.` : 'Open a hung work to move, lend, sell or return it.'}</span>`;
     return;
   }
   const w = work(ui.selected);
   $('c-plan-note').textContent = `Hanging “${w.title.length > 54 ? `${w.title.slice(0, 52)}…` : w.title}”`;
-  if (at === null) { box.innerHTML = '<span class="hint">Every empty place shows the quality the work would add there.</span>'; return; }
-  const p = c.previewHang(st, SEAT, ui.selected, at);
+  // (A place just hung, the work with it, is no place to preview: the page is being redrawn.)
+  const p = at === null ? null : c.previewHang(st, SEAT, ui.selected, at);
+  if (!p) { box.innerHTML = '<span class="hint">Every empty place shows the quality the work would add there.</span>'; return; }
   const s = p.after.score; const b = c.quality(st, SEAT).score;
   const parts = [['neighbours', s.adjacency - b.adjacency], ['lines', s.sequences - b.sequences], ['rooms', s.rooms - b.rooms], ['goals', s.goals - b.goals], ['vogue', s.fashion - b.fashion], ['fame', p.fame]].filter(([, v]) => v);
-  box.innerHTML = `<span class="total">${p.quality > 0 ? `+${p.quality}` : p.quality} quality here</span>
+  const price = inHand(ui.selected) ? c.fairView(st, SEAT).hand.find((x) => x.work === ui.selected)?.price : null;
+  box.innerHTML = `<span class="total">${p.quality > 0 ? `+${p.quality}` : p.quality} quality here${price ? ` · ${money(price)}` : ''}</span>
     <ul>${parts.map(([k, v]) => `<li><b>${v > 0 ? '+' : ''}${v}</b> ${k}</li>`).join('')}<li><b>${p.visitors >= 0 ? '+' : ''}${num(p.visitors)}</b> visitors a turn</li></ul>`;
 }
 
@@ -522,13 +763,129 @@ function storeCard(id, { loan = null, coming = false } = {}) {
 
 function select(id) {
   ui.moving = null;
+  if (inHand(id)) {
+    if (fairChosen() || (online && online.ended)) return;
+    const h = c.fairView(st, SEAT).hand.find((x) => x.work === id);
+    if (!h) return;
+    if (!h.ok && ui.selected !== id) { P.toast(`${money(h.price)}: ${money(h.price - me().money)} more than the museum has.`, 2400); return; }
+    ui.selected = ui.selected === id ? null : id;
+    ui.pending = null;
+    if (ui.selected && !me().cells.includes(null)) P.toast('Every place is hung: it would go to the storeroom.', 2600);
+    render();
+    return;
+  }
   ui.selected = ui.selected === id ? null : id;
   ui.pending = null;
   if (ui.selected && !me().cells.includes(null)) P.toast('Every place is hung: take a work down, or build a wing.', 2600);
   render();
 }
 
+// ------------------------------------------------------------------------------------- the dealers' fair
+
+/** Takes the selected work at the fair: hung at `cell`, or to the storeroom (null). */
+function fairTake(cell) {
+  const id = ui.selected;
+  if (id === null || !atFair()) return;
+  const h = c.fairView(st, SEAT).hand.find((x) => x.work === id);
+  if (!h) return;
+  const gain = cell === null ? null : c.previewHang(st, SEAT, id, cell)?.quality;
+  if (act({ type: 'fair', work: id, cell })) {
+    ui.selected = null; ui.pending = null; ui.hover = null;
+    if (online) P.toast(`${work(id).title.slice(0, 44)}: ${cell === null ? 'for the storeroom' : `chosen, +${gain} quality`}, ${money(h.price)}.${online.local ? '' : ' It is bought when everyone has chosen.'}`, 2200);
+    render();
+  }
+}
+
+/** Takes nothing at this pick: the hand passes on whole. */
+function fairPass() {
+  if (!atFair() || fairChosen()) return;
+  ui.selected = null; ui.pending = null; ui.hover = null;
+  if (act({ type: 'fair', work: null }) && online && !online.local) P.toast('You take nothing this time.', 1600);
+  render();
+}
+
+/** What a pick at the fair did, in a word: yours first, then the others'. */
+function fairToast(report) {
+  const rows = (report.picks || []).filter((x) => x.work || x.seat === SEAT);
+  if (!rows.length) return;
+  const mine = rows.find((x) => x.seat === SEAT);
+  const others = rows.filter((x) => x.seat !== SEAT && x.work).map((x) => whoName(x.seat));
+  const list = others.length > 1 ? `${others.slice(0, -1).join(', ')} and ${others.at(-1)}` : others[0];
+  const t = mine && mine.work ? work(mine.work).title : '';
+  const head = mine ? (mine.work ? `You took “${t.length > 34 ? `${t.slice(0, 32).trim()}…` : t}” for ${money(mine.price)}${mine.how === 'clock' ? ' (the clock ran out: your assistant chose)' : ''}.` : `You took nothing${mine.how === 'clock' ? ' (the clock ran out)' : ''}.`) : '';
+  const closed = st.fair && !st.fair.open ? ' The fair closes.' : '';
+  P.toast(`${head} ${others.length ? `${list} bought too.` : 'Nobody else bought.'}${closed}`.trim(), 3600);
+}
+
+/** The tray at the fair: the dealer's offer, its prices, and the pass. */
+function renderFair() {
+  const m = me();
+  const v = c.fairView(st, SEAT);
+  const mine = fairChosen();
+  const waiting = online && online.ended;
+  const box = $('c-store');
+  box.replaceChildren();
+  $('c-tray').classList.add('fair');
+  $('c-store-title').textContent = `The dealers' fair · pick ${v.pick + 1} of ${v.picks}`;
+  const from = v.passFrom !== null && v.pick > 0 ? ` Passed to you by ${whoName(v.passFrom)}.` : '';
+  $('c-store-note').textContent = mine || waiting ? (online.waitingFor.length ? `Chosen. Waiting for ${online.waitingFor.map((s) => online.nameOf(s)).join(', ')}…` : 'Chosen. The picks are being made…')
+    : ui.selected && inHand(ui.selected) ? (touchy.matches ? 'Tap a place to see what it adds, then tap again; or send it to the storeroom.' : 'Choose a place: each shows the quality it would add. Or send it to the storeroom.')
+      : `Take one work and pay for it, or take nothing; the rest pass to ${whoName(v.passTo)}.${from} You have ${money(m.money)}.`;
+  for (const h of v.hand) {
+    const w = work(h.work);
+    const fame = c.fame(st, h.work).points;
+    const picked = mine && mine.work === h.work;
+    const card = el('div', { class: `card${!h.ok ? ' dear' : ''}${mine || waiting ? (picked ? ' picked' : ' spent') : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === h.work || picked), 'data-work': h.work });
+    card.innerHTML = `<div class="pic"><img src="${esc(P.img(w))}" alt="" decoding="async"></div>
+      <h4>${esc(w.title)}</h4>
+      <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
+      <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
+      <p class="card-foot"><span class="fame" title="Fame">✦ ${fame}</span><span class="price" title="The dealer's price">${money(h.price)}</span></p>
+      ${h.ok ? '' : `<span class="short">${money(h.price - m.money)} short</span>`}
+      <button class="info" type="button" aria-label="The full card">i</button>`;
+    card.querySelector('.info').addEventListener('click', (e) => { e.stopPropagation(); openWork(h.work); });
+    card.addEventListener('click', () => select(h.work));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(h.work); } });
+    box.append(card);
+  }
+  if (!v.hand.length) box.append(el('p', { class: 'store-empty' }, 'The dealers have nothing left.'));
+  // The storeroom's works after the offer: free to hang meanwhile, the plan the picks are judged on.
+  if (m.store.length) {
+    box.append(el('div', { class: 'tray-divider' }, el('span', {}, `Your storeroom: ${m.store.length}, free to hang`)));
+    for (const id of m.store) box.append(storeCard(id));
+  }
+  const bar = $('c-fair-bar');
+  bar.hidden = false;
+  bar.replaceChildren();
+  if (!mine && !waiting) {
+    if (ui.selected !== null && inHand(ui.selected)) {
+      const h = v.hand.find((x) => x.work === ui.selected);
+      const b = el('button', { type: 'button', class: 'btn small', id: 'c-fair-store' }, `To the storeroom · ${money(h.price)}`);
+      b.addEventListener('click', () => fairTake(null));
+      bar.append(b);
+    }
+    const p = el('button', { type: 'button', class: 'btn small', id: 'c-fair-pass' }, 'Take nothing');
+    p.addEventListener('click', fairPass);
+    bar.append(p);
+  }
+  $('c-confirm').hidden = !(ui.pending !== null && ui.selected !== null && me().cells[ui.pending] === null);
+  if (ui.pending !== null && ui.selected !== null && me().cells[ui.pending] === null) $('c-confirm-btn').textContent = inHand(ui.selected) ? `Buy and hang it here · +${c.previewHang(st, SEAT, ui.selected, ui.pending).quality} · ${money(v.hand.find((x) => x.work === ui.selected).price)}` : `Hang it here · +${c.previewHang(st, SEAT, ui.selected, ui.pending).quality}`;
+}
+
+/** The fair's picks this turn, as everyone at it saw them. */
+function fairPicksHTML() {
+  const f = st.fair;
+  if (!f || f.turn !== st.turn || !f.taken.length) return '';
+  const rows = f.taken.filter((x) => x.work).map((x) => `<li><img src="${esc(P.img(work(x.work)))}" alt=""><span><span class="who">${esc(x.seat === SEAT ? 'You' : whoName(x.seat))}</span>, pick ${x.pick + 1}: <i>${esc(work(x.work).title.slice(0, 48))}</i>, ${money(x.price)}</span></li>`);
+  const passes = f.taken.filter((x) => !x.work).length;
+  return `<section class="panel"><h3>At the fair, ${yearsOf(f.turn)}</h3>${rows.length ? `<ul class="fair-picks">${rows.join('')}</ul>` : '<p class="hint">Nobody has bought yet.</p>'}${passes ? `<p class="hint">${passes} time${passes > 1 ? 's' : ''} a museum took nothing.</p>` : ''}${f.open ? '' : `<p class="hint">The fair is over; ${f.left ?? 0} works went back to the market.</p>`}</section>`;
+}
+
 function renderStore() {
+  if (atFair()) { renderFair(); return; }
+  $('c-tray').classList.remove('fair');
+  $('c-store-title').textContent = 'The storeroom';
+  $('c-fair-bar').hidden = true;
   const m = me();
   const box = $('c-store');
   box.replaceChildren();
@@ -540,8 +897,8 @@ function renderStore() {
     ? `${m.store.length} stored, ${money(upkeep)} a turn each.${m.loans.length ? ` ${m.loans.length} on loan.` : ''}${coming}`
     : `Empty.${m.loans.length ? ` ${m.loans.length} on loan.` : ''}${coming} Works come from the auction, expeditions, commissions and gifts.`;
   if (!m.store.length && !m.loans.length) box.append(el('p', { class: 'store-empty' }, 'The shelves are bare.'));
-  $('c-confirm').hidden = !(ui.pending !== null && ui.selected !== null);
-  if (ui.pending !== null && ui.selected !== null) $('c-confirm-btn').textContent = `Hang it here · +${c.previewHang(st, SEAT, ui.selected, ui.pending).quality}`;
+  $('c-confirm').hidden = !(ui.pending !== null && ui.selected !== null && me().cells[ui.pending] === null);
+  if (ui.pending !== null && ui.selected !== null && me().cells[ui.pending] === null) $('c-confirm-btn').textContent = `Hang it here · +${c.previewHang(st, SEAT, ui.selected, ui.pending).quality}`;
 }
 
 function renderSide() {
@@ -567,7 +924,7 @@ function renderSide() {
     <table class="wing-table"><caption>Every wing costs ${CW.wingTable.growth}× the one before</caption>
       ${wings.map((w) => `<tr class="${w.built ? 'built' : w.next ? 'next' : ''}"><td>${esc(w.name)}</td><td>${w.places} places</td><td>${w.built ? 'built' : money(w.cost)}</td></tr>`).join('')}
     </table>` : '<p class="hint">Every wing is built.</p>';
-  $('c-side').innerHTML = `
+  $('c-side').innerHTML = `${fairPicksHTML()}
     <section class="panel score-panel"><h3>Quality</h3>
       <div class="score"><div class="big">${q.quality}<small>${num(q.visitors)} visitors this turn</small></div>${parts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
       <p class="hint">Visitors = (quality + ${CW.economy.taste_weight} × the public's taste for what is hung, ${Math.round(q.appeal)}) × ${CW.economy.visitors_per_point} × ${q.repFactor.toFixed(2)} for reputation × ${q.public.toFixed(2)} for the public's appetite. Each pays ${money(CW.economy.ticket * 100)} per hundred.</p>
@@ -979,7 +1336,8 @@ function questionHTML(q) {
     <p class="eyebrow">${kind}</p><h4>${esc(ev.title)}</h4><p>${esc(ev.text)}</p>
     <div class="thumbs">${q.works.map((id) => `<button type="button" data-open="${id}" title="${esc(work(id).title)}"><img src="${esc(P.img(work(id)))}" alt=""><span>${esc(work(id).title.slice(0, 40))}</span></button>`).join('')}</div>
     <p class="hint">Worth about ${money(q.value)} on the market.${q.kind === 'request' ? ` Returning it: reputation +${CW.economy.return_rep}. Keeping it: reputation falls now, and the question will be asked again in public.` : ''}</p>
-    <div class="choices">${q.choices.map((ch) => `<button class="btn small ${ch.default ? '' : 'primary'}" type="button" data-choice="${ch.name}" ${ch.ok ? '' : 'disabled'}>${esc(ch.label)}${ch.price ? ` · ${money(ch.price)}` : ''}${ch.default ? '<small>if you say nothing</small>' : ''}</button>`).join('')}</div>
+    ${atFair() ? '<p class="fair-banner">Answer after the dealers\' fair.</p>' : ''}
+    <div class="choices">${q.choices.map((ch) => `<button class="btn small ${ch.default ? '' : 'primary'}" type="button" data-choice="${ch.name}" ${ch.ok && !atFair() ? '' : 'disabled'}>${esc(ch.label)}${ch.price ? ` · ${money(ch.price)}` : ''}${ch.default ? '<small>if you say nothing</small>' : ''}</button>`).join('')}</div>
   </article>`;
 }
 
@@ -1032,19 +1390,21 @@ function fillNews(opts) {
   const book = m.books[m.books.length - 1];
   $('c-news-eyebrow').textContent = `Anno ${roman(st.year)} · ${yearsOf(st.turn)}`;
   $('c-news-title').textContent = opts.first ? `${m.name} opens its doors` : opts.before ? 'Before the turn ends' : `The news of ${yearsOf(st.turn)}`;
+  const fairLine = atFair() ? `<p class="fair-banner">The dealers' fair opens the turn: ${st.fair.picks} picks from the dealer's offer, at the bottom of the museum's page. Take a work, or nothing; then the rest of the turn.</p>` : '';
   const summary = opts.first
-    ? `<p class="lead">A hundred years to make a museum. ${m.store.length} works wait in the storeroom: hang them on the plan. The auction, the map and the ledger are in the tabs above.</p>`
+    ? `<p class="lead">A hundred years to make a museum. ${m.store.length} works wait in the storeroom: hang them on the plan. The auction, the map and the ledger are in the tabs above.</p>${fairLine}`
     : book && opts.ended ? `<p class="lead">In ${opts.ended}: ${num(book.visitors)} visitors, quality ${book.quality}; the books closed at ${money(book.money)} (${book.items.reduce((a, x) => a + x.amount, 0) >= 0 ? '+' : '−'}${money(Math.abs(book.items.reduce((a, x) => a + x.amount, 0)))}), reputation ${book.reputation}.${book.unpaid ? ` <span class="bad">${money(book.unpaid)} of bills unpaid.</span>` : ''}</p>` : '';
-  $('c-news-list').innerHTML = `${summary}
+  $('c-news-list').innerHTML = `${summary}${opts.first ? '' : fairLine}
     ${opts.before ? '<p class="lead">Questions are waiting. Answer them, or end the turn and let the answers marked "if you say nothing" stand.</p>' : ''}
     ${qs.map(questionHTML).join('')}
     ${!opts.before ? fresh.map((k) => cardHTML(k, { fresh: true })).join('') : ''}
     ${!opts.before && !fresh.length && !qs.length ? '<p class="hint">A quiet turn.</p>' : ''}`;
   bindCards($('c-news-list'));
   const ok = $('c-news-ok');
-  ok.textContent = opts.before ? (qs.length ? 'End the turn anyway' : 'End the turn') : 'To work';
+  ok.textContent = opts.before ? (qs.length ? 'End the turn anyway' : 'End the turn') : atFair() ? 'To the fair' : 'To work';
   ok.onclick = opts.before ? () => { $('c-news').close(); endTurn(true); } : () => $('c-news').close();
   if (!opts.before) ui.seen = st.cards.length;
+  if (local) local.seen[SEAT] = ui.seen;
   render();
 }
 
@@ -1053,9 +1413,11 @@ function fillNews(opts) {
 function showEnd() {
   P.show('c-end');
   $('c-again-btn').hidden = !!online;
-  $('c-title-btn').textContent = online ? 'Leave the room' : 'The title page';
+  $('c-title-btn').textContent = online && !online.local ? 'Leave the room' : 'The title page';
   const f = st.final;
-  const mine = f.find((r) => r.seat === SEAT);
+  // At one table, the verdict is the best curator's; their museums all follow.
+  const mine = online && online.local ? f.find((r) => r.seat < online.table.size) : f.find((r) => r.seat === SEAT);
+  if (online && online.local) SEAT = mine.seat;
   $('c-end-title').textContent = mine.rank || 'A museum';
   $('c-end-sub').textContent = `${mine.name}, ${['first', 'second', 'third', 'fourth', 'fifth'][mine.place - 1] || `${mine.place}th`} of ${f.length}, with a standing of ${num(mine.standing)}.`;
   $('c-epilogue').innerHTML = c.epilogue(st, SEAT).map((x) => `<p>${esc(x.text)}</p>`).join('');

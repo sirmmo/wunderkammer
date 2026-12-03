@@ -728,7 +728,7 @@ function fit() {
 
 async function boot() {
   setupForm();
-  $('curtain-btn').addEventListener('click', drawBack);
+  $('curtain-btn').addEventListener('click', () => { if (!campaign?.curtain()) drawBack(); });   // the campaign at one table has its own turns
   $('swap-btn').addEventListener('click', toggleSwap);
   $('confirm-btn').addEventListener('click', () => { if (ui.pending !== null) hang(ui.pending); });
   $('cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });

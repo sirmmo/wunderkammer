@@ -167,3 +167,12 @@ rank_2 = 400
 rank_3 = 600
 rank_4 = 800
 rank_5 = 1000
+
+# The dealers' fair (campaign.toml [campaign.fair]): hands of fair_hand, fair_picks picks a turn.
+fair_hand = 4
+fair_picks = 3
+fair_markup = 1.6
+fair_discount = 0.15
+fair_taste = 0.5
+fair_rival_margin = 2
+fair_rival_reserve = 400
