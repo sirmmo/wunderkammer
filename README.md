@@ -200,21 +200,36 @@ this game's (`js/export.js`).
 
 ## The works
 
-2,000 real works, every one made by 1750, from collections that give their data to everyone
-under CC0 and whose images are in the public domain: [The Metropolitan Museum of
+3,482 real works from collections that give their data to everyone under CC0, in two sets.
+
+**The classic set** (what the quick game deals and the first campaign collects): 2,000 works,
+every one made by 1750, all with public-domain images, from [The Metropolitan Museum of
 Art](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) (1,119 works),
 the [Art Institute of Chicago](https://www.artic.edu/open-access/open-access-images) (534),
 [Wikidata](https://www.wikidata.org/) and [Wikimedia Commons](https://commons.wikimedia.org/)
-(301) and the [Rijksmuseum](https://data.rijksmuseum.nl/) (46). Thanks to them, and to the
-people who catalogue, photograph and describe their collections and give the result away.
+(301) and the [Rijksmuseum](https://data.rijksmuseum.nl/) (46). It is balanced so that
+combinations are interesting, not all European paintings: twelve kinds (from paintings and coins
+to astrolabes, nautilus cups and armour), 23 cultures (no one above 8 %), six ages from Antiquity
+to 1750, twelve world regions, ten subjects and fourteen materials.
 
-The set is balanced so that combinations are interesting, not all European paintings: twelve
-kinds (from paintings and coins to astrolabes, nautilus cups and armour), 23 cultures (no one
-above 8 %), six ages from Antiquity to 1750, twelve world regions, ten subjects and fourteen
-materials. Every work carries its real-world references: its museum and the object's page there,
-its accession number, its Wikidata item (for 1,146 works), its maker's Wikidata, ULAN and VIAF
-identifiers when known, the source's own description next to our tags, and the source's whole
-record, shown in the game under "Open data".
+**The modern set** (for the long campaign, from 1750 to the present; in
+`data/artworks-long.json`): 1,482 works begun after 1750. 1,100 of them, made by about 1925, come
+with public-domain images (the Met 587, the AIC 299, Wikidata and Commons 151, the Rijksmuseum 63):
+early photographs and posters among the paintings, prints, furniture, instruments and arms, works
+from five new cultures (American, Native North American, Latin American, Russian & Soviet, Oceanic
+& Australian) and two new regions (North America, Oceania), in four ages from the Enlightenment to
+the First World War. 382 later works, still in copyright, come as **data-only** records (the Met
+248, the AIC 90, Wikidata 44): title, maker, date, medium, the museum and its page, Wikidata, the
+tags, and no image at all; the game shows an engraved empty frame, "Image in copyright · see it
+at" the museum.
+
+Every work carries its real-world references: its museum and the object's page there, its
+accession number, its Wikidata item (for 1,764 works), its maker's Wikidata, ULAN and VIAF
+identifiers when known, the source's own description next to our tags, the source's whole record,
+shown in the game under "Open data", and its **provenance**: the source's own provenance text (or
+its credit line), with flags (colonial-era acquisition, wartime displacement, excavated,
+restituted, gaps) set only where that text says so, and known restitution claims with their
+source.
 
 **Open data.** The dataset is also published in its own right, under CC0:
 [`data/export/wunderkammer-artworks.csv`](data/export/wunderkammer-artworks.csv) and

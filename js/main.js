@@ -8,7 +8,7 @@
 import { engineFromUrl } from '../vendor/opencurator/src/browser.js';
 import { keepForOffline } from './install.js';
 import { el, esc, roman, fmtDate } from './util.js';
-import { initAssets, imageUrl, rawRecord, assetUrls } from './assets.js';
+import { initAssets, imageUrl, rawRecord, assetUrls, noImageHTML } from './assets.js';
 import { initCampaign } from './campaign.js';
 import { initOnline } from './online.js';
 import { BIG_TABLE, MAX_LOCAL, crestHtml } from './cabinets.js';
@@ -602,7 +602,7 @@ function openDetail(id, extra = null) {
   const maker = w.maker === 'unknown' ? 'Maker unknown' : w.maker;
   const makerIds = [w.maker_qid && link(`https://www.wikidata.org/wiki/${w.maker_qid}`, w.maker_qid), w.maker_ulan && link(/^https?:/.test(w.maker_ulan) ? w.maker_ulan : `http://vocab.getty.edu/page/ulan/${w.maker_ulan}`, 'ULAN'), w.maker_viaf && link(/^https?:/.test(w.maker_viaf) ? w.maker_viaf : `https://viaf.org/viaf/${w.maker_viaf}`, 'VIAF')].filter(Boolean);
   $('detail-body').innerHTML = `
-    <div class="big-pic"><img src="${esc(img(w))}" alt="${esc(w.title)}"></div>
+    <div class="big-pic">${w.image ? `<img src="${esc(img(w))}" alt="${esc(w.title)}">` : noImageHTML(w, esc)}</div>
     <div class="label">
       <h2 id="detail-title">${esc(w.title)}</h2>
       <p class="maker">${esc(maker)}${makerIds.length ? ` <small class="ids">${makerIds.join(' · ')}</small>` : ''}</p>
@@ -621,7 +621,7 @@ function openDetail(id, extra = null) {
       ${extra?.html || ''}
       <div class="chips">${FACETS.map((f) => chip(f, w.tags[f])).join('')}${chip('continent', w.tags.continent)}</div>
       ${asGiven.length ? `<p class="as-given"><span>As the source gives it:</span> ${asGiven.map(([k, v]) => `${k} <i>${esc(v)}</i>`).join(' · ')}</p>` : ''}
-      <p class="credit">Image: ${w.image_page ? link(w.image_page, w.image_credit) : esc(w.image_credit)} (${esc(w.image_licence)}).
+      <p class="credit">${w.image ? `Image: ${w.image_page ? link(w.image_page, w.image_credit) : esc(w.image_credit)} (${esc(w.image_licence)}).` : `No image: the work is in copyright${w.rights_reason ? ` (${esc(w.rights_reason)})` : ''}.`}
         Data: ${w.source_url ? link(w.source_url, src) : esc(src)}, CC0.</p>
       <details class="open-data" id="open-data">
         <summary>Open data: the source's own record</summary>
