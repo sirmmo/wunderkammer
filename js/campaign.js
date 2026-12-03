@@ -3,14 +3,18 @@
 // turn, and the century's verdict. The rules are OpenCurator's campaign (vendor/opencurator),
 // configured by game/campaign.toml and its scripts; this file shows the state and sends the
 // player's commands. The campaign is saved (seed, setup, commands) after every command and
-// replayed on return.
+// replayed on return. Online (js/online.js), several curators' museums share the century: each
+// command goes to the room, every browser runs the same table on the room's log, and the turn
+// resolves for all at once when everyone has ended it (or the clock runs out); `online` is then the
+// room's handle and SEAT this curator's museum.
 import { el, esc, roman, fmtDate } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.campaign';
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
-const SEAT = 0;
+let SEAT = 0;
+let online = null;
 
 let E = null; let c = null; let W = null; let CW = null; let P = null;
 let st = null;
@@ -43,6 +47,9 @@ export function initCampaign(page) {
   return {
     get state() { return st; }, get ui() { return ui; }, context: c,
     begin, resume, act, endTurn, showTab, decide, openWork, selectRegion,
+    enterOnline, onlineStep, onlineRefresh, showEnd,
+    /** Back from a room: the next campaign is this device's own again. */
+    offline() { online = null; SEAT = 0; st = null; if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
   };
 }
 
@@ -81,6 +88,7 @@ function readSave() {
   } catch { return null; }
 }
 function writeSave() {
+  if (online) return;   // online, the room keeps the game
   try {
     if (st.over) localStorage.removeItem(SAVE);
     else localStorage.setItem(SAVE, JSON.stringify(c.save(st)));
@@ -113,8 +121,14 @@ function resume(saved) {
   if (c.questions(st, SEAT).length) showNews({});
 }
 
-/** Sends a command; says why if it is refused. */
+/** Sends a command; says why if it is refused. Online, it goes to the room (which answers for everyone). */
 function act(cmd) {
+  if (online) {
+    if (online.ended) { P.toast('You have ended the turn: wait for the others.', 2400); return false; }
+    const ok = online.act(cmd);
+    render();
+    return ok;
+  }
   try {
     c.apply(st, { seat: SEAT, ...cmd });
   } catch (e) {
@@ -129,6 +143,12 @@ function act(cmd) {
 function endTurn(force = false) {
   if (st.over) return;
   if (!force && c.questions(st, SEAT).length) { showNews({ before: true }); return; }
+  if (online) {
+    ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false;
+    online.endTurn();
+    render();
+    return;
+  }
   const year = yearsOf(st.turn);
   ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false;
   act({ type: 'end' });
@@ -136,11 +156,100 @@ function endTurn(force = false) {
   showNews({ ended: year });
 }
 
+// ------------------------------------------------------------------------------------- online
+
+/** The room's campaign begins (or comes back, after a reload): this curator's museum, at its turn. */
+function enterOnline(ctrl) {
+  online = ctrl;
+  SEAT = ctrl.seat;
+  st = ctrl.st;
+  Object.assign(ui, { selected: null, hover: null, pending: null, moving: null, region: null, building: false, bids: {}, tab: 'museum', viewing: null });
+  const fresh = !ctrl.table.log.some((x) => x.op === 'step');
+  ui.seen = fresh ? 0 : st.cards.length;
+  if (st.over) { showEnd(); return; }
+  P.show('campaign');
+  render();
+  if (fresh && !ctrl.table.log.some((x) => x.faction === SEAT)) showNews({ first: true });
+  else if (c.questions(st, SEAT).length) showNews({});
+}
+
+/** The room ended the turn: everyone's museum has moved on a turn. */
+function onlineStep(report) {
+  if (!online) return;
+  st = online.st;
+  ui.selected = null; ui.pending = null; ui.moving = null; ui.building = false; ui.bids = {};
+  if (st.over) { if ($('c-news').open) $('c-news').close(); showEnd(); return; }
+  showNews({ ended: report ? yearsOf(report.turn) : '' });
+}
+
+function onlineRefresh() {
+  if (!online || !st) return;
+  if (!$('campaign').hidden) render();
+}
+
+/** Online: who plays each museum, and who has ended the turn; the clock. */
+function renderOnline() {
+  const box = $('c-curators');
+  box.hidden = !online;
+  document.querySelector('#c-tabs [data-tab="others"]').hidden = !online;
+  if (!online) return;
+  box.replaceChildren();
+  for (let s = 0; s < online.table.size; s++) {
+    const status = online.status(s);
+    const b = el('button', { type: 'button', class: `o-seat ${status}${s === SEAT ? ' me' : ''}`, title: `${online.nameOf(s)}, ${online.cabinet(s).name}: ${{ done: 'has ended the turn', working: 'at work', computer: 'the computer', away: 'away' }[status] || ''}`, 'data-seat': s });
+    b.append(online.crest(s), el('i', { class: 'o-mark' }));
+    b.addEventListener('click', () => { ui.viewing = s; showTab(s === SEAT ? 'museum' : 'others'); });
+    box.append(b);
+  }
+  const btn = $('c-end-turn');
+  if (online.ended) {
+    const w = online.waitingFor.map((x) => online.nameOf(x));
+    btn.textContent = w.length ? `Waiting for ${w.length > 1 ? `${w.length} curators` : w[0]}…` : 'The turn ends…';
+    btn.disabled = true;
+  } else { btn.textContent = 'End the turn'; btn.disabled = false; }
+}
+
+/** Online: the other museums, as the public sees them (their plans; their money is their own). */
+function renderOthers() {
+  const box = $('c-others');
+  const order = st.museums.map((m, s) => s).filter((s) => s !== SEAT);
+  if (ui.viewing !== null && ui.viewing !== undefined && order.includes(ui.viewing)) order.sort((a, b) => (b === ui.viewing) - (a === ui.viewing));
+  box.innerHTML = `<header class="auction-head"><h2>The other museums, ${yearsOf(st.turn)}</h2>
+    <p class="hint">What visitors see: the plans, quality, visitors and reputation. Their money, bids and plans for expeditions are their own.</p></header>`;
+  for (const s of order) {
+    const m = st.museums[s];
+    const human = s < online.table.size;
+    const sec = el('section', { class: 'gallery other-museum', 'data-seat': s });
+    if (human) sec.style.setProperty('--c', online.cabinet(s).colour);
+    const head = el('h2', {});
+    if (human) head.append(online.crest(s), ' ');
+    head.append(human ? `${online.nameOf(s) === m.name ? m.name : `${online.nameOf(s)}: ${m.name}`}` : m.name);
+    const facts = `Quality ${m.quality} · ${num(m.visitors)} visitors last turn · reputation ${m.reputation} · ${m.wings} wing${m.wings > 1 ? 's' : ''} · ${m.cells.filter(Boolean).length} works hung${human ? ` · ${online.who(s)}` : ' · a rival, the computer'}`;
+    sec.append(head, el('p', { class: 'gal-sub' }, facts));
+    const wrap = el('div', { class: 'plan-wrap c-plan-wrap' });
+    const plan = el('div', { class: 'plan' });
+    wrap.append(plan);
+    sec.append(wrap);
+    box.append(sec);
+    renderPlan(plan, { interactive: false, museum: m, seat: s });
+  }
+}
+
 function bind() {
   $('c-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
   $('c-end-turn').addEventListener('click', () => endTurn());
-  $('c-menu-btn').addEventListener('click', () => { $('c-menu-seed').textContent = `${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}`; $('c-menu').showModal(); });
-  $('c-leave-btn').addEventListener('click', () => { $('c-menu').close(); history.replaceState(null, '', location.pathname); P.show('start'); document.querySelector('input[name=mode][value=campaign]').checked = true; document.querySelector('input[name=mode]').dispatchEvent(new Event('change')); });
+  $('c-menu-btn').addEventListener('click', () => {
+    $('c-menu-seed').textContent = `${online ? `Room ${online.code} · ` : ''}${me().name} · seed ${st.seed} · ${st.timeline === 'history' ? 'history as it happened' : 'a history of chance'}`;
+    $('c-abandon-btn').hidden = !!online;
+    $('c-leave-btn').textContent = online ? 'Leave the room' : 'Back to the title page';
+    $('c-menu-note').textContent = online ? 'Reload, or come back with the room\'s link: the century is rebuilt from the room\'s log.' : 'Saved after every move: close the page and continue later.';
+    $('c-menu').showModal();
+  });
+  $('c-leave-btn').addEventListener('click', () => {
+    $('c-menu').close();
+    if (online) { online.leave(); return; }
+    history.replaceState(null, '', location.pathname); P.show('start'); document.querySelector('input[name=mode][value=campaign]').checked = true; document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
+  });
   $('c-abandon-btn').addEventListener('click', () => {
     const b = $('c-abandon-btn');
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Abandon it: the save is lost'; return; }
@@ -156,7 +265,7 @@ function bind() {
   $('c-confirm-btn').addEventListener('click', () => { if (ui.pending !== null) hang(ui.pending); });
   $('c-cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });
   $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline }));
-  $('c-title-btn').addEventListener('click', () => { history.replaceState(null, '', location.pathname); P.show('start'); });
+  $('c-title-btn').addEventListener('click', () => { if (online) { online.leave(); return; } history.replaceState(null, '', location.pathname); P.show('start'); });
   addEventListener('resize', () => { if (st && !$('campaign').hidden) render(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.selected !== null || ui.moving !== null) && !$('detail').open) { ui.selected = null; ui.moving = null; ui.pending = null; render(); } });
 }
@@ -179,6 +288,7 @@ function render() {
     if (b.dataset.tab === 'auction') b.innerHTML = `The auction${Object.keys(st.lots.reduce((a, l) => (l.bids[SEAT] ? { ...a, x: 1 } : a), {})).length ? ' <b class="badge quiet">bid</b>' : ''}`;
     if (b.dataset.tab === 'world') b.innerHTML = `The world${me().expeditions.length ? ` <b class="badge quiet">${me().expeditions.length}</b>` : ''}`;
   }
+  renderOnline();
   for (const p of document.querySelectorAll('#campaign .tab-panel')) p.hidden = p.dataset.panel !== ui.tab;
   $('c-tray').hidden = ui.tab !== 'museum';
   $('campaign').classList.toggle('no-tray', ui.tab !== 'museum');
@@ -187,12 +297,14 @@ function render() {
   else if (ui.tab === 'auction') renderAuction();
   else if (ui.tab === 'ledger') renderLedger();
   else if (ui.tab === 'timeline') renderTimeline();
+  else if (ui.tab === 'others' && online) renderOthers();
 }
 
 function renderBar() {
   const m = me();
   $('c-museum').textContent = m.name;
-  $('c-turn').innerHTML = `<span class="anno">Anno ${roman(st.year)}</span> <span>${yearsOf(st.turn)}</span> <span class="of">· turn ${st.turn + 1} of ${CW.turns}</span>`;
+  $('c-turn').innerHTML = `<span class="anno">Anno ${roman(st.year)}</span> <span>${yearsOf(st.turn)}</span> <span class="of">· turn ${st.turn + 1} of ${CW.turns}</span>${online ? '<span class="o-clock" id="o-clock"></span>' : ''}`;
+  if (online) online.tick();
   const q = c.quality(st, SEAT);
   $('c-stats').innerHTML = `
     <span title="Money"><i>£</i>${num(m.money)}</span>
@@ -763,7 +875,7 @@ function renderAuction() {
   }).join('');
   $('c-auction').innerHTML = `
     <header class="auction-head"><h2>The saleroom, ${yearsOf(st.turn)}</h2>
-      <p class="hint">Sealed bids, opened at the end of the turn: the highest wins and pays the second-highest bid and a step (${pc(CW.auction.increment)} of the estimate), or the reserve. A bid is not paid unless it wins, but you must have the money then. You have ${money(m.money)}; prices are ${st.world.prices >= 1 ? 'up' : 'down'} to ${pc(st.world.prices)} of their old level.</p></header>
+      <p class="hint">Sealed bids, opened at the end of the turn: the highest wins and pays the second-highest bid and a step (${pc(CW.auction.increment)} of the estimate), or the reserve. A bid is not paid unless it wins, but you must have the money then. You have ${money(m.money)}; prices are ${st.world.prices >= 1 ? 'up' : 'down'} to ${pc(st.world.prices)} of their old level.${online && online.table.size > 1 ? ' The other curators bid too, sealed like yours: the odds below cannot know their bids.' : ''}</p></header>
     <div class="lots">${lots || '<p class="hint">Nothing is offered this turn.</p>'}</div>
     ${last ? `<section class="panel last-lots"><h3>Last turn's sale</h3><ul>${last}</ul></section>` : ''}`;
   const update = (i, val) => {
@@ -940,6 +1052,8 @@ function fillNews(opts) {
 
 function showEnd() {
   P.show('c-end');
+  $('c-again-btn').hidden = !!online;
+  $('c-title-btn').textContent = online ? 'Leave the room' : 'The title page';
   const f = st.final;
   const mine = f.find((r) => r.seat === SEAT);
   $('c-end-title').textContent = mine.rank || 'A museum';
@@ -947,10 +1061,25 @@ function showEnd() {
   $('c-epilogue').innerHTML = c.epilogue(st, SEAT).map((x) => `<p>${esc(x.text)}</p>`).join('');
   const parts = (r) => r.parts;
   $('c-standings').innerHTML = `<table><thead><tr><th>Museum</th><th>Quality</th><th><span class="long">Visitors</span><span class="short">Visit.</span></th><th><span class="long">Reputation</span><span class="short">Rep.</span></th><th>Breadth</th><th>Money</th><th>Standing</th></tr></thead><tbody>
-    ${f.map((r, k) => `<tr class="${k === 0 ? 'first' : ''} ${r.seat === SEAT ? 'mine' : ''}"><td>${esc(r.name)}</td><td>${num(parts(r).quality)}</td><td title="${num(r.visitors)} visitors">${num(parts(r).visitors)}</td><td title="reputation ${r.reputation}">${num(parts(r).reputation)}</td><td title="${r.cultures} cultures, ${r.kinds} kinds">${num(parts(r).breadth)}</td><td title="${money(r.money)}">${num(parts(r).money)}</td><td class="total">${num(r.standing)}</td></tr>`).join('')}
+    ${f.map((r, k) => `<tr class="${k === 0 ? 'first' : ''} ${r.seat === SEAT ? 'mine' : ''}"><td>${esc(r.name)}${online && r.seat < online.table.size && online.table.names[r.seat] ? ` <small>${esc(online.nameOf(r.seat))}</small>` : ''}</td><td>${num(parts(r).quality)}</td><td title="${num(r.visitors)} visitors">${num(parts(r).visitors)}</td><td title="reputation ${r.reputation}">${num(parts(r).reputation)}</td><td title="${r.cultures} cultures, ${r.kinds} kinds">${num(parts(r).breadth)}</td><td title="${money(r.money)}">${num(parts(r).money)}</td><td class="total">${num(r.standing)}</td></tr>`).join('')}
   </tbody></table>
   <p class="hint">Standing = quality + visitors × ${CW.final.visitors} + reputation × ${CW.final.reputation} + (cultures + kinds held) × ${CW.final.breadth} + money × ${CW.final.money}. You welcomed ${num(mine.visitors)} visitors in a century; you hold ${mine.works} works from ${mine.cultures} cultures${mine.spoils ? `, ${mine.spoils} of them spoils` : ''}.</p>`;
   const gal = $('c-end-museum');
   gal.innerHTML = '<section class="gallery"><h2>The museum in 1850</h2><div class="plan-wrap"><div class="plan" id="c-end-plan"></div></div></section>';
   renderPlan($('c-end-plan'), { interactive: false });
+  // Online: the other curators' museums too.
+  if (online) {
+    for (let s = 0; s < online.table.size; s++) {
+      if (s === SEAT) continue;
+      const sec = el('section', { class: 'gallery' });
+      sec.style.setProperty('--c', online.cabinet(s).colour);
+      const h = el('h2', {}, online.crest(s), ` ${st.museums[s].name} in 1850`);
+      const wrap = el('div', { class: 'plan-wrap' });
+      const plan = el('div', { class: 'plan' });
+      wrap.append(plan);
+      sec.append(h, el('p', { class: 'gal-sub' }, `${online.nameOf(s) !== st.museums[s].name ? `${online.nameOf(s)} · ` : ''}${online.who(s)}`), wrap);
+      gal.append(sec);
+      renderPlan(plan, { interactive: false, museum: st.museums[s], seat: s });
+    }
+  }
 }

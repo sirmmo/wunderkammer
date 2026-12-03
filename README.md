@@ -11,8 +11,9 @@ Play: https://ingmmo.com/wunderkammer/ · Engine: [OpenCurator](https://ingmmo.c
 
 ## How to play
 
-Alone, against a target; or two to four curators on one device, passing it between turns behind a
-curtain. A game is four rounds of five picks, and fills the cabinet's twenty places.
+Alone, against a target; two to four curators on one device, passing it between turns behind a
+curtain; or online, each on their own device (below, *Playing together*). A game is four rounds of
+five picks, and fills the cabinet's twenty places.
 
 - **The draft.** Each round, every curator is dealt a hand of seven works. Take one and hang it on
   an empty place of your cabinet, then pass the rest on: to the left in the first round, to the
@@ -75,6 +76,52 @@ credit for its image.
 The game is saved after every move (its seed and its moves) and can be continued; the same seed
 deals the same game.
 
+## Playing together
+
+*Play online…* on the title page, each curator on their own device, through the
+[Lilienstern room server](https://github.com/sirmmo/lilienstern/tree/main/crates/lilienstern-server)
+(`wss://lilienstern.fantasymaps.org/ws`). It plays both modes; the title page's choice (a game, or
+the campaign) says which.
+
+- **The room.** *Open a room* with your name: two to four cabinets, how the computer's curators
+  play (masters, collectors, magpies or novices: the simulator's planner, goals, greedy and random
+  strategies), the pace (no time limit, 30 seconds, a minute or two minutes a pick) and the seed.
+  You get a code and a link (`?join=CODE`); friends type the code or open the link.
+- **The lobby.** Each person signs their name and sits at a cabinet: the Ashmolean (Oxford), the
+  Royal Kunstkammer (Copenhagen), the Palazzo Poggi (Bologna), the Kunsthaus (Kassel), each with its
+  colour and crest. The host can change the pace, and begins; empty cabinets are the computer's.
+- **The draft is simultaneous.** Each pick, everyone chooses a work from their hand and where to
+  hang it; the bar shows who has chosen. When all have (or the clock runs out), every pick is hung at
+  once and the hands pass: left, then right, by round, as at one table. A pick the clock overtakes
+  is made for the curator: the move that scores most now, the same in every browser. The
+  once-a-game rehang is there too.
+- **What you see.** Your cabinet, and the others' (a click on their name in the bar): works on the
+  walls are public. Your hand is yours alone, as in a real draft. The goal cards, the Salon's vogue
+  and every curator's score, live. At the end the exhibition ranks every cabinet, each shown as a
+  gallery.
+- **Coming back.** A reload, or a dropped line, rebuilds the game from the room's log, a pick
+  already chosen and all. A curator who leaves for good can be replaced by the computer (the host's
+  menu: *… has left: let the computer curate*); someone else can take a cabinet over from the lobby.
+- **The campaign online.** With *The campaign* chosen: two to four museums in the same century, with
+  all, some or none of the three rival museums, history as it happened or by chance, and three, five
+  or ten minutes a turn (or no limit). Every curator's turn happens at once: hanging, building,
+  lending, selling, bidding, sending expeditions, answering requests. *End the turn* says you are
+  done; when everyone is (or the clock runs out) one step resolves it for all: sealed bids opened
+  together, people against each other and the rivals; expeditions to the same region sharing its
+  works (the nearest first, then by seat); the timeline's events. Each sees their own ledger; *The
+  others* shows the other museums as visitors do. A museum whose curator left is run by the
+  computer.
+- **Everyone plays the same game.** The server keeps the commands in order and sends them to
+  everyone; every browser runs the engine (OpenCurator's table) on them. After each pick, or turn,
+  every browser sends a fingerprint of its game, and the server has everyone replay the log if they
+  differ. A hand is private in the page, not from a determined player: every browser runs the
+  whole game.
+- **Alone and at one table** the game is as it was: saved on the device, its seeds dealing as
+  before.
+
+`?server=ws://127.0.0.1:8080/ws` plays on another room server (a local one, for testing:
+`LIL_ADDR=127.0.0.1:8080 LIL_DATA= cargo run -p lilienstern-server` in Lilienstern).
+
 ## The works
 
 2,000 real works, every one made by 1750, from collections that give their data to everyone
@@ -117,7 +164,8 @@ Salon. The campaign's tables are in `game/campaign.toml` (included from `game.to
 rules in `game/campaign.gbx`, its history in `game/history.cur`, a museum's fortunes in
 `game/museum.cur`, and the texts of every card (each with its fictional twin) in
 `game/campaign.json`. The page (`index.html`, `style.css`, `js/`; the campaign's in
-`js/campaign.js`) only shows the engine's state and sends the player's commands.
+`js/campaign.js`, online play in `js/online.js` and `js/net.js`) only shows the engine's state and
+sends the player's commands.
 
 ```sh
 npm test                                              # the data, the game folder, whole games, replays, balance
@@ -155,11 +203,12 @@ is measured with OpenCurator's simulator: see
 
 ## Roadmap
 
-This is the first of three phases ([OpenCurator's roadmap](https://ingmmo.com/opencurator/roadmap.html)):
+Three phases, all built ([OpenCurator's roadmap](https://ingmmo.com/opencurator/roadmap.html)):
 
 1. **The simple game**: rounds, a draft, rooms where tags combine; solo and pass-and-play.
-2. **The long campaign, 1750 to 1850** (this too): a museum's century, above.
-3. **Online play** on the Lilienstern room server: each curator's commands, replayed by everyone.
+2. **The long campaign, 1750 to 1850**: a museum's century, above.
+3. **Online play** on the Lilienstern room server (this too): the quick game and the campaign,
+   each curator's commands replayed by everyone; see *Playing together*.
 
 ## Licence
 

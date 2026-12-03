@@ -3,12 +3,14 @@
 // has its own module (campaign.js), which borrows the work's card from here. The rules are all
 // OpenCurator's (vendor/opencurator), configured by game/; this file only shows them and sends
 // the player's commands. The game in progress is saved (its seed, setup and commands) after
-// every move and replayed on return.
+// every move and replayed on return. Online (js/online.js) the same page draws a room's game:
+// `online` is then the room's handle, and the curator's moves go to the room instead.
 import { engineFromUrl } from '../vendor/opencurator/src/browser.js';
 import { keepForOffline } from './install.js';
 import { el, esc, roman, fmtDate } from './util.js';
 import { initAssets, imageUrl, rawRecord, assetUrls } from './assets.js';
 import { initCampaign } from './campaign.js';
+import { initOnline } from './online.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
@@ -18,6 +20,8 @@ const touchy = matchMedia('(hover: none), (pointer: coarse)');
 
 let engine = null;
 let campaign = null;
+let together = null;   // online play (js/online.js)
+let online = null;     // the room's game, while one is played here
 let W = null;
 let st = null;
 const ui = { seat: 0, viewing: 0, selected: null, hover: null, pending: null, swap: null, shownSeat: null, lastHung: null };
@@ -35,6 +39,12 @@ const img = (w) => imageUrl(w);   // from the packs (js/assets.js)
 const goalDef = (id) => W.goals.find((g) => g.id === id);
 const themeDef = (id) => W.themes.find((t) => t.id === id);
 const solo = () => st.players.length === 1;
+/** A seat's name: its curator's, online, else the name given at the table. */
+const nameOf = (seat) => (online ? online.nameOf(seat) : st.players[seat].name);
+/** A seat's cabinet in a title: "Anna's cabinet"; online, a cabinet nobody has signed goes by its own name. */
+const cabinetOf = (seat) => (online && !online.table.names[seat] ? online.cabinet(seat).name : `${nameOf(seat)}'s cabinet`);
+/** Whether a seat has made its pick this turn. */
+const hasPicked = (seat) => (online ? online.hasChosen(seat) : !!st.taken[seat]);
 
 function chip(facet, value, extra = '') {
   return `<span class="chip ${facet} ${extra}" title="${esc(facetLabel(facet))}"><span>${esc(label(facet, value))}</span></span>`;
@@ -98,7 +108,8 @@ function writeSave() {
 }
 
 function show(id) {
-  for (const s of ['start', 'play', 'curtain', 'end', 'campaign', 'c-end']) $(s).hidden = s !== id;
+  for (const s of ['start', 'play', 'curtain', 'end', 'campaign', 'c-end', 'lobby']) $(s).hidden = s !== id;
+  document.body.classList.toggle('is-online', !!together?.ctrl && ['play', 'end', 'campaign', 'c-end'].includes(id));
   if (id === 'play') requestAnimationFrame(fit);
 }
 
@@ -128,6 +139,14 @@ function resume(saved) {
 /** Whose turn now: the curtain first when the device changes hands; the end when it is over. */
 function proceed() {
   if (st.over) { showEnd(); return; }
+  if (online) {
+    ui.seat = online.seat;
+    if (ui.viewing >= st.players.length) ui.viewing = ui.seat;
+    ui.shownSeat = ui.seat;
+    show('play');
+    render();
+    return;
+  }
   const seat = engine.waiting(st)[0];
   ui.seat = seat;
   ui.viewing = seat;
@@ -155,7 +174,12 @@ function drawBack() {
 function hang(cell) {
   const seat = ui.seat;
   const id = ui.selected;
-  if (id === null || st.over || st.taken[seat] || st.museums[seat].cells[cell] !== null) return;
+  if (id === null || st.over || hasPicked(seat) || st.museums[seat].cells[cell] !== null) return;
+  if (online) {
+    if (online.hang(id, cell)) { ui.selected = null; ui.pending = null; ui.hover = null; ui.viewing = seat; }
+    render();
+    return;
+  }
   const round = st.round;
   const p = engine.preview(st, seat, id, cell);
   engine.take(st, seat, id, cell);
@@ -187,14 +211,24 @@ function render() {
   fit();
 }
 
+const STATUS = { chosen: 'has chosen', choosing: 'is choosing', computer: 'the computer', away: 'away', done: 'done' };
+
 function renderBar() {
   $('turn').textContent = `Round ${roman(st.round + 1)} of ${roman(W.draft.rounds)} · pick ${st.pick + 1} of ${W.draft.picks}`;
+  if (online) { $('turn').append(el('span', { class: 'o-clock', id: 'o-clock', 'aria-label': 'Time left for this pick' })); online.tick(); }
   const nav = $('curators');
   nav.replaceChildren();
   if (solo()) return;
   st.players.forEach((p, seat) => {
-    const b = el('button', { type: 'button', 'aria-pressed': String(seat === ui.viewing), title: `See ${p.name}'s cabinet` });
-    b.innerHTML = `${esc(p.name)}<b>${engine.score(st, seat).total}</b>`;
+    const name = nameOf(seat);
+    const status = online ? online.status(seat) : null;
+    const b = el('button', { type: 'button', 'aria-pressed': String(seat === ui.viewing), title: online ? `${name} (${online.cabinet(seat).name}) ${STATUS[status]}: see the cabinet` : `See ${name}'s cabinet`, 'data-seat': seat });
+    if (online) {
+      b.classList.add('o-seat', status);
+      if (seat === online.seat) b.classList.add('me');
+      b.style.setProperty('--c', online.cabinet(seat).colour);
+      b.append(online.crest(seat), el('span', { class: 'o-name' }, name), el('b', {}, String(engine.score(st, seat).total)), el('i', { class: 'o-mark', 'aria-label': STATUS[status] }));
+    } else b.innerHTML = `${esc(name)}<b>${engine.score(st, seat).total}</b>`;
     b.addEventListener('click', () => { ui.viewing = seat; ui.pending = null; render(); });
     nav.append(b);
   });
@@ -233,6 +267,7 @@ function renderPlan(root, seat, { interactive = false, mark = null } = {}) {
     for (const e of preview.edges) lit.set(e.a === at ? e.b : e.a, 'match');
   }
   const estimates = interactive && ui.selected !== null && ui.swap === null ? estimateAll(seat) : null;
+  const mine = online && interactive ? online.chosen(seat) : null;   // online: this curator's pick, until the step hangs it
   for (let y = 0; y < G.height; y++) {
     for (let x = 0; x < G.width; x++) {
       const i = G.at[y * G.width + x];
@@ -257,6 +292,13 @@ function renderPlan(root, seat, { interactive = false, mark = null } = {}) {
           if (interactive && ui.swap) return pickSwap(i);
           openDetail(id);
         });
+      } else if (mine && mine.cell === i) {
+        btn.classList.add('chosen');
+        btn.setAttribute('aria-label', `${work(mine.work).title}: chosen, hung when everyone has chosen`);
+        const f = el('div', { class: 'frame ghosted' });
+        f.append(el('img', { src: img(work(mine.work)), alt: '' }));
+        btn.append(f, el('span', { class: 'chosen-tag' }, 'chosen'));
+        btn.addEventListener('click', () => openDetail(mine.work));
       } else {
         btn.setAttribute('aria-label', `${c.room >= 0 ? G.rooms[c.room].name : 'A place'}, empty`);
         if (interactive && ui.selected !== null && ui.swap === null) {
@@ -364,16 +406,18 @@ function renderHand() {
   const seat = ui.seat;
   const hand = $('hand');
   const viewingOther = ui.viewing !== seat;
-  $('hand-title').textContent = solo() ? 'The dealer offers' : `${st.players[seat].name}'s hand`;
+  const mine = online ? online.chosen(seat) : null;
+  $('hand-title').textContent = solo() ? 'The dealer offers' : online ? 'Your hand' : `${st.players[seat].name}'s hand`;
   $('hand-note').textContent = viewingOther
-    ? `You are looking at ${st.players[ui.viewing].name}'s cabinet.`
+    ? `You are looking at ${online ? cabinetOf(ui.viewing).replace(/^The /, 'the ') : `${nameOf(ui.viewing)}'s cabinet`}.${online ? ' Your hand is below; theirs is theirs alone.' : ''}`
     : ui.swap ? 'Choose two hung works to exchange.'
+    : mine ? waitingNote()
       : ui.selected ? (touchy.matches ? 'Tap a place to see what it brings, then tap again.' : 'Choose a place: each shows what it would bring.')
         : solo() ? 'Take one work; the rest are sold off.' : `Take one; the rest pass to the ${engine.passDirection(st) > 0 ? 'left' : 'right'}.`;
   hand.replaceChildren();
   for (const id of st.hands[seat]) {
     const w = work(id);
-    const card = el('div', { class: 'card', role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id), 'data-work': id });
+    const card = el('div', { class: `card${mine ? (mine.work === id ? ' picked' : ' spent') : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id || (!!mine && mine.work === id)), 'data-work': id });
     card.innerHTML = `<div class="pic"><img src="${esc(img(w))}" alt="" decoding="async"></div>
       <h4>${esc(w.title)}</h4>
       <p class="by">${esc(w.maker === 'unknown' ? 'Maker unknown' : w.maker)} · ${esc(fmtDate(w))}</p>
@@ -388,8 +432,15 @@ function renderHand() {
   renderConfirm();
 }
 
+/** Online, once this curator has chosen: who the pick waits for. */
+function waitingNote() {
+  const w = online.waitingFor.map(nameOf);
+  const list = w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0];
+  return w.length ? `Chosen. Waiting for ${list}…` : 'Chosen. The works are being hung…';
+}
+
 function select(id) {
-  if (st.over || st.taken[ui.seat]) return;   // hung already: the curtain is coming
+  if (st.over || hasPicked(ui.seat)) return;   // hung already (at one table, the curtain is coming)
   if (ui.viewing !== ui.seat) { ui.viewing = ui.seat; }
   ui.swap = null;
   ui.selected = ui.selected === id ? null : id;
@@ -417,13 +468,20 @@ function renderSide() {
   sb.disabled = m.swaps < 1 || ui.viewing !== ui.seat || m.cells.filter(Boolean).length < 2;
   sb.textContent = ui.swap ? 'Cancel the rehang' : 'Rehang two works';
   $('swap-note').textContent = m.swaps > 0 ? `Once a game: exchange two hung works. ${m.swaps} left.` : 'You have rehung your cabinet once already.';
-  $('plan-title').textContent = solo() ? 'Your cabinet' : `${st.players[ui.viewing].name}'s cabinet`;
+  $('plan-title').textContent = solo() || (online && ui.viewing === online.seat) ? 'Your cabinet' : cabinetOf(ui.viewing);
+  if (online) $('plan-title').title = online.cabinet(ui.viewing).name;
 }
 
 function renderPreview() {
   const box = $('preview');
   const seat = ui.seat;
   const at = ui.pending ?? ui.hover;
+  const mine = online && ui.viewing === seat ? online.chosen(seat) : null;
+  if (mine && !ui.swap) {
+    $('plan-note').textContent = `“${work(mine.work).title.slice(0, 48)}” is chosen`;
+    box.innerHTML = `<span class="hint">It is hung when every curator has chosen. Meanwhile, visit the others' cabinets above.</span>`;
+    return;
+  }
   if (ui.viewing !== seat || ui.selected === null) {
     $('plan-note').textContent = ui.viewing !== seat ? 'A visit: you cannot hang anything here.' : '';
     box.innerHTML = ui.viewing === seat && !ui.swap ? `<span class="hint">${touchy.matches ? 'Tap' : 'Choose'} a work from your hand${touchy.matches ? '' : ', or drag it onto the plan'}.</span>` : '';
@@ -495,9 +553,10 @@ function pickSwap(i) {
   else ui.swap.push(i);
   if (ui.swap.length === 2) {
     const [a, b] = ui.swap;
+    ui.swap = null;
+    if (online) { online.swap(a, b); render(); return; }
     engine.swap(st, ui.seat, a, b);
     writeSave();
-    ui.swap = null;
     toast('Rehung.');
   }
   render();
@@ -588,18 +647,24 @@ function showEnd() {
     $('end-sub').textContent = `${r.beaten ? 'The target of' : 'Short of the target of'} ${r.target}. ${r.rank ? `Visitors call it ${r.rank.replace(/^A /, 'a ')}.` : ''}`;
   } else {
     const win = stand[0];
-    $('end-title').textContent = `${win.name}'s cabinet carries the day`;
-    $('end-sub').textContent = stand[1] && stand[1].total === win.total ? `Tied on ${win.total} points; won on ${tieReason(stand[0], stand[1])}.` : `With ${win.total} points.`;
+    $('end-title').textContent = online && win.seat === online.seat ? 'Your cabinet carries the day' : `${cabinetOf(win.seat)} carries the day`;
+    const where = online ? (online.table.names[win.seat] ? `, at ${online.cabinet(win.seat).name} in ${online.cabinet(win.seat).city}` : `, in ${online.cabinet(win.seat).city}`) : '';
+    $('end-sub').textContent = stand[1] && stand[1].total === win.total ? `Tied on ${win.total} points; won on ${tieReason(stand[0], stand[1])}.` : `With ${win.total} points${where}.`;
   }
-  $('standings').innerHTML = `<table><thead><tr><th>Curator</th><th><span class="long">Neighbours</span><span class="short">Edges</span></th><th><span class="long">Sequences</span><span class="short">Lines</span></th><th>Rooms</th><th>Goals</th><th>Vogue</th><th>Total</th></tr></thead><tbody>
-    ${stand.map((r, k) => `<tr class="${k === 0 ? 'first' : ''}"><td>${esc(r.name)}</td><td>${r.adjacency}</td><td>${r.sequences}</td><td>${r.rooms}</td><td>${r.goals}</td><td>${r.fashion}</td><td class="total">${r.total}</td></tr>`).join('')}
+  const ORD = ['1st', '2nd', '3rd', '4th'];
+  const sub = (seat) => (online.table.names[seat] ? `${online.cabinet(seat).name}${online.table.isComputer(seat) ? ' · now the computer' : ''}` : `${online.cabinet(seat).city} · ${online.who(seat)}`);
+  const who = (r) => (online ? `<span class="who-wrap"><span class="crest" style="--c:${online.cabinet(r.seat).colour}" aria-hidden="true">${esc(online.cabinet(r.seat).crest)}</span><span class="who-name"><b class="place-short">${ORD[r.place - 1] || r.place}</b> ${esc(nameOf(r.seat))}${r.seat === online.seat ? ' <small>(you)</small>' : ''}<small class="cab">${esc(sub(r.seat))}</small></span></span>` : esc(r.name));
+  $('standings').innerHTML = `<table><thead><tr>${solo() ? '' : '<th class="place"></th>'}<th class="curator">Curator</th><th><span class="long">Neighbours</span><span class="short">Edges</span></th><th><span class="long">Sequences</span><span class="short">Lines</span></th><th>Rooms</th><th>Goals</th><th>Vogue</th><th>Total</th></tr></thead><tbody>
+    ${stand.map((r, k) => `<tr class="${k === 0 ? 'first' : ''}${online && r.seat === online.seat ? ' me' : ''}">${solo() ? '' : `<td class="place">${ORD[r.place - 1] || r.place}</td>`}<td class="who">${who(r)}</td><td>${r.adjacency}</td><td>${r.sequences}</td><td>${r.rooms}</td><td>${r.goals}</td><td>${r.fashion}</td><td class="total">${r.total}</td></tr>`).join('')}
   </tbody></table>`;
   const gal = $('galleries');
   gal.replaceChildren();
   for (const r of stand) {
     const combos = bestCombos(r.score, r.seat);
     const sec = el('section', { class: 'gallery' });
-    sec.innerHTML = `<h2>${esc(solo() ? 'Your cabinet' : `${r.name}'s cabinet`)}</h2><p class="gal-sub">${r.total} points · the best of it outlined in gold</p>`;
+    if (online) sec.style.setProperty('--c', online.cabinet(r.seat).colour);
+    const title = solo() || (online && r.seat === online.seat) ? 'Your cabinet' : cabinetOf(r.seat);
+    sec.innerHTML = `<h2>${online ? `<span class="crest" aria-hidden="true">${esc(online.cabinet(r.seat).crest)}</span> ` : ''}${esc(title)}</h2><p class="gal-sub">${solo() ? '' : `${['First', 'Second', 'Third', 'Fourth'][r.place - 1]} · `}${r.total} points${online ? ` · ${esc(online.cabinet(r.seat).name)}, ${esc(online.cabinet(r.seat).city)}` : ''} · the best of it outlined in gold</p>`;
     const wrap = el('div', { class: 'plan-wrap' });
     const plan = el('div', { class: 'plan' });
     wrap.append(plan);
@@ -614,6 +679,9 @@ function showEnd() {
     ul.innerHTML = combos.slice(0, 5).map((c) => `<li><b>+${c.points}</b><span>${esc(c.text)}</span><span class="thumbs">${c.cells.slice(0, 5).map((cell) => `<img src="${esc(img(work(st.museums[r.seat].cells[cell])))}" alt="">`).join('')}</span></li>`).join('');
     sec.append(ul);
   }
+  $('again-btn').hidden = !!online;
+  $('same-btn').hidden = !!online;
+  $('end-title-btn').hidden = !online;
 }
 
 function tieReason(a, b) {
@@ -666,9 +734,15 @@ async function boot() {
   $('cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });
   $('side-btn').addEventListener('click', () => $('side').classList.toggle('open'));
   $('side').addEventListener('click', (e) => { if (e.target === $('side')) $('side').classList.remove('open'); });
-  $('menu-btn').addEventListener('click', () => { $('menu-seed').textContent = `Seed: ${st.seed}`; $('menu').showModal(); });
+  $('menu-btn').addEventListener('click', openMenu);
   $('keep-btn').addEventListener('click', keepAll);
-  $('quit-btn').addEventListener('click', () => { $('menu').close(); try { localStorage.removeItem(SAVE); } catch { /* */ } location.href = location.pathname; });
+  $('quit-btn').addEventListener('click', () => {
+    $('menu').close();
+    if (online) { online.leave(); return; }
+    try { localStorage.removeItem(SAVE); } catch { /* */ }
+    location.href = location.pathname;
+  });
+  $('end-title-btn').addEventListener('click', () => { if (online) online.leave(); else showStart(); });
   $('rules-btn').addEventListener('click', () => { $('menu').close(); location.href = `${location.pathname}#rules`; showStart(); document.querySelector('.leaf').open = true; });
   $('again-btn').addEventListener('click', () => { $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`; begin({ seed: $('seed').value, players: st.players.map((p) => p.name) }); });
   $('same-btn').addEventListener('click', () => begin({ seed: st.seed, players: st.players.map((p) => p.name) }));
@@ -685,12 +759,43 @@ async function boot() {
   }
   W = engine.world;
   campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast });
+  together = initOnline({
+    engine, show, toast, label, campaign,
+    enterOnline(ctrl) {
+      online = ctrl;
+      st = ctrl.st;
+      Object.assign(ui, { seat: ctrl.seat, viewing: ctrl.seat, selected: null, hover: null, pending: null, swap: null, shownSeat: ctrl.seat, lastHung: null });
+      if ($('menu').open) $('menu').close();
+      proceed();
+    },
+    refresh(opts = {}) {
+      if (!online || !st) return;
+      if (opts.step) {
+        const mine = opts.step.picks.find((p) => p.seat === online.seat);
+        if (mine) ui.lastHung = { seat: online.seat, cell: mine.cell };
+        ui.swap = null;
+      }
+      if (ui.selected !== null && !st.hands[ui.seat].includes(ui.selected)) { ui.selected = null; ui.pending = null; ui.hover = null; }
+      if (!$('play').hidden) render();
+      if ($('menu').open) renderMenuOnline();
+    },
+    showEnd,
+    leaveOnline() {
+      online = null;
+      st = null;
+      campaign?.offline();
+      document.body.classList.remove('is-online');
+      if ($('menu').open) $('menu').close();
+      showStart();
+    },
+  });
   $('loading').textContent = `${engine.deck.length.toLocaleString('en')} works from the world's collections, ready.`;
   window.WavedashHook?.ready();
   keepForOffline();
   const saved = readSave();
   $('resume').hidden = !saved;
   const q = new URLSearchParams(location.search);
+  if (q.get('join')) { together.join(q.get('join'), true); return; }
   if (q.get('seed')) $('seed').value = q.get('seed');
   if (q.get('players')) {
     const players = q.get('players').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
@@ -716,10 +821,37 @@ function showStart() {
   show('start');
 }
 
+/** The menu: online, the room's code, and for the host the clock and the seats of curators who left. */
+function openMenu() {
+  $('menu-seed').textContent = online ? `Room ${online.code} · seed ${st.seed}` : `Seed: ${st.seed}`;
+  $('quit-btn').textContent = online ? 'Leave the room' : 'Leave this game';
+  renderMenuOnline();
+  $('menu').showModal();
+}
+
+function renderMenuOnline() {
+  const box = $('menu-online');
+  box.replaceChildren();
+  box.hidden = !online;
+  if (!online) return;
+  box.append(el('p', { class: 'hint' }, 'Reload, or come back with the room\'s link: the game is rebuilt from the room\'s log.'));
+  if (!online.owner) return;
+  box.append(el('button', { type: 'button', class: 'btn small', id: 'pause-btn' }, online.paused ? 'Start the clock again' : 'Pause the clock'));
+  box.lastChild.addEventListener('click', () => { online.pause(); $('menu').close(); });
+  for (const seat of online.away) {
+    if (seat === online.seat) continue;
+    const b = el('button', { type: 'button', class: 'btn small' }, `${nameOf(seat)} has left: let the computer curate`);
+    b.addEventListener('click', () => { online.release(seat); $('menu').close(); });
+    box.append(b);
+  }
+}
+
 // For tests and the curious: the engine, the state, and the moves.
 window.__wunderkammer = {
   get engine() { return engine; },
   get state() { return st; },
+  get online() { return online; },
+  get together() { return together; },
   get ui() { return ui; },
   get campaign() { return campaign; },
   select, hang, drawBack, openDetail,

@@ -66,6 +66,10 @@
         <button type="button" class="btn" id="resume" hidden>Continue the game</button>
         <button type="button" class="btn" id="c-resume" hidden>Continue the campaign</button>
       </div>
+      <div class="online-call">
+        <span class="online-or">or, each on their own device</span>
+        <button type="button" class="btn" id="o-open">Play online…</button>
+      </div>
       <p class="loading" id="loading" role="status">Unpacking the crates…</p>
     </form>
   </div>
@@ -80,6 +84,7 @@
         <li>A finished room scores its best <b>theme</b>: all one culture, one subject across three ages, no two of a kind…</li>
         <li>Three <b>goal cards</b> are dealt face up; anyone who meets one scores it. At the end, the three tags <b>in vogue</b> at home score a point for every work that carries one.</li>
         <li>A hung work stays put, but once a game you may <b>rehang</b> two of them.</li>
+        <li><b>Online</b> (<i>Play online…</i>), each on their own device: open a room and send its link, or join with a code. Everyone drafts at once: choose a work and its place; when all have, or the clock runs out, every pick is hung and the hands pass. The bar shows who has chosen and every score; click a name to visit that cabinet. A pick the clock overtakes is made for you, where it scores most. Empty cabinets are the computer's.</li>
       </ol>
     </details>
     <details class="leaf" id="campaign-rules">
@@ -92,6 +97,7 @@
         <li><b>Expeditions</b> cross the world's routes to a region and bring back works made there, by the year it is: with permission (slower, dearer) or as <b>spoils</b> (cheap and fast, at a cost in reputation, and their owners will ask for them back). Every route has its risk; the map shows the odds.</li>
         <li>Three lots a turn at the <b>auction</b>, against the rival museums' agents: a sealed bid; the highest pays the second bid and a step.</li>
         <li>History brings openings, wars, fashions and claims. In 1850 the century is judged: quality, visitors, reputation, the breadth of the collection.</li>
+        <li><b>Online</b>, two to four museums share the century: every curator's turn happens at once, and when all have ended it the turn resolves for everyone. Bids are sealed against each other and the rivals; two expeditions to one region share its works, the nearer first. <i>The others</i> shows their museums.</li>
       </ol>
     </details>
     <details class="leaf">
@@ -156,6 +162,11 @@
   </footer>
 </section>
 
+<!-- A room online: who sits where, before the game -->
+<section id="lobby" class="screen lobby" hidden>
+  <div class="lobby-inner" id="lobby-box" aria-live="polite"></div>
+</section>
+
 <!-- Between turns, at one table -->
 <section id="curtain" class="screen curtain" hidden aria-live="assertive">
   <div class="curtain-inner">
@@ -177,6 +188,7 @@
     <div class="actions">
       <button class="btn primary" id="again-btn" type="button">Another game</button>
       <button class="btn" id="same-btn" type="button">The same seed again</button>
+      <button class="btn primary" id="end-title-btn" type="button" hidden>Back to the title page</button>
     </div>
   </div>
 </section>
@@ -195,7 +207,9 @@
     <button role="tab" data-tab="auction">The auction</button>
     <button role="tab" data-tab="ledger">The ledger</button>
     <button role="tab" data-tab="timeline">The timeline</button>
+    <button role="tab" data-tab="others" hidden>The others</button>
     <span class="tabs-gap"></span>
+    <span class="c-curators curators" id="c-curators" hidden></span>
     <button class="btn primary small" id="c-end-turn" type="button">End the turn</button>
   </nav>
   <div class="camp-main">
@@ -211,6 +225,7 @@
     <section class="tab-panel" data-panel="auction" hidden><div class="auction" id="c-auction"></div></section>
     <section class="tab-panel" data-panel="ledger" hidden><div class="ledger" id="c-ledger"></div></section>
     <section class="tab-panel" data-panel="timeline" hidden><div class="timeline" id="c-timeline"></div></section>
+    <section class="tab-panel" data-panel="others" hidden><div class="others" id="c-others"></div></section>
   </div>
   <footer class="tray c-tray" id="c-tray">
     <div class="tray-head">
@@ -256,12 +271,85 @@
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>
   <h2>The campaign</h2>
   <p id="c-menu-seed" class="hint"></p>
-  <p class="hint">Saved after every move: close the page and continue later.</p>
+  <p class="hint" id="c-menu-note">Saved after every move: close the page and continue later.</p>
   <div class="actions column">
     <button class="btn" id="c-rules-btn" type="button">How the campaign works</button>
     <button class="btn" id="c-leave-btn" type="button">Back to the title page</button>
     <button class="btn" id="c-abandon-btn" type="button">Abandon this campaign</button>
   </div>
+</dialog>
+
+<dialog id="o-setup" class="menu-dialog online-dialog" aria-labelledby="o-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <p class="eyebrow">Each on their own device</p>
+  <h2 id="o-title">Play online</h2>
+  <label class="seed o-name">Your name <input id="o-name" maxlength="24" spellcheck="false" autocomplete="nickname" placeholder="as the others will see it"></label>
+  <div class="o-halves">
+    <section class="o-half">
+      <h3>Open a room</h3>
+      <fieldset class="count o-quick">
+        <legend>Cabinets</legend>
+        <label><input type="radio" name="o-seats" value="2"><span>Two</span></label>
+        <label><input type="radio" name="o-seats" value="3"><span>Three</span></label>
+        <label><input type="radio" name="o-seats" value="4" checked><span>Four</span></label>
+      </fieldset>
+      <p class="hint o-quick">Friends sit at the cabinets; the computer's curators take the rest.</p>
+      <fieldset class="count o-camp" hidden>
+        <legend>Museums</legend>
+        <label><input type="radio" name="o-cseats" value="2" checked><span>Two</span></label>
+        <label><input type="radio" name="o-cseats" value="3"><span>Three</span></label>
+        <label><input type="radio" name="o-cseats" value="4"><span>Four</span></label>
+      </fieldset>
+      <p class="hint o-camp" hidden>Each friend runs a museum, all in the same century; every turn happens at once, and resolves for everyone together.</p>
+      <label class="o-field o-camp" hidden>The rival museums
+        <select id="o-rivals">
+          <option value="3" selected>All three: Dresden, the Hermitage, the Vatican</option>
+          <option value="2">Two: Dresden and the Hermitage</option>
+          <option value="1">One: Dresden</option>
+          <option value="0">None: only the curators</option>
+        </select>
+      </label>
+      <label class="o-field o-camp" hidden>History
+        <select id="o-timeline">
+          <option value="history" selected>As it happened</option>
+          <option value="random">A history of chance</option>
+        </select>
+      </label>
+      <label class="o-field o-camp" hidden>Pace
+        <select id="o-tpace">
+          <option value="wait">No time limit</option>
+          <option value="limit-180">Three minutes a turn</option>
+          <option value="limit-300" selected>Five minutes a turn</option>
+          <option value="limit-600">Ten minutes a turn</option>
+        </select>
+      </label>
+      <label class="o-field o-quick">The computer's curators
+        <select id="o-style">
+          <option value="planner">Masters: they plan rooms and goals</option>
+          <option value="goals">Collectors: they chase the goal cards</option>
+          <option value="greedy">Magpies: they take what scores now</option>
+          <option value="random">Novices: they hang as it comes</option>
+        </select>
+      </label>
+      <label class="o-field o-quick">Pace
+        <select id="o-pace">
+          <option value="wait">No time limit</option>
+          <option value="limit-30">30 seconds a pick</option>
+          <option value="limit-60" selected>A minute a pick</option>
+          <option value="limit-120">Two minutes a pick</option>
+        </select>
+      </label>
+      <label class="seed o-field">Seed <input id="o-seed" spellcheck="false" maxlength="40"></label>
+      <div class="actions"><button type="button" class="btn primary" id="o-host">Open a room</button></div>
+    </section>
+    <section class="o-half">
+      <h3>Join a room</h3>
+      <p class="hint">Type the code a friend sent you, or open their link.</p>
+      <label class="seed o-field">Code <input id="o-code" maxlength="8" spellcheck="false" autocapitalize="characters" placeholder="ABCDE"></label>
+      <div class="actions"><button type="button" class="btn" id="o-join">Join</button></div>
+    </section>
+  </div>
+  <p class="error" id="o-error" role="status"></p>
 </dialog>
 
 <dialog id="detail" class="detail" aria-labelledby="detail-title">
@@ -279,6 +367,7 @@
     <button class="btn" id="keep-btn" type="button">Keep every work for offline play</button>
     <button class="btn" id="quit-btn" type="button">Leave this game</button>
   </div>
+  <div id="menu-online" class="menu-online actions column" hidden></div>
   <div class="install-slot" data-button="btn small" data-note="Plays offline, in its own window."></div>
 </dialog>
 

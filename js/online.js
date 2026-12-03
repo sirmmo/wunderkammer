@@ -1,0 +1,574 @@
+// Playing together online, through the Lilienstern game server (js/net.js): the room (open one,
+// or join one by its code or a `?join=CODE` link), the lobby (the cabinets, who sits where, the
+// pace, the seed), and the game itself, which is OpenCurator's table
+// (vendor/opencurator/src/table.js) run by every browser on the room's log.
+//
+// The quick game: one pick is one of the server's days. Each curator chooses a work from their
+// hand and a place for it (`hang`); once the room has it, the page ends the day for them; when
+// all have (or the clock runs out), the step hangs every pick at once and the hands pass. A pick
+// the clock overtakes is made by the table (the best-scoring move); empty seats are computer
+// curators (the simulator's strategies). The page (js/main.js) draws it all through `ctrl`.
+//
+// The campaign: two to four curators' museums share the century with the computer's rivals. Each
+// curator's commands (hang, bid, send an expedition...) go to the room and apply as they come; the
+// page ends the turn for a curator when they say so; when all have (or the clock runs out), the step
+// resolves the turn for everyone at once. A museum whose curator has left is played by the
+// computer (the simulator's careful curator). The campaign's page (js/campaign.js) draws it.
+//
+// After every step each browser sends the server a fingerprint of its game; if they differ, the
+// server has everyone replay the log.
+import { createTable, createCampaignTable, follow, cleanName } from '../vendor/opencurator/src/table.js';
+import * as Net from './net.js';
+import { el, roman } from './util.js';
+
+const $ = (id) => document.getElementById(id);
+const NAME = 'wunderkammer.name';
+
+/** The cabinets curators sit at online: four of the age's collections, each with its colour and crest. */
+export const CABINETS = [
+  { name: 'The Ashmolean', city: 'Oxford', colour: '#2e4a7a', crest: 'O' },
+  { name: 'The Royal Kunstkammer', city: 'Copenhagen', colour: '#7c1f28', crest: 'C' },
+  { name: 'The Palazzo Poggi', city: 'Bologna', colour: '#9a6a1c', crest: 'B' },
+  { name: 'The Kunsthaus', city: 'Kassel', colour: '#3d6a5c', crest: 'K' },
+];
+/** How the computer's curators play (the simulator's strategies). */
+export const STYLES = [
+  ['planner', 'Masters', 'plans rooms and goals'],
+  ['goals', 'Collectors', 'chases the goal cards'],
+  ['greedy', 'Magpies', 'takes what scores now'],
+  ['random', 'Novices', 'hangs as it comes'],
+];
+const styleName = (s) => (STYLES.find((x) => x[0] === s) || STYLES[0])[1];
+const campaignMode = () => document.querySelector('input[name=mode]:checked')?.value === 'campaign';
+
+/** A campaign command, as the page makes it, as the room's: the table maps it back (createCampaignTable). */
+function roomOp(st, seat, cmd) {
+  const m = st.museums[seat];
+  switch (cmd.type) {
+    case 'hang': return { op: 'hang', work: cmd.work, at: cmd.cell };
+    case 'move': return { op: 'rehang', work: m.cells[cmd.from], at: cmd.to };
+    case 'takeDown': return { op: 'store', work: m.cells[cmd.cell] };
+    case 'build': return { op: 'build' };
+    case 'bid': return { op: 'bid', lot: cmd.lot, amount: Math.round(Number(cmd.amount) || 0) };
+    case 'expedition': return { op: 'expedition', region: cmd.region, mode: cmd.mode || 'permit' };
+    case 'commission': return { op: 'commission' };
+    case 'loan': return { op: 'lend', work: cmd.work };
+    case 'sell': return { op: 'sell', work: cmd.work };
+    case 'return': return { op: 'give', work: cmd.work };
+    case 'decide': return { op: 'answer', event: cmd.id, option: cmd.choice };
+    default: return null;
+  }
+}
+
+/** The files the rules come from: every browser in a room must have the same. */
+const RULE_FILES = [
+  ...['engine', 'game', 'rules', 'rng', 'glassbox', 'toml', 'params', 'simulate', 'table', 'campaign', 'campaign-game', 'script', 'simulate-campaign'].map((f) => `vendor/opencurator/src/${f}.js`),
+  ...['game.toml', 'params.toml', 'taste.gbx', 'campaign.toml', 'campaign.gbx', 'history.cur', 'museum.cur'].map((f) => `game/${f}`),
+  'data/artworks.json',
+];
+
+/** A crest: the cabinet's initial on a shield of its colour. */
+export function crest(seat, extra = '') {
+  const c = CABINETS[seat] || CABINETS[0];
+  return el('span', { class: `crest ${extra}`, style: `--c:${c.colour}`, 'aria-hidden': 'true' }, c.crest);
+}
+
+export function initOnline(page) {
+  let net = null;
+  let inbox = Promise.resolve();
+
+  const myName = () => { try { return cleanName(localStorage.getItem(NAME)) || ''; } catch { return ''; } };
+  const keepName = (n) => { try { localStorage.setItem(NAME, cleanName(n)); } catch { /* private window */ } };
+  const send = (msg) => !!net && !!net.conn && net.conn.send(msg);
+  const hello = () => send({ t: 'hello', game: Net.GAME_ID, code: net.code, token: net.token, have: net.started ? net.log.length : 0 });
+
+  // ----------------------------------------------------------------------------------- the dialog
+
+  function openDialog() {
+    const camp = campaignMode();
+    $('o-name').value = myName();
+    $('o-seed').value = $('seed').value || `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
+    $('o-title').textContent = camp ? 'The campaign, online' : 'Play online';
+    for (const e of document.querySelectorAll('#o-setup .o-quick')) e.hidden = camp;
+    for (const e of document.querySelectorAll('#o-setup .o-camp')) e.hidden = !camp;
+    $('o-error').textContent = '';
+    const code = new URLSearchParams(location.search).get('join');
+    if (code) $('o-code').value = code;
+    $('o-setup').showModal();
+  }
+
+  function readName() {
+    const n = cleanName($('o-name').value);
+    if (!n) { $('o-error').textContent = 'Sign your name first: the others will see it.'; $('o-name').focus(); return null; }
+    keepName(n);
+    return n;
+  }
+
+  // ----------------------------------------------------------------------------------- the line
+
+  function drop() {
+    if (net) { const old = net; net = null; old.conn?.close(); }
+    clearTimeout(clock);
+  }
+
+  async function netStart(code) {
+    drop();
+    const n = { token: Net.token(), code, owner: false, faction: null, log: [], started: false, away: new Set(), ready: new Set(), readySent: false, pending: null, deadline: null, paused: false, table: null, ctrl: null, signed: false, fps: [] };
+    net = n;
+    n.version = await Net.rulesVersion(RULE_FILES.map((f) => new URL(`../${f}`, import.meta.url).href)).catch(() => '');
+    try {
+      n.conn = await Net.connect((msg) => {
+        inbox = inbox.then(() => (net === n ? serverMessage(msg) : null)).catch((e) => {
+          console.error(e);
+          if (net === n) { page.toast(`${e.message}: asking the room for the game again…`, 6000); setTimeout(() => send({ t: 'resync' }), 2500); }
+        });
+      }, (s) => {
+        if (net !== n) return;
+        if (s === 'lost') { if (n.started) page.toast('Lost the line to the room: trying again…', 4000); } else {
+          if (n.started) page.toast('Connected again.');
+          n.readySent = false;
+          hello();
+        }
+      });
+    } catch {
+      if (net === n) net = null;
+      throw new Error('The game server cannot be reached, so online play is not available here. You can still play together on this device.');
+    }
+  }
+
+  async function host() {
+    const name = readName();
+    if (!name) return;
+    const camp = campaignMode();
+    const seats = Number(document.querySelector(`input[name=${camp ? 'o-cseats' : 'o-seats'}]:checked`).value);
+    const seed = $('o-seed').value.trim() || `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const params = camp
+      ? { v: 1, kind: 'campaign', seed, seats, rivals: Number($('o-rivals').value), timeline: $('o-timeline').value, host: name }
+      : { v: 1, kind: 'quick', seed, seats, computer: $('o-style').value, host: name };
+    $('o-host').disabled = true;
+    $('o-error').textContent = 'Opening a room…';
+    try {
+      await netStart(null);
+      net.owner = true;
+      send({
+        t: 'create', game: Net.GAME_ID, token: net.token, version: net.version, pace: camp ? $('o-tpace').value : $('o-pace').value, seat: 0,
+        params,
+        seed: Net.hashSeed(seed),
+        families: CABINETS.slice(0, seats).map((c, i) => ({ i, name: c.name, color: c.colour })),
+      });
+    } catch (e) {
+      $('o-error').textContent = e.message;
+    } finally {
+      $('o-host').disabled = false;
+    }
+  }
+
+  async function join(text, direct = false) {
+    const code = Net.cleanCode(text);
+    if (!direct && !readName()) return;
+    if (!code) { $('o-error').textContent = 'Type the room\'s code.'; return; }
+    if (direct) lobbyMessage(code, 'Joining the room…');
+    else $('o-error').textContent = 'Joining…';
+    try {
+      await netStart(code);
+      hello();
+    } catch (e) {
+      netError(e.message);
+    }
+  }
+
+  function netError(msg) {
+    if ($('o-setup').open) { $('o-error').textContent = msg; return; }
+    lobbyMessage(net?.code || '', msg, true);
+  }
+
+  function lobbyMessage(code, text, bad = false) {
+    $('lobby-box').replaceChildren(
+      el('p', { class: 'eyebrow' }, 'A room at the Salon'),
+      el('h1', { class: 'masthead small' }, code ? `Room ${code}` : 'Playing online'),
+      el('p', { class: bad ? 'error' : 'hint' }, text),
+      el('div', { class: 'actions' }, button('Back to the title page', 'btn', () => leave())));
+    page.show('lobby');
+  }
+
+  const invite = (code) => `${location.origin}${location.pathname}?join=${code}`;
+  function setJoin(code) {
+    const u = new URL(location.href);
+    u.searchParams.delete('seed');
+    u.searchParams.delete('campaign');
+    if (code) u.searchParams.set('join', code); else u.searchParams.delete('join');
+    history.replaceState(null, '', u);
+  }
+
+  function button(text, cls, onclick, attrs = {}) {
+    const b = el('button', { type: 'button', class: cls, ...attrs }, text);
+    b.addEventListener('click', onclick);
+    return b;
+  }
+
+  // ----------------------------------------------------------------------------------- the lobby
+
+  function showLobby(msg) {
+    if ($('o-setup').open) $('o-setup').close();
+    const p = msg.params || {};
+    const taken = new Map(msg.taken.map(([f, w, gone]) => [f, { w, gone }]));
+    const seated = msg.taken.some(([, w]) => w === 'you');
+    const same = !net.version || !msg.version || msg.version === net.version;
+    const rows = msg.families.map((f) => {
+      const t = taken.get(f.i);
+      const cab = CABINETS[f.i] || {};
+      let status;
+      if (t) {
+        const who = t.w === 'you' ? `You, ${myName() || 'curator'}` : t.w === 'host' ? `The host${p.host ? `, ${p.host}` : ''}` : 'A friend';
+        status = [el('span', { class: `who ${t.w}` }, who), t.gone ? el('small', {}, ' · away') : ''];
+        if (t.gone && !seated && msg.started) status.push(button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i }));
+      } else if (msg.started) {
+        status = [el('span', { class: 'who computer' }, p.kind === 'campaign' ? 'The computer' : `The computer · ${styleName(p.computer)}`), seated ? '' : button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i })];
+      } else {
+        status = seated ? [el('span', { class: 'who free' }, 'Free: a friend sits here, or the computer will')]
+          : [button('Sit here', 'btn small primary', () => pickSeat(f.i), { 'data-f': f.i, disabled: !same })];
+      }
+      return el('div', { class: `seatrow${t && t.w === 'you' ? ' mine' : ''}`, style: `--c:${f.color}`, 'data-f': f.i },
+        crest(f.i), el('div', { class: 'seat-name' }, el('b', {}, f.name), el('small', {}, cab.city || '')), el('div', { class: 'seat-status' }, ...status));
+    });
+    let pace;
+    if (msg.owner && !msg.started) {
+      const s = el('select', { 'aria-label': 'The pace', id: 'lobby-pace' });
+      for (const [v, t] of p.kind === 'campaign' ? Net.TURN_PACES : Net.PACES) s.append(el('option', { value: v, selected: v === msg.pace }, t));
+      s.addEventListener('change', (e) => send({ t: 'pace', pace: e.target.value }));
+      pace = el('label', { class: 'lobby-pace' }, 'Pace ', s);
+    } else pace = el('p', { class: 'lobby-pace' }, 'Pace: ', el('b', {}, Net.paceName(msg.pace)));
+    const people = msg.taken.length;
+    const what = p.kind === 'campaign' ? 'museum' : 'cabinet';
+    const how = msg.started ? (seated ? 'The game is under way.' : `The game is under way: take over a ${what} the computer plays, or one whose curator is away.`)
+      : msg.owner ? (people < 2 ? `Send a friend the link. Or begin now: empty ${what}s are the computer's.` : `Begin when everyone is seated; empty ${what}s are the computer's.`)
+        : seated ? 'The host begins the game.' : `Choose your ${what}.`;
+    const link = el('input', { readonly: true, value: invite(msg.code), 'aria-label': 'Invite link', class: 'invite-link' });
+    link.addEventListener('focus', () => link.select());
+    $('lobby-box').replaceChildren(
+      el('p', { class: 'eyebrow' }, 'A room at the Salon'),
+      el('h1', { class: 'masthead small' }, 'Room ', el('span', { class: 'code' }, msg.code)),
+      el('p', { class: 'lobby-sub' }, p.kind === 'campaign'
+        ? `The campaign, 1750 to 1850 · ${p.rivals ? `${['no', 'one', 'two', 'three'][p.rivals]} rival museum${p.rivals > 1 ? 's' : ''}` : 'no rival museums'} · ${p.timeline === 'random' ? 'a history of chance' : 'history as it happened'} · seed `
+        : `Four rounds of five picks · the computer's curators: ${styleName(p.computer).toLowerCase()} · seed `, el('code', {}, p.seed || '')),
+      el('div', { class: 'invite' }, link, button('Copy the link', 'btn small', () => copy(invite(msg.code)))),
+      el('div', { class: 'seatlist' }, ...rows),
+      pace,
+      nameField(),
+      el('p', { class: 'hint' }, how),
+      same ? '' : el('p', { class: 'error' }, 'This room plays another version of Wunderkammer: reload the page (all of you).'),
+      el('div', { class: 'actions' },
+        msg.owner && !msg.started ? button('Begin', 'btn primary', (e) => { e.target.disabled = true; send({ t: 'begin' }); }, { id: 'lobby-begin', disabled: !same }) : '',
+        button('Leave the room', 'btn', () => leave())));
+    page.show('lobby');
+  }
+
+  /** The curator's name, changeable in the lobby (the game signs the cabinet with it). */
+  function nameField() {
+    const i = el('input', { maxlength: 24, value: myName(), placeholder: 'as the others will see it', spellcheck: 'false', id: 'lobby-name', autocomplete: 'nickname' });
+    i.addEventListener('change', () => { keepName(i.value); i.value = myName(); });
+    return el('label', { class: 'lobby-name' }, 'Your name ', i);
+  }
+
+  function pickSeat(f) {
+    send({ t: 'pick', faction: f });
+    document.querySelectorAll('#lobby-box button[data-f]').forEach((b) => { b.disabled = true; });
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); page.toast('Invite link copied.'); } catch { page.toast(text, 8000); }
+  }
+
+  // ----------------------------------------------------------------------------------- the room's messages
+
+  async function serverMessage(msg) {
+    if (msg.t === 'lobby') {
+      net.code = msg.code;
+      net.owner = msg.owner;
+      if (net.started && msg.started && msg.taken.some(([, w]) => w === 'you')) return;
+      net.started = false;
+      setJoin(msg.code);
+      showLobby(msg);
+    } else if (msg.t === 'start') {
+      net.code = msg.code;
+      net.owner = msg.owner;
+      if (net.started && msg.from > 0 && msg.from === net.log.length) { for (const c of msg.commands) follow1(c); after(); } else launch(msg);
+    } else if (msg.t === 'cmd') {
+      if (!net.started) return;
+      if (msg.seq !== net.log.length + 1) { send({ t: 'resync' }); return; }
+      onCommand(msg.cmd);
+    } else if (msg.t === 'step') {
+      if (!net.started) return;
+      if (msg.seq !== net.log.length + 1) { send({ t: 'resync' }); return; }
+      onStep();
+    } else if (msg.t === 'away') {
+      net.away = new Set(msg.away);
+      net.ready = new Set(msg.ready);
+      if (net.started) after();
+    } else if (msg.t === 'clock') {
+      net.paused = msg.paused;
+      net.deadline = msg.ms === null || msg.ms === undefined ? null : performance.now() + msg.ms;
+      tick();
+    } else if (msg.t === 'note') {
+      if (net.started) page.toast(String(msg.msg).replace('; the days go on without waiting.', ': the picks go on without waiting.'), 3200);
+    } else if (msg.t === 'err') {
+      if (net.started) { page.toast(msg.msg, 3200); net.pending = null; page.refresh(); } else netError(msg.msg);
+    }
+  }
+
+  /** One command of the room's log on this browser's table. */
+  function follow1(c) {
+    const r = follow(net.table, c);
+    net.log.push(c);
+    return r;
+  }
+
+  function launch(msg) {
+    const s = msg.settings || {};
+    const p = s.params || {};
+    let table;
+    const camp = p.kind === 'campaign';
+    try {
+      const n = Math.max(camp ? 1 : 2, Math.min(CABINETS.length, Number(p.seats) || 2));
+      const players = CABINETS.slice(0, n).map((c) => c.name);
+      table = camp
+        ? createCampaignTable(page.engine, { seed: String(p.seed), players, humans: s.players || [], timeline: p.timeline === 'random' ? 'random' : 'history', rivals: Number(p.rivals ?? 3), computer: 'careful' })
+        : createTable(page.engine, { seed: String(p.seed), players, humans: s.players || [], computer: p.computer || 'planner' });
+    } catch (e) {
+      netError(`This room cannot be played here: ${e.message}`);
+      return;
+    }
+    Object.assign(net, { started: true, faction: msg.faction, log: [], readySent: false, wantReady: false, pending: null, params: p, table, signed: false, launches: (net.launches || 0) + 1 });
+    for (const c of msg.commands || []) follow1(c);
+    setJoin(msg.code);
+    net.ctrl = camp ? campaignController() : controller();
+    if (camp) page.campaign.enterOnline(net.ctrl); else page.enterOnline(net.ctrl);
+    if (table.over) { send({ t: 'over' }); if (!camp) page.showEnd(); return; }
+    sign();
+    maybeReady();
+  }
+
+  /** Signs this curator's cabinet with their name, once, if it is not signed so already. */
+  function sign() {
+    const name = myName();
+    if (net.signed || !name || net.table.names[net.faction] === name) return;
+    net.signed = request({ op: 'sign', name });
+  }
+
+  function after() {
+    if (net.table.kind === 'campaign') page.campaign.onlineRefresh(); else page.refresh();
+    maybeReady();
+  }
+
+  function onCommand(c) {
+    const t = net.table;
+    const r = follow1(c);
+    const mine = c.faction === net.faction;
+    if (t.kind === 'campaign') {
+      if (mine && !r.ok && c.op !== 'sign') page.toast(`That did not count: ${r.error}.`, 3600);
+      if (c.op === 'claim' && !mine) page.toast(`A friend now runs ${t.st.museums[c.faction].name}.`);
+      if (c.op === 'release') {
+        page.toast(mine ? 'The host has handed your museum to the computer.' : `The computer now runs ${t.st.museums[c.faction].name}.`, 3600);
+        if (mine) { hello(); return; }
+      }
+      after();
+      return;
+    }
+    if (mine && c.op === 'hang') {
+      net.pending = null;
+      if (!r.ok) page.toast(`That pick did not count: ${r.error}.`, 3600);
+      else if (c.turn === t.st.turn) net.wantReady = true;
+    }
+    if (mine && c.op === 'swap') page.toast(r.ok ? 'Rehung.' : `The rehang did not count: ${r.error}.`);
+    // Who has chosen shows in the bar; once this curator waits, a word as each of the others does.
+    if (!mine && c.op === 'hang' && r.ok && t.hasChosen(net.faction)) page.toast(`${t.nameOf(c.faction)} has chosen.`, 1400);
+    if (c.op === 'claim' && c.faction !== net.faction) page.toast(`A friend now curates ${t.st.players[c.faction].name}.`);
+    if (c.op === 'release') {
+      page.toast(c.faction === net.faction ? 'The host has handed your cabinet to the computer.' : `The computer now curates ${t.st.players[c.faction].name}.`, 3600);
+      if (c.faction === net.faction) { hello(); return; }
+    }
+    after();
+  }
+
+  function onStep() {
+    const t = net.table;
+    const round = t.st.round;
+    const r = follow1({ op: 'step' });
+    net.readySent = false;
+    net.wantReady = false;
+    net.pending = null;
+    net.ready = new Set();
+    const fp = t.fingerprint();
+    net.fps.push({ seq: net.log.length, fp });
+    send({ t: 'fp', seq: net.log.length, fp });
+    if (t.kind === 'campaign') {
+      page.campaign.onlineStep(r);
+      if (t.over) send({ t: 'over' });
+      return;
+    }
+    page.refresh({ step: r });
+    if (r) {
+      const me = r.picks.find((x) => x.seat === net.faction);
+      const w = me && page.engine.work(me.work);
+      if (t.over) page.toast('The last works are hung: the exhibition opens.', 2400);
+      else if (me && me.how === 'clock') page.toast(`The clock ran out: your assistant hung “${w.title.slice(0, 48)}” where it scored most.`, 4200);
+      else if (t.st.round !== round) {
+        const dir = page.engine.passDirection(t.st);
+        page.toast(`Round ${roman(t.st.round + 1)}. Fresh hands, passed to the ${dir > 0 ? 'left' : 'right'}. In vogue: ${t.st.vogue.map((x) => page.label(...x.split(':'))).join(', ')}.`, 4200);
+      } else page.toast(`Every work is hung. The hands pass to the ${page.engine.passDirection(t.st) > 0 ? 'left' : 'right'}.`, 1800);
+    }
+    if (t.over) { send({ t: 'over' }); setTimeout(() => page.showEnd(), 1200); return; }
+    maybeReady();
+  }
+
+  /** Ends the pick for this curator, once their choice is in the room's log. */
+  function maybeReady() {
+    if (!net || !net.started || net.readySent || net.table.over) return;
+    const t = net.table;
+    if (!t.humans.has(net.faction)) return;
+    if (!net.wantReady && !(t.kind === 'quick' && t.chosen[net.faction])) return;
+    net.readySent = send({ t: 'ready' });
+    net.wantReady = false;
+    if (t.kind === 'campaign') page.campaign.onlineRefresh(); else page.refresh();
+  }
+
+  function request(cmd) {
+    if (!send({ t: 'req', cmd })) { page.toast('Not connected to the room: wait a moment.'); return false; }
+    return true;
+  }
+
+  // ----------------------------------------------------------------------------------- the clock
+
+  let clock = null;
+  function tick() {
+    clearTimeout(clock);
+    const e = $('o-clock');
+    if (e && net) {
+      const left = net.deadline === null ? null : Math.max(0, net.deadline - performance.now());
+      e.textContent = net.paused ? 'paused' : left === null ? '' : clockText(left);
+      e.classList.toggle('late', left !== null && left < 10500 && !net.paused);
+    }
+    if (net && net.deadline !== null) clock = setTimeout(tick, 500);
+  }
+  const clockText = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  // ----------------------------------------------------------------------------------- the page's handle
+
+  /** What the page needs to draw an online game and send its curator's moves. */
+  function controller() {
+    const n = net;
+    const t = n.table;
+    return {
+      kind: 'quick', table: t, get st() { return t.st; },
+      get seat() { return n.faction; },
+      get code() { return n.code; },
+      get owner() { return n.owner; },
+      nameOf: (seat) => t.nameOf(seat),
+      cabinet: (seat) => CABINETS[seat],
+      crest,
+      /** This curator's own choice this turn (the others' stay private until the step). */
+      chosen: (seat) => (seat === n.faction ? t.chosen[seat] || (n.pending && n.pending.turn === t.st.turn ? n.pending : null) : null),
+      hasChosen: (seat) => t.hasChosen(seat) || (seat === n.faction && !!n.pending && n.pending.turn === t.st.turn),
+      /** A seat's state: you, chosen, choosing, computer, away. */
+      status(seat) {
+        if (t.over) return t.isComputer(seat) ? 'computer' : 'done';
+        if (t.isComputer(seat)) return 'computer';
+        if (t.hasChosen(seat) || (seat === n.faction && n.pending)) return 'chosen';
+        if (n.away.has(seat)) return 'away';
+        return 'choosing';
+      },
+      who: (seat) => (t.isComputer(seat) ? `the computer · ${styleName(n.params.computer).toLowerCase()}` : seat === n.faction ? 'you' : 'a curator'),
+      hang(work, cell) {
+        if (t.hasChosen(n.faction) || n.pending) return false;
+        const cmd = { op: 'hang', work, at: cell, turn: t.st.turn };
+        if (!request(cmd)) return false;
+        n.pending = { work, cell, turn: t.st.turn };
+        return true;
+      },
+      swap(a, b) { return request({ op: 'swap', a, b }); },
+      get waitingFor() { return t.waiting.filter((s) => s !== n.faction && !n.away.has(s)); },
+      get paused() { return n.paused; },
+      tick,
+      /** The fingerprints this browser sent after each step: { seq, fp }. */
+      get fingerprints() { return n.fps.slice(); },
+      fingerprint: () => t.fingerprint(),
+      get log() { return n.log.slice(); },
+      /** The seats whose curator is away (the host may hand them to the computer). */
+      get away() { return [...n.away].filter((s) => !t.isComputer(s)); },
+      release(seat) { send({ t: 'release', faction: seat }); },
+      pause() { send({ t: 'pause' }); },
+      leave,
+    };
+  }
+
+  /** What the campaign's page needs: this curator's museum, the others', the turn's end. */
+  function campaignController() {
+    const n = net;
+    const t = n.table;
+    const ended = () => n.readySent || n.ready.has(n.faction);
+    return {
+      kind: 'campaign', table: t, get st() { return t.st; },
+      get seat() { return n.faction; },
+      get code() { return n.code; },
+      get owner() { return n.owner; },
+      nameOf: (seat) => t.nameOf(seat),
+      cabinet: (seat) => CABINETS[seat],
+      crest,
+      /** A museum's state this turn: done (its curator has ended the turn), working, computer, away. */
+      status(seat) {
+        if (t.isComputer(seat)) return 'computer';
+        if (n.ready.has(seat) || (seat === n.faction && ended())) return 'done';
+        if (n.away.has(seat)) return 'away';
+        return 'working';
+      },
+      who: (seat) => (t.isComputer(seat) ? 'the computer' : seat === n.faction ? 'you' : `curated by ${t.nameOf(seat)}`),
+      get ended() { return ended(); },
+      /** A command of this curator's museum: tried on a copy first (to say at once why it is refused), then sent to the room. */
+      act(cmd) {
+        const op = roomOp(t.st, n.faction, cmd);
+        if (!op) return false;
+        try {
+          page.engine.campaign.apply(structuredClone(t.st), { seat: n.faction, ...cmd });
+        } catch (e) {
+          page.toast(e.message.replace(/^\w/, (x) => x.toUpperCase()), 3200);
+          return false;
+        }
+        return request(op);
+      },
+      endTurn() {
+        if (ended()) return;
+        n.readySent = send({ t: 'ready' });
+        if (!n.readySent) page.toast('Not connected to the room: wait a moment.');
+      },
+      get waitingFor() { return [...t.humans].filter((s) => s !== n.faction && !n.ready.has(s) && !n.away.has(s)).sort((a, b) => a - b); },
+      get paused() { return n.paused; },
+      tick,
+      get fingerprints() { return n.fps.slice(); },
+      fingerprint: () => t.fingerprint(),
+      get log() { return n.log.slice(); },
+      get away() { return [...n.away].filter((s) => !t.isComputer(s)); },
+      release(seat) { send({ t: 'release', faction: seat }); },
+      pause() { send({ t: 'pause' }); },
+      leave,
+    };
+  }
+
+  function leave() {
+    if (net) drop();
+    setJoin(null);
+    page.leaveOnline();
+  }
+
+  // The buttons.
+  $('o-open').addEventListener('click', openDialog);
+  $('o-host').addEventListener('click', host);
+  $('o-join').addEventListener('click', () => join($('o-code').value));
+  $('o-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join($('o-code').value); } });
+  $('o-setup').addEventListener('click', (e) => { if (e.target === $('o-setup')) $('o-setup').close(); });
+
+  return {
+    open: openDialog, join, leave,
+    get net() { return net; },
+    get ctrl() { return net && net.ctrl; },
+    myName,
+  };
+}

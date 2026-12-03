@@ -629,6 +629,123 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
 .standings tr.mine td { color: var(--claret); }
 .standings + .hint, #c-standings .hint { max-width: 46em; margin: 0.6rem auto; }
 
+
+/* ------------------------------------------------------------------ online: the room, the lobby, the seats */
+.online-call { display: flex; align-items: center; justify-content: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.9rem; }
+.online-or { font-style: italic; color: var(--ink-3); font-size: 0.92rem; }
+.error { color: var(--claret); margin: 0.5rem 0 0; min-height: 1.2em; }
+.online-dialog { width: min(720px, calc(100vw - 24px)); text-align: left; margin: auto; padding: 1.2rem 1.4rem; overflow: auto; max-height: calc(100dvh - 30px); }
+.online-dialog h2 { font-size: 1.8rem; margin: 0.1rem 0 0.4rem; text-align: center; }
+.online-dialog .eyebrow { text-align: center; }
+.online-dialog .o-name { text-align: center; margin: 0.2rem 0 0.9rem; }
+.online-dialog .o-name input { width: 14rem; }
+.o-halves { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; }
+.o-half { border-top: 1px solid var(--rule); padding-top: 0.6rem; }
+.o-half h3 { font-family: var(--caps); letter-spacing: 0.1em; font-size: 1.05rem; color: var(--ink-2); margin-bottom: 0.4rem; }
+.o-half .count { justify-content: flex-start; }
+.o-half .count legend { margin: 0 0 0.4rem; }
+.o-half .count span { min-width: 4.5rem; }
+.o-field { display: block; margin-top: 0.75rem; font-family: var(--caps); letter-spacing: 0.06em; color: var(--ink-3); font-size: 0.88rem; }
+.o-field select { display: block; width: 100%; margin-top: 0.2rem; font: 0.98rem var(--serif); background: var(--card); color: var(--ink); border: 1px solid var(--ink-2); border-radius: 2px; padding: 0.3rem 0.4rem; }
+.o-field.seed input { width: 100%; margin: 0.2rem 0 0; display: block; }
+#o-code { text-transform: uppercase; letter-spacing: 0.2em; font-family: var(--caps); font-size: 1.2rem; }
+.o-half .actions { justify-content: flex-start; margin-top: 0.9rem; }
+
+.crest {
+  --c: var(--claret);
+  display: inline-grid; place-items: center; flex: none; width: 1.55em; height: 1.75em; line-height: 1;
+  font-family: var(--caps); font-size: 0.95em; color: #fbefd6; background: var(--c);
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 196, 0.35); padding-bottom: 0.25em; vertical-align: middle;
+}
+
+.lobby { min-height: 100%; display: flex; justify-content: center; padding: 6vh 16px 3rem; }
+.lobby-inner {
+  width: min(640px, 100%); text-align: center; background: var(--card); border: 1px solid var(--ink-2);
+  box-shadow: 0 0 0 6px var(--card), 0 0 0 7px var(--rule), 0 18px 50px rgba(60, 35, 15, 0.22);
+  padding: 1.6rem 1.6rem 1.4rem; align-self: flex-start;
+}
+.lobby .masthead { margin-top: 0.2rem; }
+.lobby .code { font-family: var(--caps); letter-spacing: 0.18em; color: var(--claret); }
+.lobby-sub { color: var(--ink-2); font-style: italic; margin: 0.3rem 0 0.9rem; }
+.lobby-sub code { font-family: var(--serif); font-style: normal; background: var(--paper-2); padding: 0 0.3rem; }
+.invite { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.1rem; }
+.invite-link { flex: 1; min-width: 0; max-width: 24rem; font: 0.9rem var(--serif); background: var(--paper); border: 0; border-bottom: 1px solid var(--ink-2); padding: 0.3rem 0.4rem; color: var(--ink-2); }
+.seatlist { display: grid; gap: 0.5rem; text-align: left; }
+.seatrow {
+  --c: var(--claret);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.8rem;
+  background: var(--paper); border: 1px solid var(--rule); border-left: 5px solid var(--c); padding: 0.5rem 0.7rem;
+}
+.seatrow.mine { background: #fbf3e1; box-shadow: 0 0 0 2px var(--c); }
+.seatrow .crest { font-size: 1.25rem; }
+.seat-name b { display: block; font-family: var(--display); font-weight: normal; font-size: 1.2rem; line-height: 1.15; }
+.seat-name small { color: var(--ink-3); font-family: var(--caps); letter-spacing: 0.08em; }
+.seat-status { display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; text-align: right; font-size: 0.95rem; }
+.seat-status .who.you { color: var(--claret); font-family: var(--display); font-size: 1.05rem; }
+.seat-status .who.computer, .seat-status .who.free { color: var(--ink-3); font-style: italic; }
+.lobby-pace { margin: 1rem 0 0; font-family: var(--caps); letter-spacing: 0.06em; color: var(--ink-3); }
+.lobby-pace select { font: 1rem var(--serif); background: var(--card); border: 1px solid var(--ink-2); padding: 0.2rem 0.3rem; margin-left: 0.3rem; }
+.lobby-pace b { font-family: var(--serif); font-weight: normal; color: var(--ink); }
+.lobby-name { display: block; margin-top: 0.8rem; font-family: var(--caps); letter-spacing: 0.06em; color: var(--ink-3); font-size: 0.9rem; }
+.lobby-name input { font: 1rem var(--serif); background: transparent; border: 0; border-bottom: 1px solid var(--ink-2); padding: 0.15rem 0.3rem; width: 12rem; margin-left: 0.3rem; }
+
+/* online, in the game: the cabinets in the bar, with who has chosen; the clock; the pick made */
+.o-clock { display: inline-block; margin-left: 0.7rem; min-width: 2.6em; font-family: var(--display); letter-spacing: 0; color: #f3dfb0; }
+.o-clock:empty { display: none; }
+.o-clock.late { color: #ffb59c; animation: tick 1s steps(2) infinite; }
+@keyframes tick { 50% { opacity: 0.55; } }
+.curators .o-seat { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.5rem 0.15rem 0.3rem; position: relative; border-color: rgba(233, 215, 173, 0.3); }
+.curators .o-seat .crest { font-size: 0.8rem; }
+.curators .o-seat .o-name { max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; }
+.curators .o-seat b { margin-left: 0.1rem; }
+.curators .o-seat.me { border-color: #e9d7ad; }
+.o-mark { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; border: 1px solid currentColor; opacity: 0.85; }
+.o-seat.chosen .o-mark { background: #8fc79e; border-color: #8fc79e; box-shadow: 0 0 6px #8fc79e; }
+.o-seat.choosing .o-mark { border-style: dotted; animation: tick 1.4s steps(2) infinite; }
+.o-seat.computer .o-mark { border-radius: 1px; background: rgba(233, 215, 173, 0.5); border-color: transparent; }
+.o-seat.away { opacity: 0.6; }
+.o-seat.away .o-mark { border-color: #ffb59c; }
+.curators:not(.c-curators) .o-seat.done .o-mark { display: none; }
+.curators button.o-seat[aria-pressed="true"] .o-mark { color: var(--ink); }
+.cell.chosen .frame { opacity: 0.8; }
+.chosen-tag { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 3; font-family: var(--caps); font-size: 0.7rem; letter-spacing: 0.1em; background: var(--verdigris); color: #f4ead2; padding: 0 0.4rem; border-radius: 2px; pointer-events: none; }
+.card.spent { opacity: 0.45; filter: grayscale(0.5); }
+.card.spent:hover { transform: none; }
+.card.picked { transform: translateY(-12px); box-shadow: 0 0 0 3px #8fc79e, 0 12px 22px rgba(0, 0, 0, 0.55), inset 0 0 0 3px var(--card), inset 0 0 0 4px var(--rule); }
+.menu-online { margin-top: 0.8rem; }
+.menu-online .hint { margin: 0 0 0.3rem; }
+
+/* online, in the campaign: the museums in the tabs' row, who has ended the turn */
+.c-curators { display: flex; gap: 0.25rem; margin: 0 0.6rem 0.35rem 0; flex: none; }
+.c-curators .o-seat { background: var(--card); border: 1px solid var(--rule); color: var(--ink-2); padding: 0.15rem 0.35rem; border-radius: 2px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; }
+.c-curators .o-seat.me { border-color: var(--ink-2); }
+.c-curators .o-seat .crest { font-size: 0.8rem; }
+.o-seat.working .o-mark { border-style: dotted; animation: tick 1.4s steps(2) infinite; }
+.o-seat.done .o-mark { background: var(--verdigris); border-color: var(--verdigris); }
+.c-curators .o-seat.computer .o-mark { background: var(--ink-3); }
+.c-curators .o-seat.away .o-mark { border-color: var(--claret); }
+.camp .o-clock { color: #f3dfb0; }
+.others { padding: 1rem 16px 2rem; max-width: 1100px; margin: 0 auto; display: grid; gap: 1.6rem; }
+.others .other-museum { border-top: 5px solid var(--c, var(--rule)); text-align: center; }
+.others .other-museum h2 { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+.others .other-museum .plan-wrap { display: inline-block; }
+
+/* online, at the end: the cabinets ranked */
+.standings th.place, .standings td.place { text-align: left; font-family: var(--caps); color: var(--ink-3); }
+.standings td.who, .standings th.curator { text-align: left; }
+.standings .who-wrap { display: flex; align-items: center; gap: 0.5rem; }
+.standings td.who .crest { font-size: 1rem; }
+.standings .who-name small { color: var(--ink-3); font-size: 0.8em; }
+.standings .who-name small.cab { display: block; font-style: italic; font-size: 0.78em; }
+.standings tr.me td { background: #fbf1df; }
+.standings .place-short { display: none; font-weight: normal; font-family: var(--caps); color: var(--ink-3); }
+.is-online .standings tr.first td:first-child::before { content: none; }
+.is-online .standings tr.first td.place { color: var(--claret); }
+.gallery { --c: var(--rule); }
+.is-online .gallery { border-top: 5px solid var(--c); }
+.gallery h2 .crest { font-size: 1.1rem; --c: inherit; background: var(--c); }
+
 /* ------------------------------------------------------------------ narrow screens */
 @media (max-width: 900px) {
   .table { grid-template-columns: minmax(0, 1fr); }
@@ -717,6 +834,24 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
   .store-empty { display: none; }
   .c-tray .hand-note { font-size: 0.78rem; }
   .c-tray .hand:empty, .c-tray .hand:has(> .store-empty:only-child) { display: none; }
+  .o-halves { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .lobby { padding: 1rem 8px 2rem; }
+  .lobby-inner { padding: 1.1rem 0.8rem 1rem; box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--rule); }
+  .seatrow { grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.6rem; }
+  .seat-status { grid-column: 1 / -1; justify-content: flex-start; text-align: left; padding-left: 0.2rem; }
+  .invite { flex-wrap: wrap; }
+  .is-online .play .bar { flex-wrap: wrap; row-gap: 0.25rem; padding: 0.3rem 8px; }
+  .is-online .play .bar-turn { flex: 1; }
+  .is-online #curators { order: 3; flex-basis: 100%; min-width: 0; justify-content: space-between; gap: 0.25rem; }
+  .is-online #curators .o-seat { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0.15rem 0.25rem; gap: 0.25rem; }
+  .is-online #curators .o-seat .o-name { max-width: none; flex: 0 1 auto; min-width: 0; }
+  .standings td.who .crest { display: none; }
+  .standings th.place, .standings td.place { display: none; }
+  .standings .place-short { display: inline; }
+  .is-online .standings th, .is-online .standings td { padding: 0.3rem 0.22rem; }
+  .standings .who-name small.cab { font-size: 0.72em; }
+  .is-online #curators .o-seat:not([aria-pressed="true"]) .o-name { display: none; }
+  .is-online #curators .o-seat[aria-pressed="true"] { flex-grow: 2.6; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

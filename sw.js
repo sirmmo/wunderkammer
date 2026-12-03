@@ -14,11 +14,12 @@ const CACHE = `wunderkammer-${BUILD}`;
 const IMAGES = 'wunderkammer-images'; // kept across builds: the images do not change with the code
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js', 'js/assets.js', 'js/campaign.js',
+  'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js', 'js/assets.js', 'js/campaign.js', 'js/online.js', 'js/net.js',
   'vendor/opencurator/src/browser.js', 'vendor/opencurator/src/index.js', 'vendor/opencurator/src/engine.js',
   'vendor/opencurator/src/game.js', 'vendor/opencurator/src/rules.js', 'vendor/opencurator/src/glassbox.js',
   'vendor/opencurator/src/toml.js', 'vendor/opencurator/src/params.js', 'vendor/opencurator/src/rng.js',
   'vendor/opencurator/src/campaign.js', 'vendor/opencurator/src/campaign-game.js', 'vendor/opencurator/src/script.js',
+  'vendor/opencurator/src/table.js', 'vendor/opencurator/src/simulate.js', 'vendor/opencurator/src/simulate-campaign.js',
   'game/game.toml', 'game/params.toml', 'game/taste.gbx', 'data/artworks.json',
   'game/campaign.toml', 'game/campaign.gbx', 'game/history.cur', 'game/museum.cur', 'game/campaign.json',
   'fonts/im-fell-english.woff2', 'fonts/im-fell-english-italic.woff2', 'fonts/im-fell-english-sc.woff2',
