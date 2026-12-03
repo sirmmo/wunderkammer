@@ -8,6 +8,10 @@
 // all have (or the clock runs out), the step hangs every pick at once and the hands pass. A pick
 // the clock overtakes is made by the table (the best-scoring move); empty seats are computer
 // curators (the simulator's strategies). The page (js/main.js) draws it all through `ctrl`.
+// Two to twenty cabinets (js/cabinets.js). A curator the clock overtakes twice in a row is handed
+// to the computer by the table, alike in every browser; their page then ends each pick for them, so
+// the room does not wait, and asks for the seat back (`claim`) when they come back; picking again
+// takes it back too, and the host can give it back from the menu (`wake`).
 //
 // The campaign: two to four curators' museums share the century with the computer's rivals. Each
 // curator's commands (hang, bid, send an expedition...) go to the room and apply as they come; the
@@ -23,17 +27,14 @@
 import { createTable, createCampaignTable, follow, cleanName, roomCommand } from '../vendor/opencurator/src/table.js';
 import * as Net from './net.js';
 import { el, roman } from './util.js';
+import { CABINETS, crest, MAX_ONLINE, BIG_TABLE } from './cabinets.js';
+import { paceAdvice, seatsWord } from './table-ui.js';
+
+export { CABINETS, crest };
 
 const $ = (id) => document.getElementById(id);
 const NAME = 'wunderkammer.name';
 
-/** The cabinets curators sit at online: four of the age's collections, each with its colour and crest. */
-export const CABINETS = [
-  { name: 'The Ashmolean', city: 'Oxford', colour: '#2e4a7a', crest: 'O' },
-  { name: 'The Royal Kunstkammer', city: 'Copenhagen', colour: '#7c1f28', crest: 'C' },
-  { name: 'The Palazzo Poggi', city: 'Bologna', colour: '#9a6a1c', crest: 'B' },
-  { name: 'The Kunsthaus', city: 'Kassel', colour: '#3d6a5c', crest: 'K' },
-];
 /** How the computer's curators play (the simulator's strategies). */
 export const STYLES = [
   ['planner', 'Masters', 'plans rooms and goals'],
@@ -52,11 +53,6 @@ const RULE_FILES = [
   'data/artworks.json',
 ];
 
-/** A crest: the cabinet's initial on a shield of its colour. */
-export function crest(seat, extra = '') {
-  const c = CABINETS[seat] || CABINETS[0];
-  return el('span', { class: `crest ${extra}`, style: `--c:${c.colour}`, 'aria-hidden': 'true' }, c.crest);
-}
 
 export function initOnline(page) {
   let net = null;
@@ -91,6 +87,24 @@ export function initOnline(page) {
     if (!seed || /^(museum|cabinet)-\d{4}$/.test(seed)) $('o-seed').value = `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
     $('o-host').textContent = camp ? 'Open a room for the campaign' : 'Open a room for the draft';
   }
+
+  // ----------------------------------------------------------------------------------- the cabinets, 2 to 20
+
+  /** The quick game's cabinets, as the dialog's stepper says. */
+  const quickSeats = () => Math.max(2, Math.min(MAX_ONLINE, Number($('o-seats').value) || 4));
+  /** Shows the number of cabinets; above six, a minute a pick instead of no limit, and a word if there is none. */
+  function syncSeats(changed = false) {
+    const n = quickSeats();
+    $('o-seats-n').textContent = String(n);
+    $('o-seats-word').textContent = seatsWord(n);
+    $('o-seats-less').disabled = n <= 2;
+    $('o-seats-more').disabled = n >= MAX_ONLINE;
+    if (changed && n > BIG_TABLE && $('o-pace').value === 'wait') $('o-pace').value = 'limit-60';
+    const note = $('o-pace-note');
+    note.hidden = !(n > BIG_TABLE && $('o-pace').value === 'wait');
+    note.textContent = 'With no limit, every pick waits for the slowest of the curators. A minute a pick is better at a big table; a curator who misses two picks in a row is handed to the computer until they come back.';
+  }
+  function stepSeats(d) { $('o-seats').value = String(Math.max(2, Math.min(MAX_ONLINE, quickSeats() + d))); syncSeats(true); }
 
   function readName() {
     const n = cleanName($('o-name').value);
@@ -135,7 +149,7 @@ export function initOnline(page) {
     const name = readName();
     if (!name) return;
     const camp = dialogKind() === 'campaign';
-    const seats = Number(document.querySelector(`input[name=${camp ? 'o-cseats' : 'o-seats'}]:checked`).value);
+    const seats = camp ? Number(document.querySelector('input[name=o-cseats]:checked').value) : quickSeats();
     const seed = $('o-seed').value.trim() || `${camp ? 'museum' : 'cabinet'}-${Math.floor(1000 + Math.random() * 9000)}`;
     const params = camp
       ? { v: 1, kind: 'campaign', seed, seats, rivals: Number($('o-rivals').value), timeline: $('o-timeline').value, fair: $('o-fair').checked, host: name }
@@ -209,21 +223,23 @@ export function initOnline(page) {
     const taken = new Map(msg.taken.map(([f, w, gone]) => [f, { w, gone }]));
     const seated = msg.taken.some(([, w]) => w === 'you');
     const same = !net.version || !msg.version || msg.version === net.version;
+    // Above six cabinets the seats are a grid of tiles, each saying in a word who sits there.
+    const big = msg.families.length > BIG_TABLE;
     const rows = msg.families.map((f) => {
       const t = taken.get(f.i);
       const cab = CABINETS[f.i] || {};
       let status;
       if (t) {
-        const who = t.w === 'you' ? `You, ${myName() || 'curator'}` : t.w === 'host' ? `The host${p.host ? `, ${p.host}` : ''}` : 'A friend';
+        const who = t.w === 'you' ? (big ? 'You' : `You, ${myName() || 'curator'}`) : t.w === 'host' ? (big ? `Host${p.host ? `: ${p.host}` : ''}` : `The host${p.host ? `, ${p.host}` : ''}`) : 'A friend';
         status = [el('span', { class: `who ${t.w}` }, who), t.gone ? el('small', {}, ' · away') : ''];
         if (t.gone && !seated && msg.started) status.push(button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i }));
       } else if (msg.started) {
-        status = [el('span', { class: 'who computer' }, p.kind === 'campaign' ? 'The computer' : `The computer · ${styleName(p.computer)}`), seated ? '' : button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i })];
+        status = [el('span', { class: 'who computer' }, p.kind === 'campaign' || big ? 'The computer' : `The computer · ${styleName(p.computer)}`), seated ? '' : button('Take over', 'btn small', () => pickSeat(f.i), { 'data-f': f.i })];
       } else {
-        status = seated ? [el('span', { class: 'who free' }, 'Free: a friend sits here, or the computer will')]
-          : [button('Sit here', 'btn small primary', () => pickSeat(f.i), { 'data-f': f.i, disabled: !same })];
+        status = seated ? [el('span', { class: 'who free' }, big ? 'Free' : 'Free: a friend sits here, or the computer will')]
+          : [button(big ? 'Sit' : 'Sit here', 'btn small primary', () => pickSeat(f.i), { 'data-f': f.i, disabled: !same, 'aria-label': `Sit at ${f.name}` })];
       }
-      return el('div', { class: `seatrow${t && t.w === 'you' ? ' mine' : ''}`, style: `--c:${f.color}`, 'data-f': f.i },
+      return el('div', { class: `seatrow${big ? ' seattile' : ''}${t ? ' taken' : ''}${t && t.w === 'you' ? ' mine' : ''}`, style: `--c:${f.color}`, 'data-f': f.i },
         crest(f.i), el('div', { class: 'seat-name' }, el('b', {}, f.name), el('small', {}, cab.city || '')), el('div', { class: 'seat-status' }, ...status));
     });
     let pace;
@@ -234,6 +250,8 @@ export function initOnline(page) {
       pace = el('label', { class: 'lobby-pace' }, 'Pace ', s);
     } else pace = el('p', { class: 'lobby-pace' }, 'Pace: ', el('b', {}, Net.paceName(msg.pace)));
     const people = msg.taken.length;
+    // A big table without a limit waits for its slowest curator at every pick: a minute is suggested.
+    const advice = p.kind === 'campaign' ? '' : paceAdvice(Math.max(people, Number(p.seats) || 0), msg.pace, msg.owner && !msg.started ? () => send({ t: 'pace', pace: 'limit-60' }) : null);
     const what = p.kind === 'campaign' ? 'museum' : 'cabinet';
     const how = msg.started ? (seated ? 'The game is under way.' : `The game is under way: take over a ${what} the computer plays, or one whose curator is away.`)
       : msg.owner ? (people < 2 ? `Send a friend the link. Or begin now: empty ${what}s are the computer's.` : `Begin when everyone is seated; empty ${what}s are the computer's.`)
@@ -247,8 +265,10 @@ export function initOnline(page) {
         ? `The campaign, 1750 to 1850 · ${p.rivals ? `${['no', 'one', 'two', 'three'][p.rivals]} rival museum${p.rivals > 1 ? 's' : ''}` : 'no rival museums'} · ${p.timeline === 'random' ? 'a history of chance' : 'history as it happened'} · ${p.fair ? 'with the dealers\' fair' : 'no fair'} · seed `
         : `Four rounds of five picks · the computer's curators: ${styleName(p.computer).toLowerCase()} · seed `, el('code', {}, p.seed || '')),
       el('div', { class: 'invite' }, link, button('Copy the link', 'btn small', () => copy(invite(msg.code)))),
-      el('div', { class: 'seatlist' }, ...rows),
+      big ? el('p', { class: 'seat-count' }, `${people} of ${msg.families.length} cabinets have a curator${msg.started ? '' : '; the computer takes the rest'}.`) : '',
+      el('div', { class: `seatlist${big ? ' seatgrid' : ''}` }, ...rows),
       pace,
+      advice,
       nameField(),
       el('p', { class: 'hint' }, how),
       same ? '' : el('p', { class: 'error' }, 'This room plays another version of Wunderkammer: reload the page (all of you).'),
@@ -306,7 +326,12 @@ export function initOnline(page) {
     } else if (msg.t === 'note') {
       if (net.started) page.toast(String(msg.msg).replace('; the days go on without waiting.', ': the picks go on without waiting.'), 3200);
     } else if (msg.t === 'err') {
-      if (net.started) { page.toast(msg.msg, 3200); net.pending = null; page.refresh(); } else netError(msg.msg);
+      if (net.started && net.claiming) {
+        // An older room server takes no `claim`: picking a work takes the cabinet back as well.
+        net.claiming = false;
+        page.toast('The computer is picking for you: choose a work to take your cabinet back.', 4200);
+        maybeReady();
+      } else if (net.started) { page.toast(msg.msg, 3200); net.pending = null; page.refresh(); } else netError(msg.msg);
     }
   }
 
@@ -323,7 +348,7 @@ export function initOnline(page) {
     let table;
     const camp = p.kind === 'campaign';
     try {
-      const n = Math.max(camp ? 1 : 2, Math.min(CABINETS.length, Number(p.seats) || 2));
+      const n = Math.max(camp ? 1 : 2, Math.min(MAX_ONLINE, Number(p.seats) || 2));
       const players = CABINETS.slice(0, n).map((c) => c.name);
       table = camp
         ? createCampaignTable(page.engine, { seed: String(p.seed), players, humans: s.players || [], timeline: p.timeline === 'random' ? 'random' : 'history', rivals: Number(p.rivals ?? 3), fair: !!p.fair, computer: 'careful' })
@@ -333,12 +358,17 @@ export function initOnline(page) {
       return;
     }
     Object.assign(net, { started: true, faction: msg.faction, log: [], readySent: false, wantReady: false, pending: null, params: p, table, signed: false, launches: (net.launches || 0) + 1 });
+    const t0 = performance.now();
     for (const c of msg.commands || []) follow1(c);
+    // How long the game took to rebuild from the log (for the curious, and the tests).
+    net.rebuilt = { ms: performance.now() - t0, commands: (msg.commands || []).length, at: table.kind === 'quick' ? table.st.turn : table.st.turn };
     setJoin(msg.code);
     net.ctrl = camp ? campaignController() : controller();
     if (camp) page.campaign.enterOnline(net.ctrl); else page.enterOnline(net.ctrl);
     if (table.over) { send({ t: 'over' }); if (!camp) page.showEnd(); return; }
     sign();
+    // Back in the room (a reload, the link again) while the computer picks for this curator: the seat back.
+    if (!camp && net.launches === 1 && table.isAuto(net.faction)) net.claiming = request({ op: 'claim' });
     maybeReady();
   }
 
@@ -356,6 +386,8 @@ export function initOnline(page) {
 
   function onCommand(c) {
     const t = net.table;
+    const wasHuman = t.humans.has(c.faction);
+    const wasAuto = !!t.isAuto?.(c.faction);
     const r = follow1(c);
     const mine = c.faction === net.faction;
     if (t.kind === 'campaign') {
@@ -381,7 +413,16 @@ export function initOnline(page) {
     if (mine && c.op === 'swap') page.toast(r.ok ? 'Rehung.' : `The rehang did not count: ${r.error}.`);
     // Who has chosen shows in the bar; once this curator waits, a word as each of the others does.
     if (!mine && c.op === 'hang' && r.ok && t.hasChosen(net.faction)) page.toast(`${t.nameOf(c.faction)} has chosen.`, 1400);
-    if (c.op === 'claim' && c.faction !== net.faction) page.toast(`A friend now curates ${t.st.players[c.faction].name}.`);
+    if (c.op === 'claim' && c.faction !== net.faction && !wasHuman) page.toast(`A friend now curates ${t.st.players[c.faction].name}.`);
+    // A curator the computer was picking for is back (they picked, claimed their seat, or the host woke it).
+    if (wasAuto && !t.isAuto(c.faction) && r.ok) {
+      if (c.faction === net.faction) { net.autoReady = false; net.claiming = false; page.toast(c.op === 'wake' ? 'The host has given you your cabinet back.' : 'Your cabinet is yours again: pick as before.', 3200); } else page.toast(`${t.nameOf(c.faction)} is back.`, 1800);
+    }
+    if (c.op === 'wake' && r.ok && c.seat !== c.faction) {
+      const s = c.seat;
+      if (s === net.faction) page.toast('The host has given you your cabinet back.', 3200);
+      else if (net.faction === c.faction) page.toast(`${t.nameOf(s)} has their cabinet back.`, 1800);
+    }
     if (c.op === 'release') {
       page.toast(c.faction === net.faction ? 'The host has handed your cabinet to the computer.' : `The computer now curates ${t.st.players[c.faction].name}.`, 3600);
       if (c.faction === net.faction) { hello(); return; }
@@ -392,7 +433,10 @@ export function initOnline(page) {
   function onStep() {
     const t = net.table;
     const round = t.st.round;
+    const t0 = performance.now();
     const r = follow1({ op: 'step' });
+    // How long each step takes here (every computer curator's pick, and the hands passing).
+    (net.stepTimes ||= []).push(performance.now() - t0);
     net.readySent = false;
     net.wantReady = false;
     net.pending = null;
@@ -410,7 +454,9 @@ export function initOnline(page) {
       const me = r.picks.find((x) => x.seat === net.faction);
       const w = me && page.engine.work(me.work);
       if (t.over) page.toast('The last works are hung: the exhibition opens.', 2400);
+      else if (r.handed?.includes(net.faction)) page.toast('You have missed two picks: the computer picks for you now. Choose a work to take your cabinet back.', 6000);
       else if (me && me.how === 'clock') page.toast(`The clock ran out: your assistant hung “${w.title.slice(0, 48)}” where it scored most.`, 4200);
+      else if (r.handed?.length) page.toast(`${r.handed.map((s) => t.nameOf(s)).join(', ')} ${r.handed.length > 1 ? 'have' : 'has'} missed two picks: the computer picks for ${r.handed.length > 1 ? 'them' : 'them'} until they are back.`, 3200);
       else if (t.st.round !== round) {
         const dir = page.engine.passDirection(t.st);
         page.toast(`Round ${roman(t.st.round + 1)}. Fresh hands, passed to the ${dir > 0 ? 'left' : 'right'}. In vogue: ${t.st.vogue.map((x) => page.label(...x.split(':'))).join(', ')}.`, 4200);
@@ -425,6 +471,11 @@ export function initOnline(page) {
     if (!net || !net.started || net.readySent || net.table.over) return;
     const t = net.table;
     if (!t.humans.has(net.faction)) return;
+    // While the computer picks for this curator, the page ends each pick for them: the room does not wait.
+    if (t.kind === 'quick' && t.isAuto(net.faction)) {
+      if (net.claiming) return;   // the claim is on its way: this pick is theirs again
+      net.readySent = send({ t: 'ready' }); net.autoReady = true; page.refresh(); return;
+    }
     if (!net.wantReady && !(t.kind === 'quick' && t.chosen[net.faction]) && !(t.kind === 'campaign' && t.atFair && t.fairChosen[net.faction])) return;
     net.readySent = send({ t: 'ready' });
     net.wantReady = false;
@@ -472,11 +523,23 @@ export function initOnline(page) {
       status(seat) {
         if (t.over) return t.isComputer(seat) ? 'computer' : 'done';
         if (t.isComputer(seat)) return 'computer';
+        if (t.isAuto(seat)) return 'auto';
         if (t.hasChosen(seat) || (seat === n.faction && n.pending)) return 'chosen';
         if (n.away.has(seat)) return 'away';
         return 'choosing';
       },
-      who: (seat) => (t.isComputer(seat) ? `the computer · ${styleName(n.params.computer).toLowerCase()}` : seat === n.faction ? 'you' : 'a curator'),
+      who: (seat) => (t.isComputer(seat) ? `the computer · ${styleName(n.params.computer).toLowerCase()}` : t.isAuto(seat) ? `${seat === n.faction ? 'you' : 'a curator'}, away: the computer picks` : seat === n.faction ? 'you' : 'a curator'),
+      /** Whether the computer is picking for this seat's curator (two picks missed). */
+      isAuto: (seat) => t.isAuto(seat),
+      get size() { return t.size; },
+      /** This curator takes their cabinet back from the computer. */
+      claim() { return request({ op: 'claim' }); },
+      /** The host gives a curator their cabinet back (the computer stops picking for them). */
+      wake(seat) { return request({ op: 'wake', seat }); },
+      /** The seats the computer is picking for, their curators away. */
+      get autos() { return [...t.auto].sort((a, b) => a - b); },
+      /** How long each step took here, and the rebuild from the log (ms). */
+      get times() { return { steps: (n.stepTimes || []).slice(), rebuilt: n.rebuilt || null }; },
       hang(work, cell) {
         if (t.hasChosen(n.faction) || n.pending) return false;
         const cmd = { op: 'hang', work, at: cell, turn: t.st.turn };
@@ -575,6 +638,11 @@ export function initOnline(page) {
   $('o-open').addEventListener('click', () => openDialog());
   document.querySelectorAll('input[name=o-kind]').forEach((r) => r.addEventListener('change', syncKind));
   $('o-host').addEventListener('click', host);
+  $('o-seats').addEventListener('input', () => syncSeats(true));
+  $('o-seats-less').addEventListener('click', () => stepSeats(-1));
+  $('o-seats-more').addEventListener('click', () => stepSeats(1));
+  $('o-pace').addEventListener('change', () => syncSeats());
+  syncSeats();
   $('o-join').addEventListener('click', () => join($('o-code').value));
   $('o-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join($('o-code').value); } });
   $('o-setup').addEventListener('click', (e) => { if (e.target === $('o-setup')) $('o-setup').close(); });

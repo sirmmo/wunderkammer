@@ -180,7 +180,7 @@ test('findable: the title page sets up the campaign together; the online dialog 
   assert.match(dialog, /name="o-kind" value="quick"[^>]*>\s*<span><b>The draft<\/b>/);
   assert.match(dialog, /name="o-kind" value="campaign"[^>]*>\s*<span><b>The campaign<\/b>/);
   for (const id of ['o-cseats', 'o-rivals', 'o-timeline', 'o-fair', 'o-tpace']) assert.match(dialog, new RegExp(`(class="[^"]*o-camp[^"]*"[^>]*>[\\s\\S]{0,400}(id|name)="${id}")|((id|name)="${id}"[\\s\\S]{0,80}o-camp)`), `${id} is a campaign setting`);
-  for (const id of ['o-seats', 'o-style', 'o-pace']) assert.match(dialog, new RegExp(`o-quick[\\s\\S]{0,400}(id|name)="${id}"`), `${id} is the draft's`);
+  for (const id of ['o-seats', 'o-style', 'o-pace']) assert.match(dialog, new RegExp(`o-quick[\\s\\S]{0,900}(id|name)="${id}"`), `${id} is the draft's`);
   assert.match(dialog, /id="o-fair" checked/, 'the fair is on by default online');
   // The title page: no need to choose the campaign first to reach it online.
   assert.match(html, /each on their own device: the draft or the campaign/);

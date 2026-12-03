@@ -78,3 +78,14 @@ export function assetUrls(works) {
   if (!index) return works.map((w) => `data/${w.image}`);
   return ['data/packs/index.json', ...index.imagePacks.map((n) => `data/packs/${n}`), ...index.rawPacks.map((n) => `data/packs/${n}`)];
 }
+
+/**
+ * A work's image URL once its image is there (its pack fetched), for drawing on a canvas or embedding
+ * in a page: a Blob URL made from the pack's bytes (same origin, so a canvas drawn with it stays
+ * clean), or the single file, unpacked.
+ */
+export async function imageReady(w) {
+  if (!index || !index.images[w.id]) return `data/${w.image}`;
+  if (!urls.has(w.id)) await loadImagePack(index.images[w.id][0]);
+  return urls.get(w.id) || `data/${w.image}`;
+}

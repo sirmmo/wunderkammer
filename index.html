@@ -46,6 +46,10 @@
         <label><input type="radio" name="players" value="2"><span>Two</span></label>
         <label><input type="radio" name="players" value="3"><span>Three</span></label>
         <label><input type="radio" name="players" value="4"><span>Four</span></label>
+        <label class="more"><input type="radio" name="players" value="5"><span>Five</span></label>
+        <label class="more"><input type="radio" name="players" value="6"><span>Six</span></label>
+        <label class="more"><input type="radio" name="players" value="7"><span>Seven</span></label>
+        <label class="more"><input type="radio" name="players" value="8"><span>Eight</span></label>
       </fieldset>
       <p class="mode-note" id="mode-note">Alone, against the target: a fresh hand of four for every pick.</p>
       <div class="names" id="names"></div>
@@ -95,7 +99,8 @@
         <li>A finished room scores its best <b>theme</b>: all one culture, one subject across three ages, no two of a kind…</li>
         <li>Three <b>goal cards</b> are dealt face up; anyone who meets one scores it. At the end, the three tags <b>in vogue</b> at home score a point for every work that carries one.</li>
         <li>A hung work stays put, but once a game you may <b>rehang</b> two of them.</li>
-        <li><b>Online</b> (<i>Play online…</i>), each on their own device: open a room and send its link, or join with a code. Everyone drafts at once: choose a work and its place; when all have, or the clock runs out, every pick is hung and the hands pass. The bar shows who has chosen and every score; click a name to visit that cabinet. A pick the clock overtakes is made for you, where it scores most. Empty cabinets are the computer's.</li>
+        <li><b>Online</b> (<i>Play online…</i>), each on their own device: open a room and send its link, or join with a code. Everyone drafts at once: choose a work and its place; when all have, or the clock runs out, every pick is hung and the hands pass. The bar shows who has chosen and every score; click a name to visit that cabinet. A pick the clock overtakes is made for you, where it scores most. Empty cabinets are the computer's. Up to twenty cabinets: above six, the bar shows how many have chosen, your rank and the top three, and <i>Standings</i> lists everyone. Miss two picks in a row and the computer picks for you until you choose a work again or come back to the room.</li>
+        <li><b>Export</b> a cabinet at the end (or the museum, in the campaign's menu): a catalogue to print, a picture of the plan, a spreadsheet, the data, or an IIIF collection for image viewers.</li>
       </ol>
     </details>
     <details class="leaf" id="campaign-rules">
@@ -202,6 +207,7 @@
       <button class="btn primary" id="again-btn" type="button">Another game</button>
       <button class="btn" id="same-btn" type="button">The same seed again</button>
       <button class="btn primary" id="end-title-btn" type="button" hidden>Back to the title page</button>
+      <button class="btn" id="end-export" type="button" hidden>Export your cabinet…</button>
     </div>
   </div>
 </section>
@@ -267,6 +273,7 @@
     <div class="actions">
       <button class="btn primary" id="c-again-btn" type="button">Another century</button>
       <button class="btn" id="c-title-btn" type="button">The title page</button>
+      <button class="btn" id="c-end-export" type="button">Export the collection…</button>
     </div>
   </div>
 </section>
@@ -290,6 +297,7 @@
     <button class="btn" id="c-rules-btn" type="button">How the campaign works</button>
     <button class="btn" id="c-leave-btn" type="button">Back to the title page</button>
     <button class="btn" id="c-abandon-btn" type="button">Abandon this campaign</button>
+    <button class="btn" id="c-export-btn" type="button">Export the collection…</button>
   </div>
 </dialog>
 
@@ -306,13 +314,16 @@
         <label><input type="radio" name="o-kind" value="quick" checked><span><b>The draft</b><small>an evening's cabinet: everyone drafts at once, the hands pass</small></span></label>
         <label><input type="radio" name="o-kind" value="campaign"><span><b>The campaign</b><small>a museum's century, 1750–1850, turn by turn</small></span></label>
       </fieldset>
-      <fieldset class="count o-quick">
+      <fieldset class="o-quick o-seats">
         <legend>Cabinets</legend>
-        <label><input type="radio" name="o-seats" value="2"><span>Two</span></label>
-        <label><input type="radio" name="o-seats" value="3"><span>Three</span></label>
-        <label><input type="radio" name="o-seats" value="4" checked><span>Four</span></label>
+        <div class="stepper">
+          <button type="button" class="btn small" id="o-seats-less" aria-label="One cabinet fewer">−</button>
+          <span class="stepper-n"><output id="o-seats-n" for="o-seats">4</output><small id="o-seats-word">four cabinets</small></span>
+          <button type="button" class="btn small" id="o-seats-more" aria-label="One cabinet more">+</button>
+        </div>
+        <input type="range" id="o-seats" min="2" max="20" value="4" step="1" aria-label="Cabinets, two to twenty">
       </fieldset>
-      <p class="hint o-quick">Friends sit at the cabinets; the computer's curators take the rest.</p>
+      <p class="hint o-quick">Two to twenty. Friends sit at the cabinets; the computer's curators take the rest.</p>
       <fieldset class="count o-camp" hidden>
         <legend>Museums</legend>
         <label><input type="radio" name="o-cseats" value="2" checked><span>Two</span></label>
@@ -359,6 +370,7 @@
           <option value="limit-120">Two minutes a pick</option>
         </select>
       </label>
+      <p class="hint warn o-quick" id="o-pace-note" hidden></p>
       <label class="seed o-field">Seed <input id="o-seed" spellcheck="false" maxlength="40"></label>
       <div class="actions"><button type="button" class="btn primary" id="o-host">Open a room</button></div>
     </section>

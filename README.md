@@ -104,13 +104,25 @@ deals the same game.
 between **The draft** and **The campaign**, each with its own settings (it starts on the one the
 title page has chosen).
 
-- **The room.** *Open a room* with your name: two to four cabinets, how the computer's curators
+- **The room.** *Open a room* with your name: two to twenty cabinets, how the computer's curators
   play (masters, collectors, magpies or novices: the simulator's planner, goals, greedy and random
   strategies), the pace (no time limit, 30 seconds, a minute or two minutes a pick) and the seed.
-  You get a code and a link (`?join=CODE`); friends type the code or open the link.
-- **The lobby.** Each person signs their name and sits at a cabinet: the Ashmolean (Oxford), the
-  Royal Kunstkammer (Copenhagen), the Palazzo Poggi (Bologna), the Kunsthaus (Kassel), each with its
-  colour and crest. The host can change the pace, and begins; empty cabinets are the computer's.
+  You get a code and a link (`?join=CODE`); friends type the code or open the link. Above six
+  cabinets the pace goes to a minute a pick, and the dialog and the lobby warn if you choose no
+  limit (every pick would wait for the slowest curator).
+- **The lobby.** Each person signs their name and sits at a cabinet, each with its city, colour
+  and crest (a shield of its own shape with its initials, so that no cabinet is told by its colour
+  alone). The host can change the pace, and begins; empty cabinets are the computer's. Above six
+  cabinets the seats are a grid of tiles. The twenty, in the order a table fills them: the
+  Ashmolean (Oxford), the Royal Kunstkammer (Copenhagen), the Palazzo Poggi (Bologna), the
+  Kunsthaus (Kassel), the Green Vault (Dresden), Ambras Castle (Innsbruck), Rudolf II's Kunstkammer
+  (Prague), Peter the Great's Kunstkamera (St Petersburg), the Museo Kircheriano (Rome), Ole Worm's
+  Museum (Copenhagen), Sir Hans Sloane's Collection (London), the Tribuna of the Uffizi (Florence),
+  Tradescant's Ark (Lambeth), the Museo Settala (Milan), the Amerbach Cabinet (Basel), Levinus
+  Vincent's Wonder Theatre (Haarlem), Calzolari's Museum (Verona), the Gottorf Kunstkammer
+  (Schleswig), the Kunstkammer of Munich and the Cabinet du Roi (Paris). Several were gone or
+  merged by 1748 (Worm's, Tradescant's, Calzolari's, Rudolf's); they sit here as the famous
+  cabinets they were (js/cabinets.js has a line on each).
 - **The draft is simultaneous.** Each pick, everyone chooses a work from their hand and where to
   hang it; the bar shows who has chosen. When all have (or the clock runs out), every pick is hung at
   once and the hands pass: left, then right, by round, as at one table. A pick the clock overtakes
@@ -120,6 +132,16 @@ title page has chosen).
   walls are public. Your hand is yours alone, as in a real draft. The goal cards, the Salon's vogue
   and every curator's score, live. At the end the exhibition ranks every cabinet, each shown as a
   gallery.
+- **Big tables.** Above six cabinets the bar becomes a strip: how many have chosen ("14 of 20 have
+  chosen"), your rank and score, the top three and the clock; *Standings* opens a drawer of every
+  cabinet (crest, name, score, chosen or not), each one tap from a visit. At the end the podium's
+  three cabinets are shown in full and the rest in a hall to scroll, each to open.
+- **Missing picks.** A curator the clock overtakes two picks in a row is handed to the computer
+  (the planner, as the masters play), by a rule every browser applies alike from the room's log; the
+  others see "away" by their name, and the room no longer waits for them. They take their cabinet
+  back by choosing a work again, or by coming back to the room (a reload, the link: their page asks
+  for it, a `claim`); the host can give it back from the menu (*… missed two picks: give the
+  cabinet back*).
 - **Coming back.** A reload, or a dropped line, rebuilds the game from the room's log, a pick
   already chosen and all. A curator who leaves for good can be replaced by the computer (the host's
   menu: *… has left: let the computer curate*); someone else can take a cabinet over from the lobby.
@@ -141,11 +163,40 @@ title page has chosen).
   every browser sends a fingerprint of its game, and the server has everyone replay the log if they
   differ. A hand is private in the page, not from a determined player: every browser runs the
   whole game.
-- **Alone and at one table** the game is as it was: saved on the device, its seeds dealing as
-  before.
+- **Alone and at one table** (one to eight curators) the game is as it was: saved on the device,
+  its seeds dealing as before. Seven or eight at one table get the strip and the drawer too.
+- **How quick.** At a table of twenty with fourteen computer masters, a step (every pick made and
+  the hands passed) takes about 15 ms on a desktop and well under a tenth of a second on a phone;
+  rebuilding the whole game from the log after a reload, a fraction of a second.
 
 `?server=ws://127.0.0.1:8080/ws` plays on another room server (a local one, for testing:
 `LIL_ADDR=127.0.0.1:8080 LIL_DATA= cargo run -p lilienstern-server` in Lilienstern).
+
+## Exporting a collection
+
+At the end of a game (your cabinet, or any other at the table: each gallery, and each card of the
+hall, has its *Export…*) and in the campaign (the menu, and the end: the museum's holdings, hung,
+stored and lent), *Export* offers:
+
+- **A catalogue to print**: an eighteenth-century sale catalogue in IM Fell, with a title page
+  (the cabinet's name, crest, date and score), an entry for each work by room (its number, its
+  plate, title, maker, date, medium, museum and accession, where to see it, Wikidata, the image's
+  licence) and a page of sources and licences. It opens the browser's print dialog (*Save as PDF*
+  for a PDF), A4 or US Letter; *Save the page* keeps it as one HTML file, fonts and plates inside.
+- **A picture of the cabinet**: a PNG of the plan with its works, the name and the score.
+- **A spreadsheet (CSV)** and **the data (JSON)**: each work's full open-data record (the same
+  fields as `data/export/`: museum, accession, object URL, Wikidata, maker IDs, licences, image
+  credit, the citation), with its room and place, and the cabinet's name, seed, score and date.
+  UTF-8 with a byte-order mark, so a spreadsheet reads the accents right.
+- **An IIIF collection** (Presentation 3), named after the cabinet: a manifest for each work whose
+  museum serves IIIF images (the Art Institute of Chicago, the Rijksmuseum), or pointing at the
+  full image on Wikimedia Commons; the Met's works, which have no IIIF, are listed in the
+  collection's metadata with their links. Viewers such as Mirador open it.
+
+The files are named after the cabinet and the date and made in the page, offline (the IIIF images
+themselves come from the museums). On a game site whose frame refuses downloads, the dialog offers
+the same file in a new tab. The data and the IIIF are OpenCurator's (`src/export.js`), the look is
+this game's (`js/export.js`).
 
 ## The works
 

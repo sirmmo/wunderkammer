@@ -75,11 +75,31 @@ export function initCampaign(page) {
     get state() { return st; }, get ui() { return ui; }, context: c,
     get local() { return local; }, get seat() { return SEAT; },
     begin, resume, beginTable, resumeTable, act, endTurn, showTab, decide, openWork, selectRegion, fairTake, fairPass, select,
-    enterOnline, onlineStep, onlineRefresh, showEnd,
+    enterOnline, onlineStep, onlineRefresh, showEnd, exportMuseum,
     /** The curtain's button, at one table: the next curator draws it back. Returns whether it was the campaign's. */
     curtain: drawBack,
     /** Back from a room: the next campaign is this device's own again. */
     offline() { online = null; local = null; SEAT = 0; st = null; if ($('c-news').open) $('c-news').close(); if ($('c-menu').open) $('c-menu').close(); },
+  };
+}
+
+/** This curator's museum as the export menu takes it (js/export.js): its holdings, hung (room, place), stored and lent. */
+function exportMuseum() {
+  if (!st) return null;
+  const m = me();
+  const G = c.plan(st, SEAT).grid;
+  const fin = st.final && st.final.find((r) => r.seat === SEAT);
+  const cab = online ? online.cabinet(SEAT) : null;
+  const work = (id) => E.work(id);
+  return {
+    name: m.name, city: cab ? cab.city : '', seat: online ? SEAT : null, crest: online ? SEAT : null, colour: cab ? cab.colour : null,
+    seed: st.seed, score: fin ? fin.standing : c.quality(st, SEAT).quality, scoreName: fin ? 'standing' : 'quality', year: st.year,
+    place: fin ? fin.place : null, of: st.final ? st.final.length : null, own: true, kind: 'campaign', grid: G, cells: m.cells.slice(),
+    works: [
+      ...m.cells.flatMap((id, i) => (id ? [{ work: work(id), room: G.cells[i].room >= 0 ? G.rooms[G.cells[i].room].name : '', place: i + 1, cell: i, status: 'hung' }] : [])),
+      ...m.store.map((id) => ({ work: work(id), room: 'The storeroom', place: '', status: 'stored' })),
+      ...m.loans.map((l) => ({ work: work(l.work), room: 'Lent out', place: '', status: 'lent' })),
+    ],
   };
 }
 

@@ -17,7 +17,7 @@ max_year = 1750
 
 [players]
 min = 1
-max = 4
+max = 20
 
 [museum]
 name = "The Cabinet"

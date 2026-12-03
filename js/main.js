@@ -11,16 +11,20 @@ import { el, esc, roman, fmtDate } from './util.js';
 import { initAssets, imageUrl, rawRecord, assetUrls } from './assets.js';
 import { initCampaign } from './campaign.js';
 import { initOnline } from './online.js';
+import { BIG_TABLE, MAX_LOCAL, crestHtml } from './cabinets.js';
+import { renderStrip, refreshStandings, scores, isBig, ordinal } from './table-ui.js';
+import { initExport } from './export.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
-const NAMES = ['Anna', 'Ben', 'Clara', 'Daniel'];
+const NAMES = ['Anna', 'Ben', 'Clara', 'Daniel', 'Elena', 'Felix', 'Greta', 'Hugo'];
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const touchy = matchMedia('(hover: none), (pointer: coarse)');
 
 let engine = null;
 let campaign = null;
 let together = null;   // online play (js/online.js)
+let exporter = null;   // the export menu (js/export.js)
 let online = null;     // the room's game, while one is played here
 let W = null;
 let st = null;
@@ -211,14 +215,22 @@ function render() {
   fit();
 }
 
-const STATUS = { chosen: 'has chosen', choosing: 'is choosing', computer: 'the computer', away: 'away', done: 'done' };
+const STATUS = { chosen: 'has chosen', choosing: 'is choosing', computer: 'the computer', away: 'away', done: 'done', auto: 'is away: the computer picks' };
+
+/** What the strip and the standings drawer need (js/table-ui.js). */
+const tableView = () => ({ engine, st, online, seat: ui.seat, viewing: ui.viewing, nameOf, round: roman(st.round + 1), visit: (seat) => { ui.viewing = seat; ui.pending = null; render(); } });
 
 function renderBar() {
   $('turn').textContent = `Round ${roman(st.round + 1)} of ${roman(W.draft.rounds)} · pick ${st.pick + 1} of ${W.draft.picks}`;
   if (online) { $('turn').append(el('span', { class: 'o-clock', id: 'o-clock', 'aria-label': 'Time left for this pick' })); online.tick(); }
   const nav = $('curators');
   nav.replaceChildren();
+  nav.classList.remove('strip');
+  document.body.classList.toggle('big-table', isBig(st));
   if (solo()) return;
+  // Above six cabinets, the compact strip and the standings drawer instead of a button for each.
+  if (isBig(st)) { renderStrip(nav, tableView()); refreshStandings(tableView()); return; }
+  const tally = scores(engine, st).bySeat;
   st.players.forEach((p, seat) => {
     const name = nameOf(seat);
     const status = online ? online.status(seat) : null;
@@ -227,8 +239,8 @@ function renderBar() {
       b.classList.add('o-seat', status);
       if (seat === online.seat) b.classList.add('me');
       b.style.setProperty('--c', online.cabinet(seat).colour);
-      b.append(online.crest(seat), el('span', { class: 'o-name' }, name), el('b', {}, String(engine.score(st, seat).total)), el('i', { class: 'o-mark', 'aria-label': STATUS[status] }));
-    } else b.innerHTML = `${esc(name)}<b>${engine.score(st, seat).total}</b>`;
+      b.append(online.crest(seat), el('span', { class: 'o-name' }, name), el('b', {}, String(tally[seat].total)), el('i', { class: 'o-mark', 'aria-label': STATUS[status] }));
+    } else b.innerHTML = `${esc(name)}<b>${tally[seat].total}</b>`;
     b.addEventListener('click', () => { ui.viewing = seat; ui.pending = null; render(); });
     nav.append(b);
   });
@@ -414,6 +426,15 @@ function renderHand() {
     : mine ? waitingNote()
       : ui.selected ? (touchy.matches ? 'Tap a place to see what it brings, then tap again.' : 'Choose a place: each shows what it would bring.')
         : solo() ? 'Take one work; the rest are sold off.' : `Take one; the rest pass to the ${engine.passDirection(st) > 0 ? 'left' : 'right'}.`;
+  // Online, after two picks missed: the computer picks for this curator until they pick again.
+  let banner = $('auto-banner');
+  if (!banner) { banner = el('div', { id: 'auto-banner', class: 'auto-banner', role: 'status' }); $('tray').prepend(banner); }
+  banner.hidden = !(online && online.isAuto(seat) && !mine);
+  if (!banner.hidden) {
+    const back = el('button', { type: 'button', class: 'btn small primary', id: 'claim-btn' }, 'Take my cabinet back');
+    back.addEventListener('click', () => { online.claim(); back.disabled = true; });
+    banner.replaceChildren(el('span', {}, el('b', {}, 'You missed two picks: the computer is picking for you. '), 'Choose a work, or '), back);
+  }
   hand.replaceChildren();
   for (const id of st.hands[seat]) {
     const w = work(id);
@@ -651,37 +672,99 @@ function showEnd() {
     const where = online ? (online.table.names[win.seat] ? `, at ${online.cabinet(win.seat).name} in ${online.cabinet(win.seat).city}` : `, in ${online.cabinet(win.seat).city}`) : '';
     $('end-sub').textContent = stand[1] && stand[1].total === win.total ? `Tied on ${win.total} points; won on ${tieReason(stand[0], stand[1])}.` : `With ${win.total} points${where}.`;
   }
-  const ORD = ['1st', '2nd', '3rd', '4th'];
+  const ORD = Array.from({ length: 20 }, (_, i) => ordinal(i + 1));
   const sub = (seat) => (online.table.names[seat] ? `${online.cabinet(seat).name}${online.table.isComputer(seat) ? ' · now the computer' : ''}` : `${online.cabinet(seat).city} · ${online.who(seat)}`);
-  const who = (r) => (online ? `<span class="who-wrap"><span class="crest" style="--c:${online.cabinet(r.seat).colour}" aria-hidden="true">${esc(online.cabinet(r.seat).crest)}</span><span class="who-name"><b class="place-short">${ORD[r.place - 1] || r.place}</b> ${esc(nameOf(r.seat))}${r.seat === online.seat ? ' <small>(you)</small>' : ''}<small class="cab">${esc(sub(r.seat))}</small></span></span>` : esc(r.name));
+  const who = (r) => (online ? `<span class="who-wrap">${crestHtml(r.seat)}<span class="who-name"><b class="place-short">${ORD[r.place - 1] || r.place}</b> ${esc(nameOf(r.seat))}${r.seat === online.seat ? ' <small>(you)</small>' : ''}<small class="cab">${esc(sub(r.seat))}</small></span></span>` : esc(r.name));
   $('standings').innerHTML = `<table><thead><tr>${solo() ? '' : '<th class="place"></th>'}<th class="curator">Curator</th><th><span class="long">Neighbours</span><span class="short">Edges</span></th><th><span class="long">Sequences</span><span class="short">Lines</span></th><th>Rooms</th><th>Goals</th><th>Vogue</th><th>Total</th></tr></thead><tbody>
     ${stand.map((r, k) => `<tr class="${k === 0 ? 'first' : ''}${online && r.seat === online.seat ? ' me' : ''}">${solo() ? '' : `<td class="place">${ORD[r.place - 1] || r.place}</td>`}<td class="who">${who(r)}</td><td>${r.adjacency}</td><td>${r.sequences}</td><td>${r.rooms}</td><td>${r.goals}</td><td>${r.fashion}</td><td class="total">${r.total}</td></tr>`).join('')}
   </tbody></table>`;
   const gal = $('galleries');
   gal.replaceChildren();
-  for (const r of stand) {
-    const combos = bestCombos(r.score, r.seat);
-    const sec = el('section', { class: 'gallery' });
-    if (online) sec.style.setProperty('--c', online.cabinet(r.seat).colour);
-    const title = solo() || (online && r.seat === online.seat) ? 'Your cabinet' : cabinetOf(r.seat);
-    sec.innerHTML = `<h2>${online ? `<span class="crest" aria-hidden="true">${esc(online.cabinet(r.seat).crest)}</span> ` : ''}${esc(title)}</h2><p class="gal-sub">${solo() ? '' : `${['First', 'Second', 'Third', 'Fourth'][r.place - 1]} · `}${r.total} points${online ? ` · ${esc(online.cabinet(r.seat).name)}, ${esc(online.cabinet(r.seat).city)}` : ''} · the best of it outlined in gold</p>`;
-    const wrap = el('div', { class: 'plan-wrap' });
-    const plan = el('div', { class: 'plan' });
-    wrap.append(plan);
-    sec.append(wrap);
-    gal.append(sec);
-    const mark = new Set(combos.slice(0, 3).flatMap((c) => c.cells));
-    const room = gal.clientWidth - (gal.clientWidth < 600 ? 44 : 120);
-    const size = Math.max(44, Math.min(112, Math.floor(room / W.grid.width)));
-    plan.style.setProperty('--cell', `${size}px`);
-    renderPlan(plan, r.seat, { interactive: false, mark });
-    const ul = el('ul', { class: 'combos' });
-    ul.innerHTML = combos.slice(0, 5).map((c) => `<li><b>+${c.points}</b><span>${esc(c.text)}</span><span class="thumbs">${c.cells.slice(0, 5).map((cell) => `<img src="${esc(img(work(st.museums[r.seat].cells[cell])))}" alt="">`).join('')}</span></li>`).join('');
-    sec.append(ul);
-  }
+  // Up to six cabinets, each in full. Above, the podium's in full, and the rest in a hall to scroll, each to open.
+  const big = stand.length > BIG_TABLE;
+  for (const r of big ? stand.slice(0, 3) : stand) gal.append(gallery(r, gal.clientWidth));
+  if (big) gal.append(hall(stand.slice(3)));
+  // The export: yours (alone, or online); at one table, each cabinet has its own button.
+  $('end-export').hidden = !(solo() || online);
   $('again-btn').hidden = !!online;
   $('same-btn').hidden = !!online;
   $('end-title-btn').hidden = !online;
+}
+
+const PLACES = ['First', 'Second', 'Third'];
+
+/** One cabinet at the end, in full: its plan with the best of it outlined, its best combinations, an export. */
+function gallery(r, width) {
+  const combos = bestCombos(r.score, r.seat);
+  const sec = el('section', { class: 'gallery', 'data-seat': r.seat });
+  if (online) sec.style.setProperty('--c', online.cabinet(r.seat).colour);
+  const title = solo() || (online && r.seat === online.seat) ? 'Your cabinet' : cabinetOf(r.seat);
+  sec.innerHTML = `<h2>${online ? `${crestHtml(r.seat)} ` : ''}${esc(title)}</h2><p class="gal-sub">${solo() ? '' : `${PLACES[r.place - 1] || ordinal(r.place)} · `}${r.total} points${online ? ` · ${esc(online.cabinet(r.seat).name)}, ${esc(online.cabinet(r.seat).city)}` : ''} · the best of it outlined in gold</p>`;
+  const wrap = el('div', { class: 'plan-wrap' });
+  const plan = el('div', { class: 'plan' });
+  wrap.append(plan);
+  sec.append(wrap);
+  const mark = new Set(combos.slice(0, 3).flatMap((c) => c.cells));
+  const room = width - (width < 600 ? 44 : 120);
+  const size = Math.max(44, Math.min(112, Math.floor(room / W.grid.width)));
+  plan.style.setProperty('--cell', `${size}px`);
+  renderPlan(plan, r.seat, { interactive: false, mark });
+  const ul = el('ul', { class: 'combos' });
+  ul.innerHTML = combos.slice(0, 5).map((c) => `<li><b>+${c.points}</b><span>${esc(c.text)}</span><span class="thumbs">${c.cells.slice(0, 5).map((cell) => `<img src="${esc(img(work(st.museums[r.seat].cells[cell])))}" alt="">`).join('')}</span></li>`).join('');
+  sec.append(ul);
+  const x = el('button', { type: 'button', class: 'btn small gal-export' }, solo() || (online && r.seat === online.seat) ? 'Export your cabinet…' : 'Export this cabinet…');
+  x.addEventListener('click', () => exporter.open(quickCabinet(r.seat)));
+  sec.append(el('div', { class: 'actions' }, x));
+  return sec;
+}
+
+/** The rest of a big table, in a hall to scroll: each cabinet's rank, crest, name, score and plan in small; one tap opens it in full. */
+function hall(rows) {
+  const box = el('section', { class: 'end-hall', 'aria-label': 'The other cabinets' });
+  box.append(el('h2', {}, 'The rest of the hall'), el('p', { class: 'hint' }, 'Every other cabinet, by its points. Open one to see it in full.'));
+  const strip = el('div', { class: 'hall-row', role: 'list' });
+  for (const r of rows) {
+    const card = el('button', { type: 'button', class: `hall-card${online && r.seat === online.seat ? ' me' : ''}`, role: 'listitem', 'data-seat': r.seat, 'aria-label': `${ordinal(r.place)}: ${cabinetOf(r.seat)}, ${r.total} points. Open it` });
+    if (online) card.style.setProperty('--c', online.cabinet(r.seat).colour);
+    const plan = el('div', { class: 'plan mini' });
+    plan.style.setProperty('--cell', '36px');
+    card.append(el('span', { class: 'hall-head' }, el('span', { class: 'hall-place' }, ordinal(r.place)), online ? online.crest(r.seat) : '', el('b', { class: 'hall-score' }, String(r.total))),
+      el('span', { class: 'hall-name' }, online && r.seat === online.seat ? 'Your cabinet' : nameOf(r.seat)),
+      el('small', { class: 'hall-cab' }, online ? `${online.cabinet(r.seat).name}, ${online.cabinet(r.seat).city}` : ''), plan);
+    renderPlan(plan, r.seat, { interactive: false });
+    card.addEventListener('click', () => openCabinet(r));
+    strip.append(card);
+  }
+  box.append(strip);
+  return box;
+}
+
+/** A cabinet of the hall, in full, in a dialog. */
+function openCabinet(r) {
+  let d = $('cabinet-view');
+  if (!d) {
+    d = el('dialog', { id: 'cabinet-view', class: 'detail cabinet-view', 'aria-label': 'A cabinet' });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    document.body.append(d);
+  }
+  d.replaceChildren(el('form', { method: 'dialog' }, el('button', { class: 'close', 'aria-label': 'Close' }, '×')));
+  d.showModal();
+  d.append(gallery(r, Math.min(innerWidth - 40, 760)));
+}
+
+/** A quick game's cabinet as the export menu takes it: its name, crest, score, and each work's room and place. */
+function quickCabinet(seat) {
+  const G = W.grid;
+  const s = scores(engine, st).bySeat[seat];
+  const cab = online ? online.cabinet(seat) : null;
+  const own = solo() || (online && seat === online.seat) || !online;
+  return {
+    name: online ? (online.table.names[seat] ? `${nameOf(seat)}'s cabinet at ${cab.name}` : cab.name) : solo() ? 'Your cabinet' : `${nameOf(seat)}'s cabinet`,
+    city: cab ? cab.city : '', seat: online ? seat : null, crest: online ? seat : null, colour: cab ? cab.colour : null,
+    seed: st.seed, score: s.total, place: solo() ? null : s.place, of: st.players.length, own,
+    kind: 'quick', grid: G, cells: st.museums[seat].cells.slice(),
+    works: st.museums[seat].cells.flatMap((id, i) => (id ? [{ work: work(id), room: G.cells[i].room >= 0 ? G.rooms[G.cells[i].room].name : '', place: i + 1, cell: i, status: 'hung' }] : [])),
+  };
 }
 
 function tieReason(a, b) {
@@ -759,6 +842,10 @@ async function boot() {
   }
   W = engine.world;
   campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast });
+  exporter = initExport({ engine, toast });
+  $('end-export').addEventListener('click', () => exporter.open(quickCabinet(online ? online.seat : 0)));
+  $('c-export-btn').addEventListener('click', () => { $('c-menu').close(); exporter.open(campaign?.exportMuseum()); });
+  $('c-end-export').addEventListener('click', () => exporter.open(campaign?.exportMuseum()));
   together = initOnline({
     engine, show, toast, label, campaign,
     enterOnline(ctrl) {
@@ -798,7 +885,7 @@ async function boot() {
   if (q.get('join')) { together.join(q.get('join'), true); return; }
   if (q.get('seed')) $('seed').value = q.get('seed');
   if (q.get('players')) {
-    const players = q.get('players').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
+    const players = q.get('players').split(',').map((s) => s.trim()).filter(Boolean).slice(0, MAX_LOCAL);
     begin({ seed: $('seed').value, players: players.length ? players : ['You'] });
   }
 }
@@ -844,6 +931,13 @@ function renderMenuOnline() {
     b.addEventListener('click', () => { online.release(seat); $('menu').close(); });
     box.append(b);
   }
+  // Curators the computer picks for after two missed picks: the host may give them their seat back.
+  for (const seat of online.autos || []) {
+    if (seat === online.seat) continue;
+    const b = el('button', { type: 'button', class: 'btn small', 'data-wake': seat }, `${nameOf(seat)} missed two picks: give the cabinet back`);
+    b.addEventListener('click', () => { online.wake(seat); $('menu').close(); });
+    box.append(b);
+  }
 }
 
 // For tests and the curious: the engine, the state, and the moves.
@@ -854,6 +948,8 @@ window.__wunderkammer = {
   get together() { return together; },
   get ui() { return ui; },
   get campaign() { return campaign; },
+  get exporter() { return exporter; },
+  quickCabinet: (seat) => quickCabinet(seat),
   select, hang, drawBack, openDetail,
 };
 
