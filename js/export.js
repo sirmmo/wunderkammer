@@ -104,7 +104,7 @@ export function initExport(page) {
         done.replaceChildren(`The catalogue is ready: choose “Save as PDF” in the print dialog for a PDF. `, action('Save the page', () => save(file)), ' ', action('Open it in a new tab', () => view(file)));
       } else {
         save(file);
-        done.replaceChildren(`Saved as ${file.name}. `, framed() ? 'If this game site\'s frame kept it from saving, ' : 'Nothing saved? ', action('open it in a new tab', () => view(file)), '.');
+        done.replaceChildren(`Sent to the browser as ${file.name}. `, framed() ? 'If this game site\'s frame kept it from saving, ' : 'Nothing saved? ', action('open it in a new tab', () => view(file)), '.');
       }
     } catch (e) {
       console.error(e);

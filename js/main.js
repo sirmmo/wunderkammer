@@ -682,6 +682,7 @@ function showEnd() {
   gal.replaceChildren();
   // Up to six cabinets, each in full. Above, the podium's in full, and the rest in a hall to scroll, each to open.
   const big = stand.length > BIG_TABLE;
+  $('standings').classList.toggle('many', big);
   for (const r of big ? stand.slice(0, 3) : stand) gal.append(gallery(r, gal.clientWidth));
   if (big) gal.append(hall(stand.slice(3)));
   // The export: yours (alone, or online); at one table, each cabinet has its own button.
@@ -743,7 +744,7 @@ function hall(rows) {
 function openCabinet(r) {
   let d = $('cabinet-view');
   if (!d) {
-    d = el('dialog', { id: 'cabinet-view', class: 'detail cabinet-view', 'aria-label': 'A cabinet' });
+    d = el('dialog', { id: 'cabinet-view', class: 'cabinet-view', 'aria-label': 'A cabinet' });
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     document.body.append(d);
   }

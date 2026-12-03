@@ -101,7 +101,7 @@ export function initOnline(page) {
     $('o-seats-more').disabled = n >= MAX_ONLINE;
     if (changed && n > BIG_TABLE && $('o-pace').value === 'wait') $('o-pace').value = 'limit-60';
     const note = $('o-pace-note');
-    note.hidden = !(n > BIG_TABLE && $('o-pace').value === 'wait');
+    note.hidden = !(dialogKind() === 'quick' && n > BIG_TABLE && $('o-pace').value === 'wait');
     note.textContent = 'With no limit, every pick waits for the slowest of the curators. A minute a pick is better at a big table; a curator who misses two picks in a row is handed to the computer until they come back.';
   }
   function stepSeats(d) { $('o-seats').value = String(Math.max(2, Math.min(MAX_ONLINE, quickSeats() + d))); syncSeats(true); }
@@ -642,6 +642,9 @@ export function initOnline(page) {
   $('o-seats-less').addEventListener('click', () => stepSeats(-1));
   $('o-seats-more').addEventListener('click', () => stepSeats(1));
   $('o-pace').addEventListener('change', () => syncSeats());
+  // After the dialog shows one kind or the other, the pace's warning again (it belongs to the draft).
+  $('o-open').addEventListener('click', () => syncSeats());
+  document.querySelectorAll('input[name=o-kind]').forEach((r) => r.addEventListener('change', () => syncSeats()));
   syncSeats();
   $('o-join').addEventListener('click', () => join($('o-code').value));
   $('o-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join($('o-code').value); } });

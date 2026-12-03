@@ -89,10 +89,12 @@ function exportMuseum() {
   const m = me();
   const G = c.plan(st, SEAT).grid;
   const fin = st.final && st.final.find((r) => r.seat === SEAT);
-  const cab = online ? online.cabinet(SEAT) : null;
+  // Online, or several museums at one table, each museum is one of the cabinets, with its crest.
+  const at = online || local ? SEAT : null;
+  const cab = at === null ? null : CABINETS[at];
   const work = (id) => E.work(id);
   return {
-    name: m.name, city: cab ? cab.city : '', seat: online ? SEAT : null, crest: online ? SEAT : null, colour: cab ? cab.colour : null,
+    name: m.name, city: cab ? cab.city : '', seat: at, crest: at, colour: cab ? cab.colour : null,
     seed: st.seed, score: fin ? fin.standing : c.quality(st, SEAT).quality, scoreName: fin ? 'standing' : 'quality', year: st.year,
     place: fin ? fin.place : null, of: st.final ? st.final.length : null, own: true, kind: 'campaign', grid: G, cells: m.cells.slice(),
     works: [
