@@ -1,0 +1,209 @@
+{
+ "format": "wunderkammer-collection",
+ "version": 1,
+ "generator": "ArchaeoDig 0.1.0",
+ "built": "2026-12-07",
+ "title": "Finds from Bologna, quartiere medievale (ArchaeoDig)",
+ "source": {
+  "name": "ArchaeoDig excavation register",
+  "url": "https://ingmmo.com/archaeodig/",
+  "licence": "CC0 1.0 (data and rendered images)",
+  "fictional": true
+ },
+ "works": [
+  {
+   "id": "dig-bologna-medievale-F12",
+   "title": "Graffita arcaica bowl sherd, US 104",
+   "maker": "unknown",
+   "date": "c. 1350–1450",
+   "year": 1400,
+   "year_start": 1350,
+   "year_end": 1450,
+   "tags": {
+    "type": "ceramic",
+    "culture": "italian",
+    "era": "middle-ages",
+    "place": "southern-europe",
+    "subject": "everyday",
+    "material": "clay"
+   },
+   "medium": "Incised slipware (graffita arcaica)",
+   "museum": "Deposito del Museo Civico (fictional dig deposit)",
+   "accession": "BOL-2026-F12",
+   "credit": "Excavated in ArchaeoDig by Anna",
+   "source": "archaeodig",
+   "source_url": "https://ingmmo.com/archaeodig/",
+   "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPYUhGAFTEMLQkAN/NfARVdogMAAAAASUVORK5CYII=",
+   "image_licence": "CC0",
+   "image_credit": "Rendered by ArchaeoDig",
+   "set": "excavated",
+   "rights": "public domain",
+   "rights_reason": "a game object rendered by ArchaeoDig",
+   "provenance": {
+    "text": "Excavated at Bologna, medieval quarter (a fictional reconstruction), trench T1, US 104 (fill of rubbish pit 103), at x 3.5 y 2.0 z -1.25 m; recovered in situ; dig seed bologna-7, fingerprint 0123456789abcdef.",
+    "from": "ArchaeoDig find register",
+    "flags": [
+     "excavated"
+    ],
+    "claim": null
+   },
+   "excavation": {
+    "game": "archaeodig",
+    "site": "bologna-medievale",
+    "site_name": "Bologna, quartiere medievale",
+    "fictional": true,
+    "wikidata": "",
+    "osm": "",
+    "trench": "T1",
+    "us": 104,
+    "us_type": "fill",
+    "us_interpretation": "fill of rubbish pit 103",
+    "find": "F12",
+    "bag": "BOL-104-3",
+    "category": "pottery",
+    "coords": [
+     3.5,
+     2.0,
+     -1.25
+    ],
+    "recovered": "in-situ",
+    "date_range": [
+     1350,
+     1450
+    ],
+    "excavator": "Anna",
+    "seed": "bologna-7",
+    "fingerprint": "0123456789abcdef",
+    "deposit": "Deposito del Museo Civico (fictional)"
+   }
+  },
+  {
+   "id": "dig-gobekli-tepe-F3",
+   "title": "Flint blade, US 7",
+   "maker": "unknown",
+   "date": "c. 9500–8500 BC",
+   "year": -9000,
+   "year_start": -9500,
+   "year_end": -8500,
+   "tags": {
+    "type": "scientific",
+    "culture": "near-eastern",
+    "era": "antiquity",
+    "place": "near-east",
+    "subject": "everyday",
+    "material": "stone"
+   },
+   "medium": "Flint",
+   "museum": "Dig deposit (imaginative reconstruction)",
+   "accession": "GT-2026-F3",
+   "credit": "Excavated in ArchaeoDig by Ben",
+   "source": "archaeodig",
+   "source_url": "https://ingmmo.com/archaeodig/",
+   "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4cWIfVsQwtCQApJ+TgdNfjUoAAAAASUVORK5CYII=",
+   "image_licence": "CC0",
+   "image_credit": "Rendered by ArchaeoDig",
+   "set": "excavated",
+   "rights": "public domain",
+   "rights_reason": "a game object rendered by ArchaeoDig",
+   "provenance": {
+    "text": "Found in the sieve from US 7 (enclosure backfill) at Göbekli Tepe (an imaginative generic reconstruction, not the real stratigraphy).",
+    "from": "ArchaeoDig find register",
+    "flags": [
+     "excavated"
+    ],
+    "claim": null
+   },
+   "excavation": {
+    "game": "archaeodig",
+    "site": "osm-way-123",
+    "site_name": "Göbekli Tepe",
+    "fictional": true,
+    "wikidata": "Q1131377",
+    "osm": "way/123",
+    "trench": "T2",
+    "us": 7,
+    "us_type": "deposit",
+    "us_interpretation": "backfill",
+    "find": "F3",
+    "bag": "GT-7-1",
+    "category": "flint",
+    "coords": null,
+    "recovered": "sieve",
+    "date_range": [
+     -9500,
+     -8500
+    ],
+    "excavator": "Ben",
+    "seed": "gt-1",
+    "fingerprint": "fedcba9876543210",
+    "deposit": "Dig deposit"
+   }
+  },
+  {
+   "id": "dig-marzabotto-F5",
+   "title": "Etruscan bronze coin, US 21",
+   "maker": "unknown",
+   "date": "c. 300–250 BC",
+   "year": -275,
+   "year_start": -300,
+   "year_end": -250,
+   "tags": {
+    "type": "coin",
+    "culture": "roman",
+    "era": "antiquity",
+    "place": "southern-europe",
+    "subject": "power",
+    "material": "bronze"
+   },
+   "medium": "Cast bronze",
+   "museum": "Deposito del Museo Nazionale Etrusco (fictional dig deposit)",
+   "accession": "MZB-2026-F5",
+   "credit": "Excavated in ArchaeoDig by Carla",
+   "source": "archaeodig",
+   "source_url": "https://ingmmo.com/archaeodig/",
+   "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGOo6InCihiGlgQAOEZXgXr7uBsAAAAASUVORK5CYII=",
+   "image_licence": "CC0",
+   "image_credit": "Rendered by ArchaeoDig",
+   "set": "excavated",
+   "rights": "public domain",
+   "rights_reason": "a game object rendered by ArchaeoDig",
+   "provenance": {
+    "text": "Excavated at Marzabotto (Kainua; a fictional reconstruction), trench T3, US 21, at x 1.0 y 4.5 z -0.75 m.",
+    "from": "ArchaeoDig find register",
+    "flags": [
+     "excavated"
+    ],
+    "claim": null
+   },
+   "excavation": {
+    "game": "archaeodig",
+    "site": "marzabotto",
+    "site_name": "Marzabotto (Kainua)",
+    "fictional": true,
+    "wikidata": "",
+    "osm": "",
+    "trench": "T3",
+    "us": 21,
+    "us_type": "deposit",
+    "us_interpretation": "destruction layer",
+    "find": "F5",
+    "bag": "MZB-21-1",
+    "category": "coin",
+    "coords": [
+     1.0,
+     4.5,
+     -0.75
+    ],
+    "recovered": "in-situ",
+    "date_range": [
+     -300,
+     -250
+    ],
+    "excavator": "Carla",
+    "seed": "mzb-3",
+    "fingerprint": "00112233445566aa",
+    "deposit": "Deposito (fictional)"
+   }
+  }
+ ]
+}

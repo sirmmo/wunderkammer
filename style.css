@@ -1148,3 +1148,61 @@ body[data-era="wars"] .map .coast, body[data-era="public-museum"] .map .coast { 
 body[data-era="blockbuster"] .map .coast, body[data-era="today"] .map .coast, body[data-era="tomorrow"] .map .coast { filter: none; fill: #ece6d6; stroke: #8f8676; stroke-width: 0.6; }
 body[data-era="blockbuster"] .map .route, body[data-era="today"] .map .route, body[data-era="tomorrow"] .map .route { stroke-dasharray: 6 4; }
 body[data-era="today"] .map .graticule, body[data-era="tomorrow"] .map .graticule { opacity: 0.45; }
+
+/* ------------------------------------------------------------------ excavated finds (js/finds-ui.js)
+   A find imported from ArchaeoDig wears a claret ribbon on its card ("Excavated find"), a verdigris
+   strip when its dig is imagined ("Fictional reconstruction"), a small tag on the plan, and its
+   dig's record on the full card. */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.finds-call { display: flex; align-items: center; justify-content: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.7rem; }
+.finds-count { font-style: italic; color: var(--ink-3); font-size: 0.92rem; }
+.finds-opt { margin-top: 0.2rem; }
+.f-modes { margin-top: 0.5rem; }
+.f-modes span { min-width: 0; font-size: 0.9rem; }
+.f-modes[disabled] { opacity: 0.5; }
+.find-ribbon, .find-fiction {
+  position: absolute; z-index: 1; font-family: var(--caps); letter-spacing: 0.06em; line-height: 1.2; pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.find-ribbon { top: 4px; left: -6px; background: var(--claret); color: #f7ead0; font-size: 0.68rem; padding: 1px 7px 1px 8px; border-left: 3px solid #4e1016; }
+.find-fiction { bottom: 3px; right: 3px; background: rgba(61, 106, 92, 0.92); color: #eef3ea; font-size: 0.6rem; padding: 0 5px; font-style: italic; font-family: var(--display); letter-spacing: 0; }
+.card.is-find .pic { border-image: none; border-color: #7a5a2a; background: radial-gradient(ellipse at 50% 40%, #4a3524, #2a1c12); }
+.find-mark {
+  position: absolute; left: 9%; bottom: 9%; z-index: 1; transform: translate(-3px, 3px); pointer-events: none;
+  background: var(--claret); color: #f7ead0; font-family: var(--caps); letter-spacing: 0.05em; font-size: clamp(0.5rem, calc(var(--cell) * 0.11), 0.72rem); padding: 0 4px; line-height: 1.35;
+}
+.cell.is-find .frame { border-image: none; border-color: #7a5a2a; }
+.find-banner { position: relative; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.4rem; min-height: 1.3rem; }
+.find-banner .find-ribbon, .find-banner .find-fiction { position: static; font-size: 0.82rem; padding: 2px 9px; }
+.find-banner .find-ribbon { border-left: 4px solid #4e1016; }
+.detail .find-pic img.pixelated { image-rendering: pixelated; }
+.detail .find-head { font-family: var(--caps); font-weight: normal; letter-spacing: 0.08em; color: var(--claret); font-size: 1rem; margin: 1rem 0 0.2rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.15rem; }
+.find-table td a { white-space: nowrap; }
+.find-table code { font-size: 0.85em; }
+.find-fiction-note { color: var(--verdigris); font-style: italic; }
+.find-prov { font-size: 0.88rem; color: var(--ink-2); font-style: italic; margin: 0.5rem 0 0; }
+.finds-dialog { width: min(640px, calc(100vw - 24px)); text-align: left; margin: auto; overflow: auto; max-height: calc(100dvh - 30px); }
+.finds-dialog h2 { text-align: center; padding: 0 1.5rem; }
+.finds-dialog h3 { font-family: var(--caps); font-weight: normal; letter-spacing: 0.08em; color: var(--ink-2); font-size: 1rem; margin: 1.1rem 0 0.4rem; }
+.f-drop { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin-top: 0.9rem; padding: 1rem; border: 2px dashed var(--rule); background: var(--paper); cursor: pointer; text-align: center; }
+.f-drop.over { border-color: var(--claret); background: #fbefd8; }
+.f-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.f-drop:focus-within { outline: 2px solid var(--lapis); outline-offset: 2px; }
+.f-drop small { color: var(--ink-3); font-style: italic; }
+.f-status { margin-top: 0.7rem; font-size: 0.92rem; }
+.f-status:empty { display: none; }
+.f-status p { margin: 0.2rem 0; }
+.f-status ul { margin: 0.2rem 0; padding-left: 1.2rem; max-height: 9rem; overflow: auto; font-size: 0.85rem; color: var(--ink-2); }
+.f-status.bad { color: var(--claret); }
+.f-status.good b { color: var(--verdigris); }
+.f-list { display: grid; gap: 0.5rem; }
+.f-reg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; background: var(--paper); border: 1px solid var(--rule); padding: 0.45rem 0.6rem; }
+.f-reg-head b { display: block; font-family: var(--display); font-weight: normal; font-style: italic; line-height: 1.2; }
+.f-reg-head small { color: var(--ink-3); }
+.f-thumbs { display: flex; gap: 2px; }
+.f-thumbs img { width: 30px; height: 30px; object-fit: contain; background: var(--case); border: 1px solid #7a5a2a; }
+@media (max-width: 560px) {
+  .f-reg { grid-template-columns: minmax(0, 1fr) auto; }
+  .f-thumbs { grid-column: 1 / -1; }
+  .find-ribbon { font-size: 0.62rem; }
+}

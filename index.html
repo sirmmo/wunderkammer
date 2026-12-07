@@ -54,6 +54,14 @@
       </fieldset>
       <p class="mode-note" id="mode-note">Alone, against the target: a fresh hand of four for every pick.</p>
       <div class="names" id="names"></div>
+      <div class="finds-opt" id="f-quick-box" hidden>
+        <label class="toggle"><input type="checkbox" id="f-quick"><span><b id="f-quick-label">Bring my excavated finds</b><small id="f-quick-note"></small></span></label>
+        <fieldset class="count f-modes" id="f-modes" hidden disabled>
+          <legend class="visually-hidden">The finds in the deck</legend>
+          <label><input type="radio" name="f-mode" value="mix" checked><span id="f-mode-mix">Mixed into the deck</span></label>
+          <label><input type="radio" name="f-mode" value="dig"><span id="f-mode-dig">A dig's deck</span></label>
+        </fieldset>
+      </div>
       </div>
       <div class="campaign-only" hidden>
         <p class="mode-note century-only">Run a museum for a hundred years, three at a turn: buy at auction, send expeditions, build wings, and answer for how every work came to you.</p>
@@ -79,6 +87,7 @@
         <label class="seed c-solo">Your museum <input id="c-name" maxlength="32" value="The Museum" spellcheck="false"></label>
         <div class="names c-names" id="c-names" hidden></div>
         <p class="mode-note" id="c-players-note">Alone, against three rival museums run by the computer.</p>
+        <label class="toggle finds-opt" id="f-camp-box" hidden><input type="checkbox" id="f-camp"><span><b id="f-camp-label">Excavated finds in the storeroom</b><small id="f-camp-note"></small></span></label>
         <label class="toggle"><input type="checkbox" id="c-fair"><span><b>The dealers' fair</b><small id="c-fair-note">Each season opens with a draft: the dealers deal every museum a hand, take one, pay for it, pass the rest.</small></span></label>
         <fieldset class="count timeline">
           <legend>History</legend>
@@ -97,6 +106,10 @@
       <div class="online-call">
         <span class="online-or">or, each on their own device: the draft or the campaign</span>
         <button type="button" class="btn" id="o-open">Play online…</button>
+      </div>
+      <div class="finds-call">
+        <button type="button" class="btn small" id="f-open">Import a find register…</button>
+        <span class="finds-count" id="f-count"></span>
       </div>
       <p class="loading" id="loading" role="status">Unpacking the crates…</p>
     </form>
@@ -423,6 +436,18 @@
     </section>
   </div>
   <p class="error" id="o-error" role="status"></p>
+</dialog>
+
+<!-- Importing an ArchaeoDig find register (js/finds-ui.js): read in the page, kept in this browser -->
+<dialog id="f-dialog" class="menu-dialog finds-dialog" aria-labelledby="f-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="f-title">Import a find register</h2>
+  <p class="hint" id="f-lede"></p>
+  <label class="f-drop" id="f-drop"><input type="file" id="f-file" accept=".json,application/json"><span class="btn" id="f-choose">Choose the file…</span><small id="f-drop-note">or drop it here</small></label>
+  <div id="f-status" class="f-status" role="status" aria-live="polite"></div>
+  <h3 id="f-kept-title">Imported registers</h3>
+  <div id="f-list" class="f-list"></div>
+  <p class="hint" id="f-online"></p>
 </dialog>
 
 <dialog id="detail" class="detail" aria-labelledby="detail-title">

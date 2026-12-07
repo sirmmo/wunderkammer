@@ -3,12 +3,16 @@
 // where each work is; a pack is fetched the first time one of its works is needed, and each image
 // becomes a Blob URL sliced from it. Until then an image shows a blank placeholder that names its
 // work, and is swapped when its pack arrives. Without the index (in development, before packing),
-// the single files in data/img/ and data/raw/ are read instead.
+// the single files in data/img/ and data/raw/ are read instead. An excavated find (js/finds.js)
+// brings its own small drawing, in its record.
+import { findPlaceholderUrl, langOf } from './finds.js';
 
 let index = null;
 const urls = new Map();       // work id -> Blob URL
 const packs = new Map();      // pack name -> promise of its bytes (or records)
 const PH = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201%201%22%3E%3C!--wk:';
+/** An excavated find's drawing comes in its own record, as a PNG or WebP data URI (js/finds.js checks it). */
+const inline = (w) => typeof w.image === 'string' && /^data:image\/(png|webp);base64,/.test(w.image);
 
 /** Reads the packs' index, if the build has one. */
 export async function initAssets() {
@@ -37,7 +41,8 @@ function fetchPack(name, kind) {
  *  A work still in copyright (the long set's data-only works, `image: null`) never has an image:
  *  its URL is the engraved empty frame of noImageUrl(), so every <img> shows it as it is. */
 export function imageUrl(w) {
-  if (!w.image) return noImageUrl(w);
+  if (inline(w)) return w.image;
+  if (!w.image) return w.excavation ? findPlaceholderUrl(langOf()) : noImageUrl(w);
   if (!index || !index.images[w.id]) return `data/${w.image}`;
   const u = urls.get(w.id);
   if (u) return u;
@@ -78,7 +83,7 @@ export async function rawRecord(id) {
 
 /** Every file a work's images and records come in, for offline play (the packs, or the single images). */
 export function assetUrls(works) {
-  if (!index) return works.filter((w) => w.image).map((w) => `data/${w.image}`);
+  if (!index) return works.filter((w) => w.image && !inline(w)).map((w) => `data/${w.image}`);
   return ['data/packs/index.json', ...index.imagePacks.map((n) => `data/packs/${n}`), ...index.rawPacks.map((n) => `data/packs/${n}`)];
 }
 
@@ -88,7 +93,8 @@ export function assetUrls(works) {
  * clean), or the single file, unpacked.
  */
 export async function imageReady(w) {
-  if (!w.image) return noImageUrl(w);
+  if (inline(w)) return w.image;
+  if (!w.image) return w.excavation ? findPlaceholderUrl(langOf()) : noImageUrl(w);
   if (!index || !index.images[w.id]) return `data/${w.image}`;
   if (!urls.has(w.id)) await loadImagePack(index.images[w.id][0]);
   return urls.get(w.id) || `data/${w.image}`;

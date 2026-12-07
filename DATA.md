@@ -115,6 +115,21 @@ the maker's Wikidata, ULAN and VIAF links, the source's own place, culture and m
 to the tags, the image's source and licence, and an **Open data** section listing every field of
 the source's record. The end of each game lists the works with the rest of the cabinet.
 
+## Excavated finds (imported, not in the dataset)
+
+Finds imported from an ArchaeoDig find register (README.md, *Excavated finds from ArchaeoDig*) are
+kept only in the player's browser and never enter the files above. They are game objects: their
+data and the drawings ArchaeoDig renders are released by ArchaeoDig under **CC0 1.0**, and many
+come from fictional or imaginative reconstructions of real sites (`excavation.fictional`, shown on
+the card). Each is a work with the fields above (`id` beginning `dig-`, `source` `archaeodig`,
+`set` `excavated`, `rights` `public domain`, `image` a PNG or WebP data URI, `provenance.flags`
+`["excavated"]`, no claim), with the classic vocabulary's tags, plus an `excavation` object: `game`,
+`site`, `site_name`, `fictional`, `wikidata`, `osm`, `trench`, `us`, `us_type`,
+`us_interpretation`, `find`, `bag`, `category`, `coords` (`[x, y, z]` in metres, or `null` when it
+came from the sieve), `recovered` (`in-situ` or `sieve`), `date_range` (`[start, end]`, negative
+before the common era), `excavator`, `seed`, `fingerprint`, `deposit`. `js/finds.js` checks and
+normalises them.
+
 ## How to cite
 
 A work (the `citation` column of the exports):

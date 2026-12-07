@@ -265,6 +265,43 @@ themselves come from the museums). On a game site whose frame refuses downloads,
 the same file in a new tab. The data and the IIIF are OpenCurator's (`src/export.js`), the look is
 this game's (`js/export.js`).
 
+## Excavated finds from ArchaeoDig
+
+*Import a find register…* on the title page (*Importa un registro dei reperti…* in an Italian
+browser) takes the find register that [ArchaeoDig](https://ingmmo.com/archaeodig/), the excavation
+game, exports as a Wunderkammer collection (a `.json` file: `"format": "wunderkammer-collection"`,
+version 1; a sample is `tests/fixtures/archaeodig-collection.json`). Choose the file or drop it on
+the dialog: it is read and checked in the page and kept in this browser (localStorage), never
+uploaded; the dialog lists the registers kept, each to remove.
+
+- **What is checked.** The format and version, at most 300 finds a register (20 registers, 600 finds
+  kept), 8 MB a file; each find's id (`dig-…`), title, years (made by 1750, as every work of the
+  classic set), its tags (only Wunderkammer's own vocabulary: an unknown age is found from its
+  years, an unknown subject becomes *everyday life*, any other unknown tag leaves the find out), its
+  drawing (a PNG or WebP data URI of at most 64 KB, else the find stays with no drawing) and its
+  excavation record. Every find left out or changed is listed with the reason, in Italian or English.
+- **In a game**, a switch under the curators, off until you turn it on: *Bring my excavated finds*,
+  either **mixed into the deck** (among the 2,000 works: some may come, some not) or as **a dig's
+  deck** (every find is dealt, with as many works of the collections as the table needs, chosen by
+  the seed). Alone or at one table.
+- **In a campaign played alone** (the century or the long one), the switch *Excavated finds in the
+  storeroom*: the finds wait in your storeroom from the first turn, excavated, to hang, lend or sell;
+  they never come to the auction, the fair or the rivals.
+- **On the cards** a find wears a ribbon, *Excavated find* (and *Fictional reconstruction* when the
+  dig is imagined), a tag on the plan, and its full card shows ArchaeoDig's drawing and the dig's
+  record: the site (with its Wikidata item and OpenStreetMap feature when it has them), the trench,
+  the stratigraphic unit and what it is, the find and its bag, where it lay (x, y, z in metres) or
+  that it came from the sieve, how it was recovered, its dates, the excavator, the deposit, the
+  dig's seed and fingerprint; *Open data* is the find's own record.
+- **Saves and fingerprints.** A game without finds is dealt, played, saved and fingerprinted exactly
+  as before (`tests/finds.test.mjs` replays the recorded fingerprints with finds imported). A game
+  with them records `setup.finds` (the mode, the finds' ids and a hash of their data), and its save
+  keeps the finds' records (all but the drawings), so it replays exactly even after the register is
+  removed.
+- **Online** rooms are played without finds: every browser in a room runs the same game from the
+  room's log, and the others do not have your register. (Making the host's finds part of the room's
+  setup would be the way to allow it.) The campaign at one table is played without them too.
+
 ## The works
 
 3,482 real works from collections that give their data to everyone under CC0, in two sets.

@@ -4,7 +4,9 @@
 // OpenCurator's (vendor/opencurator), configured by game/; this file only shows them and sends
 // the player's commands. The game in progress is saved (its seed, setup and commands) after
 // every move and replayed on return. Online (js/online.js) the same page draws a room's game:
-// `online` is then the room's handle, and the curator's moves go to the room instead.
+// `online` is then the room's handle, and the curator's moves go to the room instead. Excavated
+// finds imported from ArchaeoDig (js/finds.js, js/finds-ui.js) join a game only when its switch is
+// on: the game is then dealt from a deck with them, and its save keeps them.
 import { engineFromUrl } from '../vendor/opencurator/src/browser.js';
 import { keepForOffline } from './install.js';
 import { el, esc, roman, fmtDate } from './util.js';
@@ -14,6 +16,8 @@ import { initOnline } from './online.js';
 import { BIG_TABLE, MAX_LOCAL, crestHtml } from './cabinets.js';
 import { renderStrip, refreshStandings, scores, isBig, ordinal } from './table-ui.js';
 import { initExport } from './export.js';
+import { initFinds } from './finds-ui.js';
+import { newQuickGame, saveQuick, loadQuick, isFind, badgeHTML, excavationRows, strip, say } from './finds.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
@@ -27,6 +31,8 @@ let longLoading = null;
 let campaign = null;
 let together = null;   // online play (js/online.js)
 let exporter = null;   // the export menu (js/export.js)
+let digs = null;       // the excavated finds' import and switches (js/finds-ui.js)
+let gameFinds = null;  // the finds this game is played with (their records), or null
 let online = null;     // the room's game, while one is played here
 let W = null;
 let st = null;
@@ -106,7 +112,7 @@ function setupForm() {
     if (document.querySelector('input[name=mode]:checked')?.value === 'campaign') return;   // campaign.js begins it
     const n = Number(document.querySelector('input[name=players]:checked').value);
     const players = n === 1 ? ['You'] : [...names.querySelectorAll('input')].map((i, k) => i.value.trim() || NAMES[k]);
-    begin({ seed: seed.value.trim() || 'cabinet', players });
+    begin({ seed: seed.value.trim() || 'cabinet', players }, digs?.quickChoice() || null);
   });
   $('resume').addEventListener('click', () => {
     const saved = readSave();
@@ -123,7 +129,7 @@ function readSave() {
 function writeSave() {
   try {
     if (st.over) localStorage.removeItem(SAVE);
-    else localStorage.setItem(SAVE, JSON.stringify(engine.save(st)));
+    else localStorage.setItem(SAVE, JSON.stringify(saveQuick(engine, st, gameFinds || [])));
   } catch { /* private window: the game goes on unsaved */ }
 }
 
@@ -133,8 +139,10 @@ function show(id) {
   if (id === 'play') requestAnimationFrame(fit);
 }
 
-function begin(setup) {
-  st = engine.newGame(setup);
+/** A new game; with the finds when `finds` ({ records, mode }) is given (the title page's switch). */
+function begin(setup, finds = null) {
+  st = finds ? newQuickGame(engine, setup, finds.records, finds.mode) : engine.newGame(setup);
+  gameFinds = finds ? finds.records : null;
   ui.shownSeat = null;
   writeSave();
   history.replaceState(null, '', `?seed=${encodeURIComponent(setup.seed)}`);
@@ -143,7 +151,7 @@ function begin(setup) {
 
 function resume(saved) {
   try {
-    st = engine.load(saved);
+    ({ st, records: gameFinds } = loadQuick(engine, saved, digs ? digs.list : []));
   } catch (e) {
     console.warn('The saved game does not replay:', e);
     localStorage.removeItem(SAVE);
@@ -314,6 +322,7 @@ function renderPlan(root, seat, { interactive = false, mark = null } = {}) {
         const f = el('div', { class: 'frame' });
         f.append(el('img', { src: img(w), alt: '', loading: 'lazy', decoding: 'async' }));
         btn.append(f);
+        if (isFind(w)) { btn.classList.add('is-find'); btn.append(findMark()); }
         if (ui.lastHung && ui.lastHung.seat === seat && ui.lastHung.cell === i) { btn.classList.add('new'); }
         if (ui.swap && ui.swap.includes(i)) btn.classList.add('match');
         btn.addEventListener('click', () => {
@@ -455,7 +464,8 @@ function renderHand() {
   for (const id of st.hands[seat]) {
     const w = work(id);
     const card = el('div', { class: `card${mine ? (mine.work === id ? ' picked' : ' spent') : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id || (!!mine && mine.work === id)), 'data-work': id });
-    card.innerHTML = `<div class="pic"><img src="${esc(img(w))}" alt="" decoding="async"></div>
+    if (isFind(w)) card.classList.add('is-find');
+    card.innerHTML = `<div class="pic"><img src="${esc(img(w))}" alt="" decoding="async">${findBadge(w)}</div>
       <h4>${esc(w.title)}</h4>
       <p class="by">${esc(w.maker === 'unknown' ? 'Maker unknown' : w.maker)} · ${esc(fmtDate(w))}</p>
       <div class="chips">${chips(w)}</div>
@@ -601,8 +611,13 @@ function pickSwap(i) {
 
 // ------------------------------------------------------------------------------------- a work's full card
 
-const SOURCES = { met: 'The Metropolitan Museum of Art Open Access', aic: 'Art Institute of Chicago API', wikidata: 'Wikidata', rijksmuseum: 'Rijksmuseum data services' };
+const SOURCES = { met: 'The Metropolitan Museum of Art Open Access', aic: 'Art Institute of Chicago API', wikidata: 'Wikidata', rijksmuseum: 'Rijksmuseum data services', archaeodig: 'ArchaeoDig' };
 const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+const findLang = () => digs?.lang || 'en';
+/** An excavated find's ribbon on a card ("Excavated find", "Fictional reconstruction"); nothing for any other work. */
+const findBadge = (w) => badgeHTML(w, findLang(), esc);
+/** An excavated find's mark on the plan. */
+const findMark = () => el('span', { class: 'find-mark', title: say('badge', findLang()) }, say('mark', findLang()));
 
 /**
  * A work's full card: the image, the label, the links back, and its source's own record. The
@@ -611,6 +626,7 @@ const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopen
  */
 function openDetail(id, extra = null) {
   const w = work(id);
+  if (isFind(w)) { openFind(w, extra); return; }
   const src = SOURCES[w.source] || w.source;
   const museum = w.museum && w.museum !== 'unknown' ? w.museum : 'the museum';
   const objectPage = w.museum_url || (w.source !== 'wikidata' ? w.source_url : '');
@@ -645,6 +661,51 @@ function openDetail(id, extra = null) {
       </details>
     </div>`;
   $('open-data').addEventListener('toggle', () => { if ($('open-data').open) loadRaw(w); }, { once: true });
+  extra?.bind?.($('detail-body'));
+  if (!$('detail').open) $('detail').showModal();
+}
+
+/**
+ * An excavated find's full card: its drawing, the ribbon, the label, the dig's record (the site and
+ * its Wikidata, the trench, the stratigraphic unit, where it lay or that it came from the sieve, its
+ * dates, who dug it), and the find's own record as open data.
+ */
+function openFind(w, extra) {
+  const L = findLang();
+  const x = w.excavation;
+  const maker = w.maker === 'unknown' ? 'Maker unknown' : w.maker;
+  $('detail-body').innerHTML = `
+    <div class="big-pic find-pic"><img src="${esc(img(w))}" alt="${esc(w.title)}"></div>
+    <div class="label">
+      <p class="find-banner">${findBadge(w)}</p>
+      <h2 id="detail-title">${esc(w.title)}</h2>
+      <p class="maker">${esc(maker)}</p>
+      <table class="label-table">
+        <tr><th>Date</th><td>${esc(fmtDate(w))}</td></tr>
+        ${w.medium ? `<tr><th>Medium</th><td>${esc(w.medium)}</td></tr>` : ''}
+        <tr><th>Museum</th><td>${esc(w.museum || x.deposit || '—')}</td></tr>
+        ${w.accession ? `<tr><th>Accession</th><td>${esc(w.accession)}</td></tr>` : ''}
+        ${w.credit ? `<tr><th>Credit</th><td>${esc(w.credit)}</td></tr>` : ''}
+      </table>
+      <h3 class="find-head">${esc(say('from-dig', L))}</h3>
+      <table class="label-table find-table">${excavationRows(w, L, esc).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>
+      ${w.provenance?.text ? `<p class="find-prov">${esc(w.provenance.text)}</p>` : ''}
+      <div class="links">${w.source_url ? link(w.source_url, say('see-dig', L)) : ''}</div>
+      ${extra?.html || ''}
+      <div class="chips">${FACETS.map((f) => chip(f, w.tags[f])).join('')}${chip('continent', w.tags.continent)}</div>
+      <p class="credit">${w.image ? `Image: ${esc(w.image_credit)} (${esc(w.image_licence)}).` : 'No drawing came with the find.'}
+        Data: ${w.source_url ? link(w.source_url, 'ArchaeoDig') : 'ArchaeoDig'}, CC0.</p>
+      <details class="open-data" id="open-data">
+        <summary>${esc(say('record', L))}</summary>
+        <div class="raw" id="raw"></div>
+      </details>
+    </div>`;
+  const pic = $('detail-body').querySelector('.find-pic img');
+  const crisp = () => { if (pic.naturalWidth && pic.naturalWidth <= 96) pic.classList.add('pixelated'); };
+  if (pic.complete) crisp(); else pic.addEventListener('load', crisp, { once: true });
+  const rec = strip(w);
+  const json = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' }));
+  $('raw').innerHTML = `<table class="raw-table">${rawRows(rec, '')}</table><p class="hint">${link(json, 'The record as JSON')} (CC0, from ArchaeoDig).</p>`;
   extra?.bind?.($('detail-body'));
   if (!$('detail').open) $('detail').showModal();
 }
@@ -844,8 +905,10 @@ async function boot() {
   });
   $('end-title-btn').addEventListener('click', () => { if (online) online.leave(); else showStart(); });
   $('rules-btn').addEventListener('click', () => { $('menu').close(); location.href = `${location.pathname}#rules`; showStart(); document.querySelector('.leaf').open = true; });
-  $('again-btn').addEventListener('click', () => { $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`; begin({ seed: $('seed').value, players: st.players.map((p) => p.name) }); });
-  $('same-btn').addEventListener('click', () => begin({ seed: st.seed, players: st.players.map((p) => p.name) }));
+  // Another game, or the same seed again: with the finds of the game just played, if it had them.
+  const sameFinds = () => (st.setup.finds && gameFinds ? { records: gameFinds, mode: st.setup.finds.mode } : null);
+  $('again-btn').addEventListener('click', () => { $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`; begin({ seed: $('seed').value, players: st.players.map((p) => p.name) }, sameFinds()); });
+  $('same-btn').addEventListener('click', () => begin({ seed: st.seed, players: st.players.map((p) => p.name) }, sameFinds()));
   $('detail').addEventListener('click', (e) => { if (e.target === $('detail')) $('detail').close(); });
   addEventListener('resize', () => { fit(); if (!$('play').hidden && st) renderPlan($('plan'), ui.viewing, { interactive: ui.viewing === ui.seat }); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.selected !== null && !$('detail').open) { ui.selected = null; ui.pending = null; render(); } });
@@ -858,7 +921,8 @@ async function boot() {
     throw e;
   }
   W = engine.world;
-  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong });
+  digs = initFinds({ engine, toast });
+  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong, finds: digs, findBadge, findMark });
   exporter = initExport({ engine, toast });
   $('end-export').addEventListener('click', () => exporter.open(quickCabinet(online ? online.seat : 0)));
   $('c-export-btn').addEventListener('click', () => { $('c-menu').close(); exporter.open(campaign?.exportMuseum()); });
@@ -868,6 +932,7 @@ async function boot() {
     enterOnline(ctrl) {
       online = ctrl;
       st = ctrl.st;
+      gameFinds = null;   // online rooms are played without finds (README.md)
       Object.assign(ui, { seat: ctrl.seat, viewing: ctrl.seat, selected: null, hover: null, pending: null, swap: null, shownSeat: ctrl.seat, lastHung: null });
       if ($('menu').open) $('menu').close();
       proceed();
@@ -969,6 +1034,8 @@ window.__wunderkammer = {
   get longEngine() { return longEngine; },
   loadLong,
   get exporter() { return exporter; },
+  get finds() { return digs; },
+  get gameFinds() { return gameFinds; },
   quickCabinet: (seat) => quickCabinet(seat),
   select, hang, drawBack, openDetail,
 };

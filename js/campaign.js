@@ -28,7 +28,11 @@
 // hangs; the curator takes one (hung, or to the storeroom) or passes. Alone, the pick is made at once
 // and the rivals pick with it; at one table each curator picks behind the curtain, then the step
 // makes every pick; online, everyone picks at once.
+//
+// Excavated finds (js/finds.js): a campaign played alone, founded with the title page's switch on,
+// has the finds imported from ArchaeoDig in its storeroom from the first turn; its save keeps them.
 import { el, esc, roman, fmtDate } from './util.js';
+import { newCampaignWith, saveCampaign, loadCampaignWith, prepareCampaign, isFind, badgeHTML, say } from './finds.js';
 import { createCampaignTable, tableFrom, roomCommand } from '../vendor/opencurator/src/table.js';
 import { CABINETS, crest } from './online.js';
 
@@ -48,6 +52,8 @@ let E = null; let c = null; let W = null; let CW = null; let P = null;
 /** The century's engine (the page's own); the long campaign's is P.longEngine(). */
 let quick = null;
 let st = null;
+/** The excavated finds this campaign keeps (their records), or null. */
+let campFinds = null;
 /** At one table: { t (the campaign table), done (the curators who have ended this turn), next (the curator the curtain is for), seen ({ seat: cards seen }), turnSeen ({ seat: the turn whose news they have read }) }. */
 let local = null;
 const ui = { tab: 'museum', selected: null, hover: null, pending: null, moving: null, region: null, building: false, seen: 0, bids: {} };
@@ -216,7 +222,7 @@ function setupStart() {
       return;
     }
     const name = $('c-name').value.trim() || 'The Museum';
-    begin({ seed, players: [name], timeline, ...(fair ? { fair: true } : {}), ...(start ? { start } : {}) });
+    begin({ seed, players: [name], timeline, ...(fair ? { fair: true } : {}), ...(start ? { start } : {}) }, P.finds?.campaignChoice() || null);
   });
   $('c-resume').addEventListener('click', async () => {
     const long = modeNow() === 'long';
@@ -258,7 +264,7 @@ function writeSave() {
   try {
     if (st.over) localStorage.removeItem(key);
     // The long campaign keeps the state itself too (a game of a hundred turns replays in seconds; this loads at once).
-    else localStorage.setItem(key, JSON.stringify(c.long ? { ...c.save(st), year: st.year, rules: rulesKey(), state: st } : c.save(st)));
+    else localStorage.setItem(key, JSON.stringify(c.long ? { ...saveCampaign(E, st, campFinds || []), year: st.year, rules: rulesKey(), state: st } : saveCampaign(E, st, campFinds || [])));
   } catch { /* a private window, or a full one: the campaign goes on unsaved */ }
 }
 
@@ -301,6 +307,7 @@ function resumeTable(saved) {
 }
 
 function playTable(t, saved) {
+  campFinds = null;   // a campaign at one table is played without finds
   local = { t, done: new Set(saved.done || []), next: null, seen: { ...(saved.seen || {}) }, turnSeen: { ...(saved.turnSeen || {}) } };
   online = localCtrl(local);
   st = t.st;
@@ -416,9 +423,12 @@ function toTitle() {
   document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
 }
 
-function begin(setup) {
+/** A campaign played alone; with the excavated finds in its storeroom when `finds` (their records) is given. */
+function begin(setup, finds = null) {
   local = null; online = null; SEAT = 0;
-  st = c.newCampaign({ ...setup, players: setup.players.map((x) => x.slice(0, 32)) });
+  const s = { ...setup, players: setup.players.map((x) => x.slice(0, 32)) };
+  st = finds ? newCampaignWith(E, s, finds) : c.newCampaign(s);
+  campFinds = finds;
   ui.seen = 0; ui.selected = null; ui.region = null; ui.tab = 'museum'; ui.bids = {};
   writeSave();
   history.replaceState(null, '', c.long ? '?long=resume' : '?campaign=resume');
@@ -432,7 +442,9 @@ function resume(saved) {
   try {
     // A long campaign's snapshot, if it is of these rules and this log; else the log, replayed.
     const snap = c.long && saved.state && saved.rules === rulesKey() && saved.state.log?.length === saved.log.length && saved.state.seed === saved.setup.seed;
-    st = snap ? saved.state : c.load(saved);
+    // Its finds (if it has them) made known first; then the snapshot, or the log replayed.
+    const kept = P.finds ? P.finds.list : [];
+    if (snap) { campFinds = prepareCampaign(E, saved, kept); st = saved.state; } else ({ st, records: campFinds } = loadCampaignWith(E, saved, kept));
   } catch (e) {
     console.warn('The saved campaign does not replay:', e);
     try { localStorage.removeItem(c.long ? SAVE_LONG : SAVE); } catch { /* */ }
@@ -494,6 +506,7 @@ function endTurn(force = false) {
 /** The room's campaign begins (or comes back, after a reload): this curator's museum, at its turn. */
 function enterOnline(ctrl) {
   useEngine(ctrl.table.engine);
+  campFinds = null;   // online rooms are played without finds
   local = null;
   online = ctrl;
   SEAT = ctrl.seat;
@@ -621,7 +634,7 @@ function bind() {
   $('c-side').addEventListener('click', (e) => { if (e.target === $('c-side')) $('c-side').classList.remove('open'); });
   $('c-confirm-btn').addEventListener('click', () => { if (ui.pending !== null) hang(ui.pending); });
   $('c-cancel-btn').addEventListener('click', () => { ui.pending = null; render(); });
-  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline, ...(st.setup.fair ? { fair: true } : {}), ...(st.setup.start ? { start: st.setup.start } : {}) }));
+  $('c-again-btn').addEventListener('click', () => begin({ seed: `museum-${Math.floor(1000 + Math.random() * 9000)}`, players: [st.museums[SEAT].name], timeline: st.timeline, ...(st.setup.fair ? { fair: true } : {}), ...(st.setup.start ? { start: st.setup.start } : {}) }, st.setup.finds && campFinds ? campFinds : null));
   $('c-title-btn').addEventListener('click', () => { if (online) { online.leave(); return; } toTitle(); });
   addEventListener('resize', () => { if (st && !$('campaign').hidden) render(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.selected !== null || ui.moving !== null) && !$('detail').open) { ui.selected = null; ui.moving = null; ui.pending = null; render(); } });
@@ -750,6 +763,7 @@ function renderPlan(root = $('c-plan'), { interactive = true, museum = me(), sea
         const f = el('div', { class: 'frame' });
         f.append(el('img', { src: P.img(w), alt: '', loading: 'lazy', decoding: 'async' }));
         btn.append(f);
+        if (isFind(w)) { btn.classList.add('is-find'); btn.append(P.findMark()); }
         const pv = museum.prov[id];
         if (pv && questioned(seat, id)) btn.append(el('span', { class: 'prov-mark spoils', title: provShort(seat, id) }, '⚑'));
         if (pv && pv.borrowed) btn.append(el('span', { class: 'prov-mark lent', title: pv.borrowed.lentBack ? 'Returned, and lent back for a time' : 'On loan to the museum' }, '↺'));
@@ -882,8 +896,8 @@ function storeCard(id, { loan = null, coming = false } = {}) {
   const m = me();
   const pv = m.prov[id];
   const fame = c.fame(st, id, SEAT).points;
-  const card = el('div', { class: `card ${loan ? 'away' : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id), 'data-work': id });
-  card.innerHTML = `<div class="pic"><img src="${esc(P.img(w))}" alt="" decoding="async"></div>
+  const card = el('div', { class: `card ${loan ? 'away' : ''}${isFind(w) ? ' is-find' : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id), 'data-work': id });
+  card.innerHTML = `<div class="pic"><img src="${esc(P.img(w))}" alt="" decoding="async">${P.findBadge ? P.findBadge(w) : badgeHTML(w)}</div>
     <h4>${esc(w.title)}</h4>
     <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
     <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
@@ -1103,6 +1117,10 @@ function openWork(id, seat = SEAT) {
       partnership: `Found in a partnership in ${regionName(pv.from)}, shared with the country, ${yrs}.`,
       borrowed: `On loan to the museum (${esc(String(pv.from || 'a partner').replace(/-/g, ' '))}), ${yrs}.`,
     }[pv.how] || provName(pv.how);
+    if (isFind(w) && pv.how === 'excavated') {
+      const x = w.excavation;
+      provLine = say({ code: 'prov-line', excavator: x.excavator || '?', site: x.site_name || x.site || '?', trench: x.trench || '?', us: x.us || '?', year: yrs }, P.finds?.lang || 'en');
+    }
     if (pv.looted) provLine += ' Its papers stop in the war years: it was looted.';
     if (pv.gaps) provLine += ' Bought after the UNESCO Convention without documented provenance.';
     if (pv.recovered) provLine += ` Seized in the war, recovered in ${pv.recovered}.`;
@@ -1650,6 +1668,7 @@ function questioned(seat, id) {
 /** A work's provenance in a few words, for its card in the storeroom. */
 function provShort(seat, id) {
   const pv = st.museums[seat].prov[id];
+  if (pv && pv.how === 'excavated' && isFind(work(id))) return say('badge', P.finds?.lang || 'en');
   if (!c.long || !pv) return provName(pv?.how);
   const ws = provWords(seat, id);
   const q = QUESTIONED.find((w) => ws.includes(w));
