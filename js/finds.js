@@ -12,6 +12,9 @@
 //                    deck where every find is dealt
 //   newCampaignWith  a campaign whose first museum finds them in its storeroom
 //   loadQuick, loadCampaignWith   their saves, replayed
+//   opendorfLink, realmFinds, importRealm   the finds of a realm of OpenDorf (a sibling game), dug in
+//                    ArchaeoDig and handed on through localStorage (`opendorf.finds`), brought in
+//                    when a player comes from the realm's Academy with ?from=opendorf
 //
 // Nothing changes for a game without finds: the finds enter a game only when the player turns them
 // on, as `setup.finds` (the mode, the finds' ids and a hash of their data), and the save carries the
@@ -102,6 +105,16 @@ export const WORDS = {
     'see-dig': 'ArchaeoDig ↗',
     'prov-line': 'Scavato da {excavator} a {site}, saggio {trench}, US {us}: dal registro dei reperti di ArchaeoDig, nel magazzino dal {year}.',
     'save-finds': 'Questa partita usa reperti di scavo: {n}.',
+    'od-title': 'Dal tuo regno di OpenDorf',
+    'od-offer': 'Reperti da {realm}: {n} reperti da {m} scavi. Li porti nel tuo museo?',
+    'od-offer-lede': 'Li hai scavati in ArchaeoDig, tra le rovine del tuo regno. Entrano qui come registri importati, uno per scavo, col nome del regno: poi puoi portarli in una partita o nel magazzino di una campagna.',
+    'od-bring': 'Portali nel museo',
+    'od-later': 'Non ora',
+    'od-none': 'Nessun reperto da {realm}, per ora: scava prima le sue rovine in ArchaeoDig.',
+    'od-imported': 'Portati nel museo {n} reperti da {m} scavi di {realm}.',
+    'od-skipped': '{n} scavi non portati:',
+    'od-back': '← Torna al tuo regno',
+    'od-back-tip': 'Torna a {realm}, in OpenDorf',
   },
   en: {
     import: 'Import a find register',
@@ -159,6 +172,16 @@ export const WORDS = {
     'see-dig': 'ArchaeoDig ↗',
     'prov-line': 'Excavated by {excavator} at {site}, trench {trench}, US {us}: from ArchaeoDig\'s find register, in the storeroom since {year}.',
     'save-finds': 'This game plays with excavated finds: {n}.',
+    'od-title': 'From your OpenDorf realm',
+    'od-offer': 'Finds from {realm}: {n} finds from {m} excavations. Bring them into your museum?',
+    'od-offer-lede': 'You dug them in ArchaeoDig, in the ruins of your realm. They come in as imported registers, one for each dig, with the realm\'s name: then they can join a game or a campaign\'s storeroom.',
+    'od-bring': 'Bring them into the museum',
+    'od-later': 'Not now',
+    'od-none': 'No finds from {realm} yet: dig its ruins in ArchaeoDig first.',
+    'od-imported': 'Brought {n} finds from {m} excavations of {realm} into the museum.',
+    'od-skipped': '{n} digs not brought in:',
+    'od-back': '← Back to your realm',
+    'od-back-tip': 'Back to {realm}, in OpenDorf',
   },
 };
 
@@ -472,6 +495,84 @@ export function loadCampaignWith(engine, saved, list = []) {
   addFinds(engine, st, records);
   for (const cmd of saved.log) c.apply(st, cmd);
   return { st, records };
+}
+
+// ------------------------------------------------------------------------------------- from OpenDorf
+
+/**
+ * OpenDorf (https://ingmmo.com/opendorf/), a game of a realm's tiles, sends its players here from
+ * its Academy: ?from=opendorf&realm=<realm seed>&realmName=<its name>&back=<the way back>. The finds
+ * they dug in ArchaeoDig, in the realm's ruins, wait in localStorage (the three games share an
+ * origin) under OPENDORF_KEY, written by ArchaeoDig:
+ *   { v: 1, realms: { <realm>: { name, back, updated, digs: { <dig>: { site, name, updated, collection } } } } }
+ * each collection exactly as ArchaeoDig's export makes it. They come in as registers like any
+ * other, each checked by parseCollection, titled "<realm>: <site>", with an id of the realm and the
+ * dig, so that coming again replaces them and never doubles them.
+ */
+export const OPENDORF_KEY = 'opendorf.finds';
+
+/** The way back to the realm: an http(s) URL, else ''. */
+export function safeUrl(x) {
+  if (typeof x !== 'string' || !x || x.length > 2000) return '';
+  try { const u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password ? u.href : ''; } catch { return ''; }
+}
+
+/** The link from OpenDorf (a query string or URLSearchParams): null, or { realm, realmName, back }. */
+export function opendorfLink(search) {
+  const q = search instanceof URLSearchParams ? search : new URLSearchParams(String(search || ''));
+  if (q.get('from') !== 'opendorf') return null;
+  return { realm: str(q.get('realm'), 120), realmName: str(q.get('realmName'), 60), back: safeUrl(q.get('back')) };
+}
+
+/**
+ * The realm's digs in the hand-off, newest first: { name (the realm's), back, digs: [{ dig, site,
+ * name, collection }] }, only the digs whose collection has finds; empty when there are none.
+ */
+export function realmFinds(realm, storage = globalThis.localStorage) {
+  const none = { name: '', back: '', digs: [] };
+  if (!realm) return none;
+  let doc = null;
+  try { doc = JSON.parse(storage?.getItem(OPENDORF_KEY) || 'null'); } catch { return none; }
+  if (!isObj(doc) || doc.v !== 1 || !isObj(doc.realms) || !Object.hasOwn(doc.realms, realm)) return none;
+  const r = doc.realms[realm];
+  if (!isObj(r) || !isObj(r.digs)) return none;
+  const digs = Object.entries(r.digs)
+    .filter(([, d]) => isObj(d) && isObj(d.collection) && Array.isArray(d.collection.works) && d.collection.works.length)
+    .sort((a, b) => String(b[1].updated || '').localeCompare(String(a[1].updated || '')))
+    .map(([dig, d]) => ({ dig: str(dig, 120), site: str(d.site, 40), name: str(d.name, 60), collection: d.collection }));
+  return { name: str(r.name, 60), back: safeUrl(r.back), digs };
+}
+
+/** A realm's dig, checked and labelled as a register: { collection, errors, warnings } (see parseCollection). */
+export function realmCollection(realm, realmName, d, world) {
+  const r = parseCollection(d.collection, world);
+  if (!r.collection) return r;
+  const site = d.name || str(d.collection.title) || d.dig;
+  r.collection.title = str(`${realmName || realm}: ${site}`);
+  r.collection.id = `reg-${fingerprint(['opendorf', realm, d.dig])}`;
+  r.collection.opendorf = { realm, dig: d.dig };
+  return r;
+}
+
+/**
+ * Brings a realm's finds into the registers kept: each dig a register (an earlier import of the same
+ * dig replaced). Returns { list, collections, finds, replaced, skipped: [{ dig, name, problems }] };
+ * `list` is the registers to keep (the caller writes them).
+ */
+export function importRealm(list, realm, realmName, digs, world, imported = new Date().toISOString().slice(0, 10)) {
+  let out = list.slice();
+  let collections = 0; let finds = 0; let replaced = 0;
+  const skipped = [];
+  for (const d of digs) {
+    const r = realmCollection(realm, realmName, d, world);
+    if (!r.collection) { skipped.push({ dig: d.dig, name: d.name, problems: r.errors }); continue; }
+    const w = withCollection(out, r.collection, imported);
+    if (w.error) { skipped.push({ dig: d.dig, name: d.name, problems: [w.error] }); continue; }
+    out = w.list;
+    collections++; finds += r.collection.works.length;
+    if (w.replaced) replaced++;
+  }
+  return { list: out, collections, finds, replaced, skipped };
 }
 
 // ------------------------------------------------------------------------------------- on the page
