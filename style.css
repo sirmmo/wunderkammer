@@ -1194,6 +1194,12 @@ body[data-era="today"] .map .graticule, body[data-era="tomorrow"] .map .graticul
 .f-status p { margin: 0.2rem 0; }
 .f-status ul { margin: 0.2rem 0; padding-left: 1.2rem; max-height: 9rem; overflow: auto; font-size: 0.85rem; color: var(--ink-2); }
 .f-status.bad { color: var(--claret); }
+/* The finds of an OpenDorf realm (js/finds-ui.js): the offer, and the way back to the realm. */
+.od-dialog #od-text { font-size: 1.08rem; text-align: center; margin: 0.6rem 0 0.3rem; }
+.od-dialog .actions { justify-content: center; margin-top: 0.8rem; }
+.od-back-row { text-align: center; margin: 0.9rem 0 0; }
+.od-back-row:has(a[hidden]) { display: none; }
+a.od-back { text-decoration: none; }
 .f-status.good b { color: var(--verdigris); }
 .f-list { display: grid; gap: 0.5rem; }
 .f-reg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; background: var(--paper); border: 1px solid var(--rule); padding: 0.45rem 0.6rem; }

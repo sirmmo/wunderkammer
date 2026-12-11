@@ -4,10 +4,13 @@
 // off until the player turns it on: in a game, mixed into the deck or as a dig's deck; in a
 // campaign played alone, in the storeroom. Its words are Italian in an Italian browser, else
 // English, as the game's. Nothing is uploaded: the file is read with FileReader, in the page.
+// A player who comes from an OpenDorf realm's Academy (?from=opendorf) is offered the finds dug in
+// that realm's ruins, as ArchaeoDig handed them on in this browser; nothing of it shows otherwise.
 import { el, esc } from './util.js';
 import { imageUrl } from './assets.js';
 import {
   parseCollection, readCollections, writeCollections, withCollection, withoutCollection, allFinds, say, langOf, MODES, LIMITS,
+  opendorfLink, realmFinds, realmCollection, importRealm,
 } from './finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -119,6 +122,61 @@ export function initFinds({ engine, toast }) {
   $('f-dialog').addEventListener('click', (e) => { if (e.target === $('f-dialog')) $('f-dialog').close(); });
   sync();
 
+  // ----------------------------------------------------------------------------------- from OpenDorf
+
+  /** The realm's finds, offered: how many, from how many digs; brought in as registers, or a note that there are none yet. */
+  function offerRealm(link) {
+    const kept = realmFinds(link.realm);
+    const realm = link.realmName || kept.name || link.realm || 'OpenDorf';
+    const back = link.back || kept.back;
+    const d = $('od-dialog');
+    if (lang === 'it') d.setAttribute('lang', 'it');
+    $('od-title').textContent = t('od-title');
+    for (const a of [$('od-back'), $('od-back-in')]) {
+      a.hidden = !back;
+      if (!back) continue;
+      a.href = back;
+      a.textContent = t('od-back');
+      a.title = t({ code: 'od-back-tip', realm });
+    }
+    const ready = kept.digs.map((x) => ({ x, r: realmCollection(link.realm, realm, x, engine.world) })).filter((y) => y.r.collection);
+    const n = ready.reduce((k, y) => k + y.r.collection.works.length, 0);
+    const odStatus = (html, kind = '') => { const e = $('od-status'); e.className = `f-status ${kind}`; e.innerHTML = html; };
+    odStatus('');
+    $('od-later').textContent = t('od-later');
+    $('od-bring').textContent = t('od-bring');
+    if (!n) {
+      $('od-text').textContent = t({ code: 'od-none', realm });
+      $('od-lede').textContent = '';
+      $('od-bring').hidden = true;
+      $('od-later').textContent = 'OK';
+    } else {
+      $('od-text').textContent = t({ code: 'od-offer', realm, n, m: ready.length });
+      $('od-lede').textContent = t('od-offer-lede');
+      $('od-bring').hidden = false;
+      $('od-bring').disabled = false;
+      $('od-bring').onclick = () => {
+        const r = importRealm(list, link.realm, realm, ready.map((y) => y.x), engine.world);
+        const skipped = r.skipped.length ? `<p>${esc(t({ code: 'od-skipped', n: r.skipped.length }))}</p><ul>${r.skipped.map((k) => `<li>${esc(k.name || k.dig)}: ${k.problems.map((p) => esc(t(p))).join(' ')}</li>`).join('')}</ul>` : '';
+        if (!r.collections) { odStatus(skipped, 'bad'); return; }
+        const err = writeCollections(r.list);
+        if (err) { odStatus(`<p>${esc(t(err))}</p>`, 'bad'); return; }
+        list = r.list;
+        renderList(); sync();
+        const msg = t({ code: 'od-imported', n: r.finds, m: r.collections, realm });
+        odStatus(`<p><b>${esc(msg)}</b></p>${skipped}`, skipped ? 'warn' : 'good');
+        $('od-bring').disabled = true;
+        $('od-later').textContent = 'OK';
+        toast(msg, 3200);
+      };
+    }
+    d.showModal();
+  }
+  $('od-later').addEventListener('click', () => $('od-dialog').close());
+  $('od-dialog').addEventListener('click', (e) => { if (e.target === $('od-dialog')) $('od-dialog').close(); });
+  const od = opendorfLink(location.search);
+  if (od) offerRealm(od);
+
   return {
     lang,
     /** The registers kept here (for loading saves: their finds' drawings). */
@@ -134,5 +192,7 @@ export function initFinds({ engine, toast }) {
       return $('f-camp').checked && !$('f-camp').disabled && recs.length ? recs : null;
     },
     sync,
+    /** The OpenDorf offer again (for tests and scripts): a link as opendorfLink reads it. */
+    offerRealm,
   };
 }

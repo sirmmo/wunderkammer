@@ -110,6 +110,7 @@
       <div class="finds-call">
         <button type="button" class="btn small" id="f-open">Import a find register…</button>
         <span class="finds-count" id="f-count"></span>
+        <a class="btn small od-back" id="od-back" hidden></a>
       </div>
       <p class="loading" id="loading" role="status">Unpacking the crates…</p>
     </form>
@@ -448,6 +449,20 @@
   <h3 id="f-kept-title">Imported registers</h3>
   <div id="f-list" class="f-list"></div>
   <p class="hint" id="f-online"></p>
+</dialog>
+
+<!-- The finds of an OpenDorf realm, dug in ArchaeoDig (js/finds-ui.js): offered only to who comes from the realm -->
+<dialog id="od-dialog" class="menu-dialog finds-dialog od-dialog" aria-labelledby="od-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="od-title">From your OpenDorf realm</h2>
+  <p id="od-text"></p>
+  <p class="hint" id="od-lede"></p>
+  <div class="actions">
+    <button type="button" class="btn primary" id="od-bring">Bring them into the museum</button>
+    <button type="button" class="btn" id="od-later">Not now</button>
+  </div>
+  <div id="od-status" class="f-status" role="status" aria-live="polite"></div>
+  <p class="od-back-row"><a class="btn small od-back" id="od-back-in" hidden></a></p>
 </dialog>
 
 <dialog id="detail" class="detail" aria-labelledby="detail-title">
