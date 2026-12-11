@@ -151,7 +151,7 @@ export function initFinds({ engine, toast }) {
       $('od-bring').hidden = true;
       $('od-later').textContent = 'OK';
     } else {
-      $('od-text').textContent = t({ code: 'od-offer', realm, n, m: ready.length });
+      $('od-text').textContent = t({ code: ready.length === 1 ? 'od-offer-1' : 'od-offer', realm, n, m: ready.length });
       $('od-lede').textContent = t('od-offer-lede');
       $('od-bring').hidden = false;
       $('od-bring').disabled = false;
@@ -163,7 +163,7 @@ export function initFinds({ engine, toast }) {
         if (err) { odStatus(`<p>${esc(t(err))}</p>`, 'bad'); return; }
         list = r.list;
         renderList(); sync();
-        const msg = t({ code: 'od-imported', n: r.finds, m: r.collections, realm });
+        const msg = t({ code: r.collections === 1 ? 'od-imported-1' : 'od-imported', n: r.finds, m: r.collections, realm });
         odStatus(`<p><b>${esc(msg)}</b></p>${skipped}`, skipped ? 'warn' : 'good');
         $('od-bring').disabled = true;
         $('od-later').textContent = 'OK';
