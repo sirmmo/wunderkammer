@@ -302,6 +302,27 @@ uploaded; the dialog lists the registers kept, each to remove.
   room's log, and the others do not have your register. (Making the host's finds part of the room's
   setup would be the way to allow it.) The campaign at one table is played without them too.
 
+### From an OpenDorf realm
+
+[OpenDorf](https://ingmmo.com/opendorf/), the game of a realm's hex tiles, sends its players to
+ArchaeoDig to dig the ruins on their tiles, and from the realm's Academy here:
+
+```
+https://ingmmo.com/wunderkammer/?from=opendorf&realm=<realm seed>&realmName=<realm name>&back=<url back to the realm>
+```
+
+The three games are served from the same origin, so they share localStorage: ArchaeoDig keeps the
+finds of each dig of a realm under `opendorf.finds` (`{ v: 1, realms: { <realm seed>: { name, back,
+updated, digs: { <dig seed>: { site, name, updated, collection } } } } }`, each collection exactly
+as its export makes it). Coming from the realm, a dialog offers them: *Finds from Vallombrosa: 23
+finds from 3 excavations. Bring them into your museum?* (in Italian in an Italian browser). Each dig
+comes in as a register like any imported file, through the same checks, titled with the realm's
+name (*Vallombrosa: Porto di Sotto*); its id is the realm's and the dig's, so coming again (with
+more finds dug since) replaces those registers and never doubles them. A realm with no finds yet
+gets a note: dig its ruins in ArchaeoDig first. A *Back to your realm* link (only an http(s) URL is
+taken) stays on the title page. Without `?from=opendorf` nothing of this shows, and nothing else
+changes: deals, saves and fingerprints are as they were (`tests/opendorf.test.mjs`).
+
 ## The works
 
 3,482 real works from collections that give their data to everyone under CC0, in two sets.

@@ -128,7 +128,10 @@ the card). Each is a work with the fields above (`id` beginning `dig-`, `source`
 `us_interpretation`, `find`, `bag`, `category`, `coords` (`[x, y, z]` in metres, or `null` when it
 came from the sieve), `recovered` (`in-situ` or `sieve`), `date_range` (`[start, end]`, negative
 before the common era), `excavator`, `seed`, `fingerprint`, `deposit`. `js/finds.js` checks and
-normalises them.
+normalises them. Finds brought in from an OpenDorf realm (README.md, *From an OpenDorf realm*) are
+the same registers, read from the browser's `opendorf.finds` instead of a file; their sites are
+imaginary ruins of an imaginary realm (`fictional`), and their registers carry `opendorf: { realm,
+dig }`.
 
 ## How to cite
 
