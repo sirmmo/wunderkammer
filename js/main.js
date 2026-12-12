@@ -543,7 +543,7 @@ function renderPreview() {
   }
   if (ui.viewing !== seat || ui.selected === null) {
     $('plan-note').textContent = ui.viewing !== seat ? 'A visit: you cannot hang anything here.' : '';
-    box.innerHTML = ui.viewing === seat && !ui.swap ? `<span class="hint">${touchy.matches ? 'Tap' : 'Choose'} a work from your hand${touchy.matches ? '' : ', or drag it onto the plan'}.</span>` : '';
+    box.innerHTML = ui.viewing === seat && !ui.swap ? `<span class="hint">${touchy.matches ? 'Tap' : 'Choose'} a work ${solo() ? 'the dealer offers' : 'from your hand'}${touchy.matches ? '' : ', or drag it onto the plan'}.</span>` : '';
     return;
   }
   const w = work(ui.selected);

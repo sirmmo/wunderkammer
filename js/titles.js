@@ -8,7 +8,7 @@
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', hellip: '…', eacute: 'é', egrave: 'è', agrave: 'à', ouml: 'ö', uuml: 'ü', auml: 'ä' };
 const ITALIC = new Set(['i', 'em', 'cite', 'var', 'dfn']);
-const FIELDS = ['title', 'maker', 'medium', 'date', 'museum', 'credit'];
+const FIELDS = ['title', 'maker', 'medium', 'date', 'museum', 'credit', 'source_type', 'source_culture', 'source_place', 'source_medium'];
 
 /** Entities decoded (twice at most: some records are escaped twice). */
 export function decodeEntities(s) {

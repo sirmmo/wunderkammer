@@ -32,9 +32,10 @@ test('escaped italics become plain text, with the italic words apart and escaped
 
 test('every work of both sets is plain text once loaded, and quick games play exactly as before', async () => {
   const engine = cleanEngine(await engineFromDir(dir));
-  for (const w of engine.game.works) for (const f of ['title', 'maker', 'medium', 'museum', 'credit']) assert.ok(typeof w[f] !== 'string' || !/<[a-z/]|&(#\d+|#x[\da-f]+|[a-z]+);/i.test(w[f]), `${w.id} ${f}: ${w[f]}`);
+  for (const w of engine.game.works) for (const f of ['title', 'maker', 'medium', 'museum', 'credit', 'source_type', 'source_culture', 'source_place', 'source_medium']) assert.ok(typeof w[f] !== 'string' || !/<[a-z/]|&(#\d+|#x[\da-f]+|[a-z]+);/i.test(w[f]), `${w.id} ${f}: ${w[f]}`);
   const arrow = engine.work('met-23411');
   assert.equal(arrow.title, 'Ceremonial Arrowhead (Yanone)');
+  assert.ok(!/[<&]/.test(arrow.source_type), `the source's own words too: ${arrow.source_type}`);
   assert.equal(engine.campaign.works.get('met-23411').title, 'Ceremonial Arrowhead (Yanone)', 'the campaign sees the same works');
   assert.match(titleHTML(arrow, esc), /<i>Yanone<\/i>/);
   // The recorded fingerprints of the quick game (tests/quick.test.mjs) hold with clean titles.

@@ -1333,3 +1333,6 @@ a.od-back { text-decoration: none; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); border-width: 0 0 1px; padding-top: max(0.4rem, env(safe-area-inset-top)); }
   .toast.on { transform: translate(0, 0); }
 }
+@media (min-width: 561px) {
+  .c-stats .stat-k { font-size: 0.7rem; }
+}
