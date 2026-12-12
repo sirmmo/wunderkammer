@@ -16,7 +16,7 @@ const IMAGES = 'wunderkammer-images'; // kept across builds: the images do not c
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js', 'js/assets.js', 'js/campaign.js', 'js/online.js', 'js/net.js',
-  'js/cabinets.js', 'js/table-ui.js', 'js/export.js', 'js/finds.js', 'js/finds-ui.js', 'vendor/opencurator/src/export.js',
+  'js/cabinets.js', 'js/table-ui.js', 'js/export.js', 'js/finds.js', 'js/finds-ui.js', 'js/guide.js', 'js/guide-ui.js', 'vendor/opencurator/src/export.js',
   'vendor/opencurator/src/browser.js', 'vendor/opencurator/src/index.js', 'vendor/opencurator/src/engine.js',
   'vendor/opencurator/src/game.js', 'vendor/opencurator/src/rules.js', 'vendor/opencurator/src/glassbox.js',
   'vendor/opencurator/src/toml.js', 'vendor/opencurator/src/params.js', 'vendor/opencurator/src/rng.js',

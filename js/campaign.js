@@ -107,7 +107,9 @@ export function initCampaign(page) {
   }
   return {
     get state() { return st; }, get ui() { return ui; }, get context() { return c.context; }, get engine() { return E; }, get long() { return !!(c && c.long); },
-    get local() { return local; }, get seat() { return SEAT; },
+    get local() { return local; }, get seat() { return SEAT; }, get online() { return online; },
+    /** Draws the campaign again (the guide's row changed size). */
+    refresh() { render(); },
     begin, resume, beginTable, resumeTable, act, endTurn, showTab, decide, openWork, selectRegion, fairTake, fairPass, select,
     enterOnline, onlineStep, onlineRefresh, showEnd, exportMuseum, useLong, useQuick, retire, fund,
     /** The curtain's button, at one table: the next curator draws it back. Returns whether it was the campaign's. */
@@ -651,6 +653,7 @@ function showTab(tab) {
 
 function render() {
   if (!st || $('campaign').hidden) return;
+  P.guide?.();   // the guide's row first (js/guide-ui.js): it only reads
   eraLook(c.long ? c.era(st) : null);
   renderBar();
   for (const b of document.querySelectorAll('#c-tabs [data-tab]')) {
@@ -674,6 +677,7 @@ function render() {
   else if (ui.tab === 'ledger') renderLedger();
   else if (ui.tab === 'timeline') renderTimeline();
   else if (ui.tab === 'others' && online) renderOthers();
+  P.guideTerms?.();
 }
 
 function renderBar() {
@@ -1084,6 +1088,7 @@ function renderSide() {
       <p class="hint">What the public at home wants to see now: a point a work, and more visitors.</p></div></section>
     <section class="panel"><h3>The trustees' wishes</h3><div class="goals">${goals}</div></section>`;
   bindInstitution($('c-side'));
+  P.guideTerms?.();
   const b = $('c-build');
   if (b) b.addEventListener('click', () => {
     if (!ui.building) { ui.building = true; renderSide(); return; }

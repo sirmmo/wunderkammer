@@ -37,6 +37,28 @@ five picks, and fills the cabinet's twenty places.
 - **Rehanging.** A hung work stays put, but once a game you may exchange two.
 - **Ties** go to more goal points, then rooms, then sequences, then neighbours, then the earlier seat.
 
+### The guide
+
+The page says what to do as you play (`js/guide.js`, drawn by `js/guide-ui.js`), in English, or
+in Italian in an Italian browser. A strip lists the steps of the moment and ticks each as you do
+it: in a game, take a work, hang it, fill a room (a new round says the vogue has moved and which way
+the hands pass; the rehang, a visit to another cabinet and the wait online have their own line;
+the exhibition at the end says how to read it); in the campaign, the dealers' fair first, then the
+turn: hang what is stored, bid, send an expedition, answer the questions, end the turn. Beside each
+step, *Show* lights the real control (opening its tab or drawer), and a "?" beside the game's
+words (tags, neighbours, lines, rooms, goal cards, the vogue, the target, the draft, the rehang;
+quality, visitors, reputation, the storeroom, the auction, expeditions, wings, the fair, questions,
+the ages, claims, excavated finds) explains them. The first game, and the first campaign, open with
+a walkthrough of four steps, each outlining its control; it can be skipped, and replayed from the
+menu (*Show me round*) or from *How to play* on the title page.
+
+It never lies over a control or a work: in a game on a wide screen it heads the side column, on a
+narrower one it is a row above the plan, on a phone a one-line strip that opens; in the campaign a
+row under the tabs. *Guide: on/off* (on by default) is in the menu, in the strip and under *How to
+play*; the setting is kept in this browser (`wunderkammer.guide`). The guide only reads the page's
+state: games, saves, online rooms and their fingerprints are the same with it as without
+(`tests/guide.test.mjs`).
+
 ### The campaign, 1750 to 1850
 
 Chosen on the title page instead of a game: run a museum for a century, three years a turn

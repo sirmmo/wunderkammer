@@ -17,6 +17,7 @@ import { BIG_TABLE, MAX_LOCAL, crestHtml } from './cabinets.js';
 import { renderStrip, refreshStandings, scores, isBig, ordinal } from './table-ui.js';
 import { initExport } from './export.js';
 import { initFinds } from './finds-ui.js';
+import { initGuide } from './guide-ui.js';
 import { newQuickGame, saveQuick, loadQuick, isFind, badgeHTML, excavationRows, strip, say } from './finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,7 @@ let campaign = null;
 let together = null;   // online play (js/online.js)
 let exporter = null;   // the export menu (js/export.js)
 let digs = null;       // the excavated finds' import and switches (js/finds-ui.js)
+let guideUi = null;    // the in-line guide (js/guide-ui.js): it reads the state, never moves
 let gameFinds = null;  // the finds this game is played with (their records), or null
 let online = null;     // the room's game, while one is played here
 let W = null;
@@ -136,6 +138,7 @@ function writeSave() {
 function show(id) {
   for (const s of ['start', 'play', 'curtain', 'end', 'campaign', 'c-end', 'lobby']) $(s).hidden = s !== id;
   document.body.classList.toggle('is-online', !!together?.ctrl && ['play', 'end', 'campaign', 'c-end'].includes(id));
+  guideUi?.update();
   if (id === 'play') requestAnimationFrame(fit);
 }
 
@@ -231,6 +234,7 @@ function hang(cell) {
 // ------------------------------------------------------------------------------------- rendering
 
 function render() {
+  guideUi?.update();   // first: its row's height is the plan's to fit around
   renderBar();
   renderPlan($('plan'), ui.viewing, { interactive: ui.viewing === ui.seat });
   renderHand();
@@ -922,7 +926,7 @@ async function boot() {
   }
   W = engine.world;
   digs = initFinds({ engine, toast });
-  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong, finds: digs, findBadge, findMark });
+  campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong, finds: digs, findBadge, findMark, guide: () => guideUi?.update(), guideTerms: () => guideUi?.decorate() });
   exporter = initExport({ engine, toast });
   $('end-export').addEventListener('click', () => exporter.open(quickCabinet(online ? online.seat : 0)));
   $('c-export-btn').addEventListener('click', () => { $('c-menu').close(); exporter.open(campaign?.exportMuseum()); });
@@ -958,6 +962,12 @@ async function boot() {
       showStart();
     },
   });
+  guideUi = initGuide({
+    quick: () => (st && !campaignOnly() ? { engine, st, ui, online, picked: hasPicked(ui.seat), finds: !!st.setup?.finds } : null),
+    campaign: () => campaign,
+    relayout: () => { if (!$('play').hidden && st) render(); else if (!$('campaign').hidden) campaign?.refresh(); },
+  });
+  guideUi.update();
   $('loading').textContent = `${engine.deck.length.toLocaleString('en')} works from the world's collections, ready.`;
   window.WavedashHook?.ready();
   keepForOffline();
@@ -1023,6 +1033,9 @@ function renderMenuOnline() {
   }
 }
 
+/** Whether the page's `st` is not a quick game's (it always is: the campaign keeps its own). */
+const campaignOnly = () => !st || !st.museums || !st.hands;
+
 // For tests and the curious: the engine, the state, and the moves.
 window.__wunderkammer = {
   get engine() { return engine; },
@@ -1035,6 +1048,7 @@ window.__wunderkammer = {
   loadLong,
   get exporter() { return exporter; },
   get finds() { return digs; },
+  get guide() { return guideUi; },
   get gameFinds() { return gameFinds; },
   quickCabinet: (seat) => quickCabinet(seat),
   select, hang, drawBack, openDetail,
