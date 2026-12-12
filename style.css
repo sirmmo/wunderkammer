@@ -139,7 +139,7 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: normal; margin: 0; }
 .install-hint { color: var(--ink-3); font-size: 0.9rem; }
 
 /* ------------------------------------------------------------------ the game */
-.play { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.play { height: 100dvh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
 .bar {
   display: flex; align-items: center; gap: 1rem; padding: 0.45rem 16px;
   background: linear-gradient(180deg, #3a2418, #26170f); color: var(--paper);
@@ -436,7 +436,7 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
 .menu-dialog { padding: 1.4rem 1.6rem; min-width: 280px; text-align: center; }
 
 .toast {
-  position: fixed; left: 50%; top: 64px; transform: translate(-50%, -20px); z-index: 60; opacity: 0; pointer-events: none;
+  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; opacity: 0; pointer-events: none;
   background: var(--card); border: 1px solid var(--ink-2); box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--rule), 0 10px 24px rgba(0, 0, 0, 0.3);
   padding: 0.5rem 1.2rem; font-family: var(--display); font-size: 1.1rem; transition: opacity 0.3s, transform 0.3s; text-align: center; max-width: calc(100vw - 32px);
 }
@@ -451,24 +451,26 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
 .timeline span { min-width: 9rem; }
 
 /* ------------------------------------------------------------------ the campaign */
-.camp { height: 100dvh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
-.camp.no-tray { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.camp { height: 100dvh; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.camp.no-tray { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
 .camp .bar-turn .anno { font-family: var(--display); font-size: 1.05rem; color: #f3dfb0; margin-right: 0.3rem; }
 .camp .bar-turn .of { color: #bfa77c; }
 .c-stats { display: flex; gap: 0.9rem; font-family: var(--display); font-size: 1.1rem; color: #f3dfb0; white-space: nowrap; }
 .c-stats i { font-style: normal; color: var(--gilt-solid); margin-right: 0.2rem; font-size: 0.95rem; }
+.c-stats .stat { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; cursor: help; }
+.c-stats .stat-k { font-family: var(--caps); font-style: normal; font-size: 0.62rem; letter-spacing: 0.08em; color: #bfa77c; margin-top: 0.1rem; }
 .tabs {
   display: flex; align-items: center; gap: 0.2rem; padding: 0.3rem 16px 0; background: #e3d1a8; border-bottom: 1px solid var(--rule);
-  overflow-x: auto; scrollbar-width: none; position: relative; z-index: 2;
+  position: relative; z-index: 2;
 }
-.tabs::-webkit-scrollbar { display: none; }
 .tabs [role=tab] {
   font-family: var(--caps); letter-spacing: 0.05em; font-size: 0.98rem; background: transparent; border: 1px solid transparent; border-bottom: 0;
   padding: 0.4rem 0.85rem 0.45rem; cursor: pointer; color: var(--ink-2); white-space: nowrap; border-radius: 3px 3px 0 0; margin-bottom: -1px;
 }
 .tabs [role=tab][aria-selected="true"] { background: var(--paper); border-color: var(--rule); color: var(--ink); }
 .tabs [role=tab]:hover { color: var(--claret); }
-.tabs .tabs-gap { flex: 1; }
+.tab-list { display: flex; align-items: flex-end; gap: 0.2rem; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+.tab-list::-webkit-scrollbar { display: none; }
 .tabs #c-end-turn { margin: 0 0 0.35rem; white-space: nowrap; }
 .badge { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 0.65rem; background: var(--claret); color: #fbe9d0; font-family: var(--serif); font-weight: normal; font-size: 0.78rem; margin-left: 0.2rem; }
 .badge.quiet { background: var(--ink-3); }
@@ -853,7 +855,10 @@ dialog::backdrop { background: rgba(30, 15, 8, 0.65); }
   .news-body { padding: 1rem 0.9rem; }
   .news-body h2 { font-size: 1.5rem; }
   .modes span { min-width: 8.5rem; }
-  .tabs #c-end-turn { position: sticky; right: 0; box-shadow: -10px 0 10px #e3d1a8, 0 2px 0 #4e1016; }
+  /* The tabs scroll on their own (faded at the edge); "End the turn" stays beside them, over none. */
+  .tabs { gap: 0.4rem; }
+  .tab-list { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); padding-right: 18px; }
+  .tabs #c-end-turn { flex: none; padding: 0.35rem 0.6rem; font-size: 0.8rem; }
   .camp .bar-turn span { white-space: nowrap; }
   .store-empty { display: none; }
   .c-tray .hand-note { font-size: 0.78rem; }
@@ -1289,3 +1294,42 @@ a.od-back { text-decoration: none; }
   .gd-tour-text { font-size: 0.88rem; }
 }
 @media (max-width: 560px) { .tray-head .gd-term { display: none; } }
+
+/* ------------------------------------------------------------------ the news line
+   In a game and in the campaign, what just happened ("Round II. Fresh hands…", "… hung. +3") is
+   written in a line of its own under the bar: it lies over nothing, and stays, quieter, until the
+   next news. The floating notice (.toast) is for the other pages, at their foot. */
+.notice {
+  position: relative; z-index: 2; height: 1.9rem; line-height: 1.9rem; padding: 0 16px; text-align: center;
+  background: #eadcb9; border-bottom: 1px solid var(--rule); color: var(--ink-3);
+  font-family: var(--display); font-style: italic; font-size: 0.98rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.5s, color 0.5s;
+}
+.notice:empty::before { content: '❦'; font-style: normal; color: var(--rule); }
+.notice.on { background: var(--card); color: var(--claret); }
+@media (max-width: 560px) {
+  .notice { height: 2.5rem; line-height: 1.2; padding: 0.15rem 8px; font-size: 0.86rem; white-space: normal;
+    display: flex; align-items: center; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .notice { transition: none; } }
+@media (max-width: 560px) {
+  /* The campaign's bar on a phone: the year and the menu on one line, the labelled figures on the next. */
+  .camp .bar { flex-wrap: wrap; row-gap: 0; }
+  .camp .bar-turn { flex: 1 1 auto; }
+  .camp .c-stats { order: 3; flex-basis: 100%; justify-content: space-around; gap: 0.3rem; padding: 0.1rem 0 0.15rem; font-size: 0.92rem; }
+  .camp .c-stats .stat-k { font-size: 0.55rem; }
+  .camp .c-stats .wide { display: inline-flex; }
+  .notice { height: 2.3rem; font-size: 0.82rem; }
+}
+
+/* The floating notice (the title page, the end): at the foot, beside the page's column on a wide
+   screen; on a phone a slim strip at the top of the screen. */
+@media (min-width: 900px) {
+  .toast { left: auto; right: 20px; transform: translate(0, 20px); max-width: 24rem; font-size: 1rem; }
+  .toast.on { transform: translate(0, 0); }
+}
+@media (max-width: 560px) {
+  .toast { top: 0; bottom: auto; left: 0; right: 0; transform: translate(0, -110%); max-width: none; font-size: 0.9rem; padding: 0.4rem 12px calc(0.4rem + 1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); border-width: 0 0 1px; padding-top: max(0.4rem, env(safe-area-inset-top)); }
+  .toast.on { transform: translate(0, 0); }
+}

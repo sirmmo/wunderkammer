@@ -6,6 +6,7 @@
 // loaded (the works' images come from the packs, same origin, so the canvas stays clean), and saved
 // through a Blob link named after the cabinet and the date. Where a game site's frame does not let a
 // page save files, the dialog offers the same file in a new tab.
+import { titleHTML } from './titles.js';
 import { collectionRows, collectionJson, toCsv, iiifCollection, exportName, ownFacets, objectPage, citation } from '../vendor/opencurator/src/export.js';
 import { imageReady } from './assets.js';
 import { el, esc, roman, fmtDate } from './util.js';
@@ -306,7 +307,7 @@ export function catalogueHtml(cab, { fonts = {}, plates = {}, paper = 'A4', sour
       <figure class="plate">${plates[w.id] ? `<img src="${plates[w.id]}" alt="${esc(w.title)}">` : '<span class="noplate">no plate</span>'}<figcaption>Plate ${roman(x.no)}</figcaption></figure>
       <div class="lot-text">
         <p class="lot-no">No. ${x.no}.</p>
-        <h3>${esc(w.title)}</h3>
+        <h3>${titleHTML(w, esc)}</h3>
         <p class="by">${esc(maker(w))}<span class="date">, ${esc(fmtDate(w))}</span>.</p>
         ${w.medium ? `<p class="medium">${esc(w.medium)}.</p>` : ''}
         <p class="held">${esc(w.museum || 'Museum unknown')}${w.accession ? `, ${esc(w.accession)}` : ''}${x.status === 'hung' && x.place ? ` <span class="where">(place ${x.place})</span>` : x.status !== 'hung' ? ` <span class="where">(${esc(x.status)})</span>` : ''}.</p>

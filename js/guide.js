@@ -121,6 +121,8 @@ export const WORDS = {
     'term.eras': 'The long campaign runs through ages with rules of their own: the great museums, the wars, the public museum, the blockbuster, repatriation and open access, and after 2026 the issues of the age. Money is counted in guineas of 1750 (gns).',
     'term.claims.h': 'Provenance and claims',
     'term.claims': 'Every work keeps how it came. Spoils, colonial-era acquisitions and works looted in a war come back as claims, decades later: return the work, share it, borrow it back, or keep it at a cost.',
+    'term.stats.h': 'The museum at a glance',
+    'term.stats': 'The figures in the bar: money (£, or gns in the long campaign) pays for works, wings and upkeep; reputation (❦, 0 to 100) multiplies visitors; visitors (☉) are those expected this turn, each paying a ticket; quality (✦) is the plan’s score and the fame of what is hung; in the long campaign, condition (⌂) is the state of the building. Point at a figure for its meaning.',
     'term.find.h': 'Excavated finds',
     'term.find': 'Finds dug in ArchaeoDig (in an OpenDorf realm’s ruins, too), imported from their find register: they wear a ribbon, and their full card keeps the dig’s record.',
 
@@ -244,6 +246,8 @@ export const WORDS = {
     'term.eras': 'La campagna lunga attraversa epoche con regole proprie: i grandi musei, le guerre, il museo pubblico, il blockbuster, restituzioni e open access, e dopo il 2026 le questioni del tempo. Il denaro si conta in ghinee del 1750 (gns).',
     'term.claims.h': 'Provenienza e richieste',
     'term.claims': 'Ogni opera ricorda come è arrivata. Bottini, acquisti d’epoca coloniale e opere predate in guerra tornano come richieste di restituzione, decenni dopo: restituisci l’opera, condividila, riprendila in prestito, o tienila a un prezzo.',
+    'term.stats.h': 'Il museo a colpo d’occhio',
+    'term.stats': 'Le cifre nella barra: il denaro (£, o gns nella campagna lunga) paga opere, ali e manutenzione; la reputazione (❦, da 0 a 100) moltiplica i visitatori; i visitatori (☉) sono quelli attesi in questo turno, e ognuno paga un biglietto; la qualità (✦) è il punteggio della pianta più la fama delle opere appese; nella campagna lunga, la condizione (⌂) è lo stato dell’edificio. Punta una cifra per il suo significato.',
     'term.find.h': 'Reperti di scavo',
     'term.find': 'Reperti scavati in ArchaeoDig (anche nelle rovine di un regno OpenDorf), importati dal loro registro: portano un nastro, e la loro scheda conserva i dati dello scavo.',
 
@@ -262,7 +266,7 @@ export const WORDS = {
 
 /** The words explained by a "?": each has a title (`term.<k>.h`) and a text (`term.<k>`). */
 export const TERMS = ['tags', 'neighbours', 'sequence', 'rooms', 'goals', 'vogue', 'target', 'draft', 'rehang', 'tally',
-  'quality', 'visitors', 'reputation', 'storeroom', 'auction', 'expedition', 'wings', 'fair', 'questions', 'eras', 'claims', 'find'];
+  'quality', 'visitors', 'reputation', 'storeroom', 'auction', 'expedition', 'wings', 'fair', 'questions', 'eras', 'claims', 'find', 'stats'];
 
 /** A text in a language, its {values} filled in; "{?term}" marks are left for parts(). */
 export function t(lang, key, vars = {}) {

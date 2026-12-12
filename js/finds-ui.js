@@ -8,6 +8,7 @@
 // that realm's ruins, as ArchaeoDig handed them on in this browser; nothing of it shows otherwise.
 import { el, esc } from './util.js';
 import { imageUrl } from './assets.js';
+import { cleanText } from './titles.js';
 import {
   parseCollection, readCollections, writeCollections, withCollection, withoutCollection, allFinds, say, langOf, MODES, LIMITS,
   opendorfLink, realmFinds, realmCollection, importRealm,
@@ -67,9 +68,9 @@ export function initFinds({ engine, toast }) {
     for (const col of list) {
       const row = el('div', { class: 'f-reg', 'data-reg': col.id });
       const thumbs = el('div', { class: 'f-thumbs', 'aria-hidden': 'true' });
-      for (const w of col.works.slice(0, 6)) thumbs.append(el('img', { src: imageUrl(w), alt: '', title: w.title }));
+      for (const w of col.works.slice(0, 6)) thumbs.append(el('img', { src: imageUrl(w), alt: '', title: cleanText(w.title).text }));
       const meta = [t({ code: 'finds', n: col.works.length }), col.generator, col.built, col.source?.fictional ? t('fictional').toLowerCase() : ''].filter(Boolean).join(' · ');
-      const head = el('div', { class: 'f-reg-head' }, el('b', {}, col.title), el('small', {}, meta));
+      const head = el('div', { class: 'f-reg-head' }, el('b', {}, cleanText(col.title).text), el('small', {}, meta));
       const rm = el('button', { type: 'button', class: 'btn small warn', 'data-remove': col.id }, t('remove'));
       rm.addEventListener('click', () => {
         if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = t('sure'); return; }
@@ -98,9 +99,9 @@ export function initFinds({ engine, toast }) {
     const err = writeCollections(w.list);
     if (err) { status(`<p>${esc(t(err))}</p>`, 'bad'); return; }
     list = w.list;
-    status(`<p><b>${esc(t({ code: 'imported', n: r.collection.works.length, title: r.collection.title }))}</b>${w.replaced ? ` ${esc(t('replaced'))}` : ''}</p>${notes}`, r.warnings.length ? 'warn' : 'good');
+    status(`<p><b>${esc(t({ code: 'imported', n: r.collection.works.length, title: cleanText(r.collection.title).text }))}</b>${w.replaced ? ` ${esc(t('replaced'))}` : ''}</p>${notes}`, r.warnings.length ? 'warn' : 'good');
     renderList(); sync();
-    toast(t({ code: 'imported', n: r.collection.works.length, title: r.collection.title }), 3200);
+    toast(t({ code: 'imported', n: r.collection.works.length, title: cleanText(r.collection.title).text }), 3200);
   }
 
   function readFile(file) {

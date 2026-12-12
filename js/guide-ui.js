@@ -204,6 +204,7 @@ export function initGuide({ quick, campaign, relayout }) {
     ['play', () => $('swap-btn'), 'rehang', 'after'],
     ['play', () => $('hand-title'), 'draft', 'after'],
     ['play', () => $('plan-title'), 'rooms', 'after'],
+    ['campaign', () => $('c-stats'), 'stats', 'in'],
     ['campaign', () => document.querySelector('#c-side .score-panel h3'), 'quality', 'in'],
     ['campaign', () => document.querySelector('#c-side .wings-panel h3'), 'wings', 'in'],
     ['campaign', () => document.querySelector('#c-side .gazette h3'), 'vogue', 'in'],

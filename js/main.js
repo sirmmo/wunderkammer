@@ -18,6 +18,7 @@ import { renderStrip, refreshStandings, scores, isBig, ordinal } from './table-u
 import { initExport } from './export.js';
 import { initFinds } from './finds-ui.js';
 import { initGuide } from './guide-ui.js';
+import { cleanEngine, titleHTML } from './titles.js';
 import { newQuickGame, saveQuick, loadQuick, isFind, badgeHTML, excavationRows, strip, say } from './finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +60,7 @@ function loadLong() {
   if (longEngine) return Promise.resolve(longEngine);
   if (!longLoading) {
     toast('Unpacking the crates of the long campaign: 3,482 works…', 3000);
-    longLoading = engineFromUrl(new URL('game/', location.href), { entry: 'long.toml' }).then((e) => { longEngine = e; return e; }).catch((e) => { longLoading = null; toast(`The long campaign would not open: ${e.message}`, 6000); throw e; });
+    longLoading = engineFromUrl(new URL('game/', location.href), { entry: 'long.toml' }).then((e) => { longEngine = cleanEngine(e); return e; }).catch((e) => { longLoading = null; toast(`The long campaign would not open: ${e.message}`, 6000); throw e; });
   }
   return longLoading;
 }
@@ -80,10 +81,15 @@ function chip(facet, value, extra = '') {
 const chips = (w, hits = new Set()) => FACETS.map((f) => chip(f, w.tags[f], `${hits.has(f) ? 'hit' : ''} ${st && st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : ''}`)).join('');
 
 function toast(text, ms = 2600) {
-  const t = $('toast');
+  // In a game or the campaign, the news goes to the screen's own line under the bar, where it
+  // covers nothing; it stays there, quieter, until the next. Elsewhere, the floating notice.
+  const line = !$('play').hidden ? $('notice-play') : !$('campaign').hidden ? $('notice-camp') : null;
+  const t = line || $('toast');
+  for (const x of [$('toast'), $('notice-play'), $('notice-camp')]) if (x !== t) x.classList.remove('on');
   t.textContent = text;
-  const tray = $('tray');
-  t.style.top = !$('play').hidden && tray.offsetHeight ? `${Math.max(60, tray.getBoundingClientRect().top - 64)}px` : '';
+  if (line) line.title = text;
+  t.classList.remove('on');
+  void t.offsetWidth;
   t.classList.add('on');
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => t.classList.remove('on'), ms);
@@ -139,6 +145,8 @@ function show(id) {
   for (const s of ['start', 'play', 'curtain', 'end', 'campaign', 'c-end', 'lobby']) $(s).hidden = s !== id;
   document.body.classList.toggle('is-online', !!together?.ctrl && ['play', 'end', 'campaign', 'c-end'].includes(id));
   guideUi?.update();
+  // A notice still showing as the game or the campaign opens moves to its news line.
+  if ((id === 'play' || id === 'campaign') && $('toast').classList.contains('on')) toast($('toast').textContent, 2400);
   if (id === 'play') requestAnimationFrame(fit);
 }
 
@@ -470,7 +478,7 @@ function renderHand() {
     const card = el('div', { class: `card${mine ? (mine.work === id ? ' picked' : ' spent') : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id || (!!mine && mine.work === id)), 'data-work': id });
     if (isFind(w)) card.classList.add('is-find');
     card.innerHTML = `<div class="pic"><img src="${esc(img(w))}" alt="" decoding="async">${findBadge(w)}</div>
-      <h4>${esc(w.title)}</h4>
+      <h4>${titleHTML(w, esc)}</h4>
       <p class="by">${esc(w.maker === 'unknown' ? 'Maker unknown' : w.maker)} · ${esc(fmtDate(w))}</p>
       <div class="chips">${chips(w)}</div>
       <button class="info" type="button" aria-label="The full card">i</button>`;
@@ -640,7 +648,7 @@ function openDetail(id, extra = null) {
   $('detail-body').innerHTML = `
     <div class="big-pic">${w.image ? `<img src="${esc(img(w))}" alt="${esc(w.title)}">` : noImageHTML(w, esc)}</div>
     <div class="label">
-      <h2 id="detail-title">${esc(w.title)}</h2>
+      <h2 id="detail-title">${titleHTML(w, esc)}</h2>
       <p class="maker">${esc(maker)}${makerIds.length ? ` <small class="ids">${makerIds.join(' · ')}</small>` : ''}</p>
       <table class="label-table">
         <tr><th>Date</th><td>${esc(fmtDate(w))}</td></tr>
@@ -682,7 +690,7 @@ function openFind(w, extra) {
     <div class="big-pic find-pic"><img src="${esc(img(w))}" alt="${esc(w.title)}"></div>
     <div class="label">
       <p class="find-banner">${findBadge(w)}</p>
-      <h2 id="detail-title">${esc(w.title)}</h2>
+      <h2 id="detail-title">${titleHTML(w, esc)}</h2>
       <p class="maker">${esc(maker)}</p>
       <table class="label-table">
         <tr><th>Date</th><td>${esc(fmtDate(w))}</td></tr>
@@ -924,6 +932,7 @@ async function boot() {
     window.WavedashHook?.ready();
     throw e;
   }
+  cleanEngine(engine);   // the works' words as plain text (js/titles.js)
   W = engine.world;
   digs = initFinds({ engine, toast });
   campaign = initCampaign({ engine, show, openDetail, chip, label, img, toast, longEngine: loadLong, finds: digs, findBadge, findMark, guide: () => guideUi?.update(), guideTerms: () => guideUi?.decorate() });

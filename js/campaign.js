@@ -32,6 +32,7 @@
 // Excavated finds (js/finds.js): a campaign played alone, founded with the title page's switch on,
 // has the finds imported from ArchaeoDig in its storeroom from the first turn; its save keeps them.
 import { el, esc, roman, fmtDate } from './util.js';
+import { titleHTML } from './titles.js';
 import { newCampaignWith, saveCampaign, loadCampaignWith, prepareCampaign, isFind, badgeHTML, say } from './finds.js';
 import { createCampaignTable, tableFrom, roomCommand } from '../vendor/opencurator/src/table.js';
 import { CABINETS, crest } from './online.js';
@@ -687,11 +688,15 @@ function renderBar() {
   $('c-turn').innerHTML = `<span class="anno">Anno ${roman(st.year)}</span> <span>${yearsOf(st.turn)}</span> <span class="of">· ${era ? `<span class="era-name" title="${esc(era.text)}">${esc(era.short)}</span>` : turnOf(st.turn)}</span>${online ? '<span class="o-clock" id="o-clock"></span>' : ''}`;
   if (online) online.tick();
   const q = c.quality(st, SEAT);
-  $('c-stats').innerHTML = `
-    <span title="Money${c.long ? ', in guineas of 1750' : ''}"><i>${c.long ? 'gns' : '£'}</i>${num(m.money)}</span>
-    <span title="Reputation (0-100)"><i>❦</i>${m.reputation}</span>
-    <span title="Visitors expected this turn"><i>☉</i>${num(q.visitors)}</span>
-    <span class="wide" title="Quality: the plan's score and the fame of what is hung"><i>✦</i>${q.quality}</span>${c.long ? `<span class="wide cond ${m.condition < 60 ? 'low' : ''}" title="Condition of the building and its works (0-100): crowds and unpaid conservation wear it"><i>⌂</i>${m.condition}</span>` : ''}`;
+  // Each figure with its word under it (and the whole sentence on hover): money, reputation, visitors, quality, condition.
+  const stat = (cls, title, icon, value, word) => `<span class="stat ${cls}" title="${esc(title)}"><span class="stat-v"><i aria-hidden="true">${icon}</i>${value}</span><small class="stat-k">${word}</small></span>`;
+  $('c-stats').innerHTML = [
+    stat('', `Money${c.long ? ', in guineas of 1750' : ''}`, c.long ? 'gns' : '£', num(m.money), 'money'),
+    stat('', 'Reputation, from 0 to 100', '❦', m.reputation, 'reputation'),
+    stat('', 'Visitors expected this turn', '☉', num(q.visitors), 'visitors'),
+    stat('wide', 'Quality: the plan\'s score and the fame of what is hung', '✦', q.quality, 'quality'),
+    c.long ? stat(`wide cond ${m.condition < 60 ? 'low' : ''}`, 'Condition of the building and its works (0-100): crowds and unpaid conservation wear it', '⌂', m.condition, 'condition') : '',
+  ].join('');
 }
 
 // ------------------------------------------------------------------------------------- the museum
@@ -902,7 +907,7 @@ function storeCard(id, { loan = null, coming = false } = {}) {
   const fame = c.fame(st, id, SEAT).points;
   const card = el('div', { class: `card ${loan ? 'away' : ''}${isFind(w) ? ' is-find' : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === id), 'data-work': id });
   card.innerHTML = `<div class="pic"><img src="${esc(P.img(w))}" alt="" decoding="async">${P.findBadge ? P.findBadge(w) : badgeHTML(w)}</div>
-    <h4>${esc(w.title)}</h4>
+    <h4>${titleHTML(w, esc)}</h4>
     <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
     <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
     <p class="card-foot"><span class="fame" title="Fame">✦ ${fame}</span><span class="prov ${questioned(SEAT, id) ? 'spoils' : ''}">${loan ? `on loan · back ${c.turnYears(loan.back, st)[0]}` : esc(provShort(SEAT, id))}</span></p>
@@ -991,7 +996,7 @@ function renderFair() {
     const picked = mine && mine.work === h.work;
     const card = el('div', { class: `card${!h.ok ? ' dear' : ''}${mine || waiting ? (picked ? ' picked' : ' spent') : ''}`, role: 'option', tabindex: 0, 'aria-selected': String(ui.selected === h.work || picked), 'data-work': h.work });
     card.innerHTML = `<div class="pic"><img src="${esc(P.img(w))}" alt="" decoding="async"></div>
-      <h4>${esc(w.title)}</h4>
+      <h4>${titleHTML(w, esc)}</h4>
       <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
       <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
       <p class="card-foot"><span class="fame" title="Fame">✦ ${fame}</span><span class="price" title="The dealer's price">${money(h.price)}</span></p>
@@ -1384,7 +1389,7 @@ function renderAuction() {
       <div class="lot-pic"><img src="${esc(P.img(w))}" alt=""></div>
       <div class="lot-body">
         <p class="eyebrow">Lot ${i + 1}</p>
-        <h3><button type="button" class="linkish" data-open="${lot.work}">${esc(w.title)}</button></h3>
+        <h3><button type="button" class="linkish" data-open="${lot.work}">${titleHTML(w, esc)}</button></h3>
         <p class="by">${esc(maker(w))} · ${esc(fmtDate(w))}</p>
         <div class="chips">${FACETS.map((f) => P.chip(f, w.tags[f], st.vogue.includes(`${f}:${w.tags[f]}`) ? 'vogue-tag' : '')).join('')}</div>
         <dl class="lot-facts"><dt>Estimate</dt><dd>${money(lot.estimate)}</dd><dt>Reserve</dt><dd>${money(lot.reserve)}</dd><dt>Fame</dt><dd>✦ ${fame}</dd>${c.long ? lotProvenance(lot.work) : ''}

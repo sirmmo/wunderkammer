@@ -176,6 +176,7 @@
     <nav class="curators" id="curators" aria-label="Cabinets"></nav>
     <button class="icon-btn" id="menu-btn" aria-label="Menu" title="Menu">☰</button>
   </header>
+  <div class="notice" id="notice-play" role="status" aria-live="polite"></div>
   <div class="gd-slot" id="gd-play"></div>
 
   <div class="table">
@@ -263,14 +264,16 @@
     <div class="c-stats" id="c-stats"></div>
     <button class="icon-btn" id="c-menu-btn" aria-label="Menu" title="Menu">☰</button>
   </header>
-  <nav class="tabs" id="c-tabs" role="tablist" aria-label="The museum's affairs">
+  <div class="notice" id="notice-camp" role="status" aria-live="polite"></div>
+  <nav class="tabs" id="c-tabs" aria-label="The museum's affairs">
+    <div class="tab-list" role="tablist" aria-label="The museum's affairs">
     <button role="tab" data-tab="museum" aria-selected="true">The museum</button>
     <button role="tab" data-tab="world">The world</button>
     <button role="tab" data-tab="auction">The auction</button>
     <button role="tab" data-tab="ledger">The ledger</button>
     <button role="tab" data-tab="timeline">The timeline</button>
     <button role="tab" data-tab="others" hidden>The others</button>
-    <span class="tabs-gap"></span>
+    </div>
     <span class="c-curators curators" id="c-curators" hidden></span>
     <button class="btn primary small" id="c-end-turn" type="button">End the turn</button>
   </nav>

@@ -22,6 +22,7 @@
 // later. A game without them is dealt, played, saved and fingerprinted exactly as before. Online
 // rooms never carry finds (the other browsers do not have them; see README.md).
 import { checkWorks } from '../vendor/opencurator/src/game.js';
+import { cleanWork } from './titles.js';
 import { newGame, fingerprint } from '../vendor/opencurator/src/engine.js';
 import { campaignContext, receive } from '../vendor/opencurator/src/campaign.js';
 import { seedFrom, randInt } from '../vendor/opencurator/src/rng.js';
@@ -391,7 +392,7 @@ export function asWorks(world, records) {
  * page show them. The deck is not touched: a game without finds never meets them.
  */
 export function register(engine, records) {
-  for (const w of asWorks(engine.world, records)) engine.works.set(w.id, w);
+  for (const w of asWorks(engine.world, records)) engine.works.set(w.id, cleanWork(w));
 }
 
 /**
@@ -452,7 +453,7 @@ export function registerCampaign(engine, records) {
   const works = asWorks(engine.world, records);
   const fame = campaignContext({ ...engine.game, works: [...engine.game.works, ...works] }).fame;
   for (const w of works) {
-    C.works.set(w.id, w);
+    C.works.set(w.id, cleanWork(w));
     C.fame.set(w.id, fame.get(w.id));
     C.mapsOf?.delete(w.id);
   }

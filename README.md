@@ -59,6 +59,18 @@ play*; the setting is kept in this browser (`wunderkammer.guide`). The guide onl
 state: games, saves, online rooms and their fingerprints are the same with it as without
 (`tests/guide.test.mjs`).
 
+What just happened ("Round II. Fresh hands. In vogue…", "… hung. +3") is written in a line of
+its own under the bar of a game or the campaign, where it covers nothing, and stays there, quieter,
+until the next; on the other pages the notice floats at the foot (on a phone, a slim strip at the
+top). The campaign's figures in the bar each have their word under them (money, reputation,
+visitors, quality, condition), and a "?". On a phone its tabs scroll on their own, and *End the
+turn* stands beside them, over none.
+
+Some open-collection titles carry markup (the Met's "Ceremonial Arrowhead (&lt;i&gt;Yanone&lt;/i&gt;)"):
+every work is made plain text once, when its engine loads or a find is registered (`js/titles.js`),
+its italics kept apart and set as italics, escaped, on the cards and the full card; raw data never
+reaches the page as markup (`tests/titles.test.mjs`).
+
 ### The campaign, 1750 to 1850
 
 Chosen on the title page instead of a game: run a museum for a century, three years a turn
