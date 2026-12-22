@@ -2,7 +2,9 @@
 // quick game deals: every work has an image, a credit and a licence, a source link, one valid tag
 // per facet, and was made by 1750. data/artworks-long.json, for the long campaign: the same classic
 // works and the modern set, begun after 1750, whose works in copyright come with no image at all.
-// Every work has a provenance.
+// Every work has a provenance. data/overrides.tsv holds the curated corrections the builder applies
+// over its mapping; the balance caps are the builder's selection rule, so they are measured on the
+// tags as the builder chose them, before those corrections.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
@@ -13,6 +15,14 @@ const long = JSON.parse(readFileSync(new URL('data/artworks-long.json', root), '
 const modern = long.works.filter((w) => w.set === 'modern');
 const FACETS = ['type', 'culture', 'era', 'place', 'subject', 'material'];
 const FLAGS = ['colonial-era-acquisition', 'wartime-displacement', 'excavated', 'restituted', 'unknown-gaps'];
+const OVERRIDES = readFileSync(new URL('data/overrides.tsv', root), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).slice(1)
+  .map((l) => { const [id, field, value, was, source, reason] = l.split('\t'); return { id, field, value, was, source, reason }; });
+/** A work's tags as the builder's balance chose them: the curated corrections of overrides.tsv undone. */
+const selectedTags = (w) => {
+  const t = { ...w.tags };
+  for (const r of OVERRIDES) if (r.id === w.id && FACETS.includes(r.field)) t[r.field] = r.was;
+  return t;
+};
 
 test('2,000 to 4,000 works, each id once', () => {
   assert.ok(doc.works.length >= 2000 && doc.works.length <= 4000, `${doc.works.length} works`);
@@ -67,6 +77,8 @@ test('balance: no culture above 8%, no type above 15%, every value present', () 
     const count = new Map();
     for (const w of doc.works) count.set(w.tags[f], (count.get(w.tags[f]) || 0) + 1);
     for (const [v] of doc.vocabulary[f]) assert.ok((count.get(v) || 0) > 0, `${f} ${v}: no works`);
+    count.clear();
+    for (const w of doc.works) count.set(selectedTags(w)[f], (count.get(selectedTags(w)[f]) || 0) + 1);
     if (f === 'culture') for (const [v, c] of count) assert.ok(c / n <= 0.08 + 1e-9, `culture ${v}: ${c}`);
     if (f === 'type') for (const [v, c] of count) assert.ok(c / n <= 0.15 + 1e-9, `type ${v}: ${c}`);
   }
@@ -159,8 +171,27 @@ test('the modern set\'s balance: no culture above 8%, no type above 15%, of the 
     const n = list.length;
     for (const f of ['culture', 'type']) {
       const count = new Map();
-      for (const w of list) count.set(w.tags[f], (count.get(w.tags[f]) || 0) + 1);
+      for (const w of list) count.set(selectedTags(w)[f], (count.get(selectedTags(w)[f]) || 0) + 1);
       for (const [v, c] of count) assert.ok(c / n <= (f === 'culture' ? 0.08 : 0.15) + 1e-9, `${f} ${v}: ${c} of ${n}`);
     }
+  }
+});
+
+test('the curated corrections of data/overrides.tsv are in both works files, each with its source and reason', () => {
+  const byId = new Map(long.works.map((w) => [w.id, w]));
+  const classic = new Map(doc.works.map((w) => [w.id, w]));
+  assert.ok(OVERRIDES.length > 0);
+  const seen = new Set();
+  for (const r of OVERRIDES) {
+    const key = `${r.id} ${r.field}`;
+    assert.ok(!seen.has(key), `${key} twice`);
+    seen.add(key);
+    const w = byId.get(r.id);
+    assert.ok(w, `${r.id}: not in the dataset`);
+    assert.ok(r.source && r.reason, `${key}: a source and a reason`);
+    assert.notEqual(r.value, r.was, `${key}: changes nothing`);
+    const got = r.field === 'year' ? String(w.year) : w.tags[r.field];
+    assert.equal(got, r.value, `${key}: not applied`);
+    if (w.set === 'classic') assert.deepEqual(classic.get(r.id), w, `${r.id}: the same in both files`);
   }
 });

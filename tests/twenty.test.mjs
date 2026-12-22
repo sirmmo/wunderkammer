@@ -75,7 +75,9 @@ test('the deal at 8, 12 and 20: hands of seven passed left then right, all made 
 });
 
 test('tables of two to four deal and play exactly as before (fingerprints recorded with wunderkammer 31211ce)', () => {
-  const GOLDEN = { 'deal-2': 'a20475c1', 'table-2': 'dbf1a086', 'deal-3': '211e63d1', 'table-3': 'cbbd734b', 'deal-4': '46025c5f', 'table-4': 'f8ea0c7d' };
+  // table-2 and table-4 re-recorded with the curated tag corrections of data/overrides.tsv (were
+  // dbf1a086 and f8ea0c7d); the deals are the same.
+  const GOLDEN = { 'deal-2': 'a20475c1', 'table-2': '2ed486df', 'deal-3': '211e63d1', 'table-3': 'cbbd734b', 'deal-4': '46025c5f', 'table-4': '45bf17f2' };
   for (const n of [2, 3, 4]) {
     assert.equal(engine.fingerprint(engine.newGame({ seed: `deal-${n}`, players: names(n) })), GOLDEN[`deal-${n}`]);
     const t = createTable(engine, { seed: `table-${n}`, players: names(n), humans: [0], computer: 'planner' });

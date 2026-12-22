@@ -60,6 +60,7 @@ builder)`), and every response kept in a cache outside the repository.
 | `data/export/wunderkammer-artworks.json` | the same, as a JSON array |
 | `data/CREDITS.md` | the institutions, then one line per work with its source link and image credit |
 | `data/stats.json` | counts per facet value and per source, coverage of the references, sizes |
+| `data/overrides.tsv` | the curated corrections to the tags, each with its source and reason (see *Curated corrections*) |
 | `data/packs/` | (built, not kept in the repository) the images and raw records of both sets packed for the game's builds by `tools/pack-assets.mjs`: `img-<hash>.bin` (twelve images each; works in copyright have none), `raw-<hash>.json` (fifty records each), `index.json` (each work's pack, offset and length) |
 
 ## Fields
@@ -176,6 +177,34 @@ date, the output is the same byte for byte. Without a cache, a full rebuild down
 four sources again and takes about an hour. After extending it, run `npm test` here: it checks
 every work's image, credit, licence, raw record, tags and dates, the exports, and the balance.
 
+## Curated corrections
+
+The tags are made by rules, so some are wrong. `data/overrides.tsv` lists corrections a curator made
+by checking a work against its museum's own record: one row per work and field (`id`, `field`,
+`value`, `was` (what the rules gave), `source`, `reason`). The builder applies them over its mapping
+in the map and write stages, so every rebuild keeps them, and `--stage relabel` rewrites every file
+above from the published works with them, without the cache or the network:
+
+```sh
+node build.mjs --stage relabel --out ../../../wunderkammer/data   # in OpenCurator's tools/dataset
+```
+
+Only tags (and a work's representative `year`, which sets its age) are corrected: titles, makers and
+dates stay in the museum's own words. A row whose `was` the rules no longer give is reported, so it
+can be dropped when the mapping has caught up.
+
+The first 66 rows (22 Dec 2026) come from the curation of the tabletop edition, which checked 135
+works, with the Met's and the AIC's APIs (wunderkammer-tavolo, commit fce2520, `data/overrides.tsv`
+and `CURATION.md`): 38 subjects, 14 cultures, 8 kinds, 3 regions, 1 material, and one age with its
+year. Left out of them: 17 rows that only shorten a title, maker or date to fit a printed card, and
+one kind (a worked-shell nose ornament as a Natural specimen) that follows the deck's own grouping
+rather than the dataset's.
+
+The balance caps (no culture above 8 %, no type above 15 %) are the builder's selection rule and are
+measured on its own tags. The corrections move a few works past them: German & Central European is
+163 of the 2,000 classic works (8.2 %) and 283 of all 3,482 (8.1 %), and Sculpture is 305 of the
+classic works (15.3 %).
+
 ## Gaps
 
 - The Met publishes no provenance in its open data, so its works' provenance is their credit line;
@@ -192,4 +221,5 @@ every work's image, credit, licence, raw record, tags and dates, the exports, an
   made in Mexico, Peru and the Philippines after the conquest map to "Spanish & Portuguese"; Tibet
   and Nepal to "Indian & Mughal" and South Asia.
 - The tags are made by rules from the sources' words (documented with the mapping), not by a
-  curator: some will be arguable. Corrections are welcome as issues.
+  curator: some will be arguable. Corrections are welcome as issues; accepted ones go into
+  `data/overrides.tsv`.

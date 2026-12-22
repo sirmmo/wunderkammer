@@ -66,7 +66,8 @@ test('the solo campaign without the fair is untouched: no trace of it; with it, 
   const st = c.newCampaign({ seed: 'wk-plain' });
   assert.equal(st.fair, undefined);
   assert.equal(JSON.stringify(c.save(st)).includes('fair'), false);
-  const GOLDEN = { 'careful-a': 'd15e42ab', 'spoiler-b': 'c01b08f6', 'seller-a': '843529fb' };
+  // Re-recorded with the curated tag corrections of data/overrides.tsv (were d15e42ab, c01b08f6, 843529fb).
+  const GOLDEN = { 'careful-a': 'ab2c7b5c', 'spoiler-b': '0148b2a4', 'seller-a': '15639884' };
   for (const [seed, fp] of Object.entries(GOLDEN)) assert.equal(c.fingerprint(playCampaign(c, seed, [seed.split('-')[0]])), fp, seed);
   const f = playCampaign(c, 'wk-fair-whole', ['careful'], { fair: true });
   assert.ok(f.over && f.final.length === 4);

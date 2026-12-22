@@ -1,0 +1,83 @@
+# Curated corrections to the tags, applied over the mapping by OpenCurator's dataset builder
+# (tools/dataset/overrides.mjs): the map and write stages apply them, so a rebuild keeps them, and
+# `node build.mjs --stage relabel` rewrites every output from the published works with them.
+# Columns: id, field (a facet, or year), value, was (what the mapping gave), source, reason.
+#
+# The first rows come from the curation of the tabletop edition (wunderkammer-tavolo, CURATION.md),
+# where each work was checked against its museum's own record (the Met's and the AIC's APIs).
+# Taken from its 83 rows: 65 of its 66 tag corrections, and one year added here (met-451270), so that
+# the work's age follows from its year as the dataset requires.
+# Not taken:
+# - 17 title, maker and date rows (met-444408 title and maker, met-196758, met-455059, met-452937,
+#   met-337894 title and maker, met-438467, aic-75557 title and date, aic-141573 date, met-436575,
+#   met-451699, met-199799, met-453166, met-463714, aic-126430): they shorten the museum's words to
+#   fit a printed card, and the dataset keeps the museum's own wording;
+# - aic-32557 type naturalia: "like the deck's other shell objects", the deck's own grouping; here
+#   carved and worked shell is Sculpture (mapping.mjs), and the nose ornament stays so.
+id	field	value	was	source	reason
+met-451748	subject	everyday	learning	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a silver wine cup (tags Poetry, Wine); the poem is about wine, so the cup is an everyday object, not Learning.
+aic-34306	culture	german	british	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Germany (Le Blon was born in Frankfurt); the draft's British matches nothing in the record.
+met-196758	subject	portrait	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a portrait medal (tags Men, Profiles) of Chancellor Brulart de Sillery; the draft's Nature came from the reverse's lions and horses.
+met-245207	subject	everyday	ornament	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a plain mould-blown bottle (Frontinus bottle); a container for daily use, not Ornament.
+met-464900	subject	religion	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a cross (object name Cross, Medieval Art); a devotional object, not Nature.
+met-464900	place	western-europe	near-east	wunderkammer-tavolo fce2520 data/overrides.tsv	Record geography: Northern France. The draft's Near East is not in the record (culture stays Byzantine, as the record says).
+aic-151988	subject	power	myth	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: Cyrus Defeats Spargapises, a battle from the Story of Cyrus tapestry series; history and war, not Myth.
+met-44632	subject	landscape	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a handscroll of horses grazing in a landscape (tag Horses); not a Portrait.
+met-324917	subject	nature	landscape	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tag Goats: the jar is painted with mountain goats; animals, not a Landscape.
+met-455059	subject	myth	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a folio from Nizami's Haft Paikar (a romance of Bahram Gur); a scene of legend, not a Portrait.
+met-40505	type	sculpture	coin	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: classification Ivories, object name Medallion, medium ivory; a carved ivory, not a Coin or medal.
+met-40505	subject	landscape	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tags Gates, Horses, Flowers, Trees: a carved scene with a gate and trees, closer to Landscape than Nature.
+met-453444	culture	islamic	ottoman	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a dirham of the Seljuk sultan Kay Khusrau II, struck at Konya 1243, two generations before the Ottomans; Ottoman is wrong.
+met-44918	subject	landscape	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tag Waves: Kōrin's screen of rough sea; a seascape, not a Portrait (the brief's example).
+met-38238	type	sculpture	instrument	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: classification Sculpture, a limestone drum slab, i.e. a relief from the drum of a stupa, not a musical instrument.
+met-38238	subject	religion	everyday	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tags Buddhism, Buddha; from Nagarjunakonda stupa site 6.
+met-436575	culture	spanish	byzantine	wunderkammer-tavolo fce2520 data/overrides.tsv	El Greco painted View of Toledo in Toledo; the Spanish school is the usual attribution. Byzantine (the draft) is arguable at best (the brief's example).
+met-436575	place	southern-europe	near-east	wunderkammer-tavolo fce2520 data/overrides.tsv	View of Toledo was painted in Toledo, Spain; the draft's Near East is wrong.
+met-245210	subject	everyday	ornament	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a plain fusiform bottle (an unguent bottle); a daily-use container, not Ornament.
+aic-28192	subject	religion	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a carved shell with the profile face of a deity (Maya); a sacred image, not Nature.
+aic-116549	culture	german	flemish	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Germany; nothing in the record makes the pair Flemish.
+met-452937	subject	religion	landscape	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a folio from Fuzuli's Hadiqat al-Su'ada, a Shi'a martyrology; Husayn at the bedside of the dying Hasan is a religious narrative, not a Landscape.
+met-242068	type	sculpture	instrument	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: classification Stone Sculpture, a limestone statue of a flute-player; a statue, not a musical instrument (the brief's example).
+met-242068	subject	everyday	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	A musician at play; the statue does not portray a known person, so Everyday life rather than Portrait.
+met-446151	type	sculpture	book	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a carved teak Qur'an stand (classification Wood); a piece of carved woodwork, not a manuscript or book.
+aic-97097	culture	egyptian	roman	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Egypt, style Roman period (Egyptian), 6th century; made in Egypt.
+met-438467	subject	religion	still-life	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: The Birth and Naming of Saint John the Baptist (tag Saint John the Baptist); the still life is only the reverse.
+aic-141573	culture	greek	egyptian	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: issued by King Lysimachus of Thrace (297–281 BCE), a Hellenistic Greek king; not Egyptian.
+aic-141573	place	southern-europe	north-africa	wunderkammer-tavolo fce2520 data/overrides.tsv	Issued by the king of Thrace (the Balkans); the draft's Egypt & North Africa is not in the record.
+aic-141573	subject	portrait	myth	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record subject: Alexander the Great; the coin's obverse is his portrait.
+aic-49489	culture	german	french	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Germany (G. F. Schmidt, the Berlin engraver); the draft's French matches nothing in the record.
+aic-19682	type	drawing	painting	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a colour woodblock print (artwork type Print); prints are Drawing & print, not Painting.
+aic-19682	material	paper	paint	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record material: paper; a woodblock print, not paint.
+aic-19682	subject	portrait	landscape	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: the actor Sanogawa Mangiku in a woman's role; an actor print is a portrait, not a Landscape.
+met-451405	type	drawing	book	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: an ink drawing on paper, an 'Illustrated single work', not a manuscript or book.
+aic-114926	subject	ornament	still-life	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a design for a trompe-l'oeil cupola; architectural decoration, not Still life.
+met-444327	subject	myth	landscape	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a tapestry square with the head of Spring, a personification of the season; not a Landscape.
+aic-126430	type	scientific	naturalia	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a balance-beam scale of bone, string and shell; a weighing instrument, not a natural specimen.
+aic-126430	subject	everyday	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	A scale for weighing, an object of daily use (the cut-out motifs are geometric), not Nature.
+aic-83877	culture	german	dutch	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Germany (H. F. Schorer of Augsburg); not Dutch.
+aic-83877	subject	myth	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: Rape of Proserpine, a myth; not a Portrait.
+met-454738	subject	nature	myth	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tags: Animals, Peacocks, Dogs, Monkeys, Flowers (and Griffins); the gold case is worked with animals and foliage.
+aic-132659	culture	german	french	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: place of origin Germany (J. G. Wille, born in Hesse); the draft had French with a Central European land, which disagreed with itself.
+met-39857	subject	myth	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tag Dragons: two dragons in waves; creatures of legend, not Nature.
+met-310508	subject	ornament	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a shell necklace (classification Shell-Ornaments); jewellery, not Nature.
+met-317675	subject	everyday	learning	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a geometric brass weight for weighing gold dust (Metal-Implements); a tool of trade, not Learning (only figurative Akan weights carry proverbs).
+aic-91749	type	sculpture	instrument	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a carved wooden tube in the form of an animal, possibly for lime; a carved container, not a musical instrument.
+met-344584	culture	german	french	wunderkammer-tavolo fce2520 data/overrides.tsv	Record geography: Basel; a book printed and bound in Basel. The draft's French came from the author's name (William of Paris), not from where it was made.
+met-344584	subject	ornament	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: the woodcut on the vellum binding (Drawings and Prints; tags Flowers, Leaves): a floral binding, ornament.
+aic-93043	subject	religion	ornament	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a Coptic tapestry fragment with a cross motif; a Christian sign.
+met-444858	culture	islamic	ottoman	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a dirham of the Artuqid ruler Nasir al-Din Artuq Arslan, Mardin 1209–10; Artuqid, not Ottoman.
+met-444858	subject	power	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	A ruler's coin (like the deck's other coins); the figures are the ruler's imagery, not Nature.
+met-322964	subject	ornament	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: shell beads from the excavations at Qasr-i Abu Nasr; jewellery, not Nature.
+aic-595	subject	ornament	religion	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: an openwork gold ring (Costume and Accessories); jewellery, not Religion.
+met-37788	subject	religion	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a folio of the Jaunpur Kalpasutra, a Jain scripture; the elephants are part of a sacred narrative.
+aic-91716	subject	everyday	myth	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: Nasca ceramic pan pipes; a musical instrument, as the deck's other whistles and drums (Everyday life), not Myth.
+aic-75557	culture	persian	islamic	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: Iran, Safavid dynasty, 17th century; a Persian manuscript of Sa'di's works.
+aic-9781	subject	myth	religion	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a coin depicting Zeus (subjects: mythological figures, eagles); the deck files the Greek gods under Myth & legend.
+met-451270	year	1628	1572	wunderkammer, from wunderkammer-tavolo fce2520's era row	With the era row below: the portrait the title names is dated 1627–28 (the record's date: "recto: dated 1627–28; verso: ca. 1530–50"); the year was the midpoint of 1515–1628.
+met-451270	era	baroque	renaissance	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: the portrait is dated 1627–28 (only the border is ca. 1530–50); Age V, not IV.
+met-454763	culture	islamic	ottoman	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: a dirham of the Artuqid ruler Nasir al-Din Mahmud, Hisn Kayfa 1218–19; Artuqid, not Ottoman.
+met-454763	subject	power	nature	wunderkammer-tavolo fce2520 data/overrides.tsv	A ruler's coin with his emblem, the double-headed bird of prey; as the deck's other coins, Power.
+aic-223189	subject	ornament	learning	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a brass ewer with an engraved fish-scale pattern; the decoration, not the owner's inscription, is what the card shows.
+met-444561	culture	islamic	ottoman	wunderkammer-tavolo fce2520 data/overrides.tsv	Record: northern Iraq, Syria or south-eastern Turkey, early to mid-13th century; a century before the Ottomans, so Islamic rather than Ottoman.
+aic-9613	subject	religion	portrait	wunderkammer-tavolo fce2520 data/overrides.tsv	AIC record: a head of Guanyin, the bodhisattva of compassion; a sacred image, not a Portrait.
+met-444553	subject	learning	myth	wunderkammer-tavolo fce2520 data/overrides.tsv	Record tags Zodiac, Arabic: a basin with the signs of the zodiac and royal titles; astronomy and astrology, as the deck's Leo coin, not Myth.

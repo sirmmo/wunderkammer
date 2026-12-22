@@ -368,7 +368,8 @@ the [Art Institute of Chicago](https://www.artic.edu/open-access/open-access-ima
 [Wikidata](https://www.wikidata.org/) and [Wikimedia Commons](https://commons.wikimedia.org/)
 (301) and the [Rijksmuseum](https://data.rijksmuseum.nl/) (46). It is balanced so that
 combinations are interesting, not all European paintings: twelve kinds (from paintings and coins
-to astrolabes, nautilus cups and armour), 23 cultures (no one above 8 %), six ages from Antiquity
+to astrolabes, nautilus cups and armour), 23 cultures (none above 8 % as selected, 8.2 % after the curated corrections in
+`data/overrides.tsv`), six ages from Antiquity
 to 1750, twelve world regions, ten subjects and fourteen materials.
 
 **The modern set** (for the long campaign, from 1750 to the present; in
