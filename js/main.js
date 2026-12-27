@@ -19,7 +19,7 @@ import { initExport } from './export.js';
 import { initFinds } from './finds-ui.js';
 import { initGuide } from './guide-ui.js';
 import { cleanEngine, titleHTML } from './titles.js';
-import { newQuickGame, saveQuick, loadQuick, isFind, badgeHTML, excavationRows, strip, say } from './finds.js';
+import { newQuickGame, saveQuick, loadQuick, isFind, badgeHTML, excavationRows, strip, say, langOf } from './finds.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.game';
@@ -971,6 +971,9 @@ async function boot() {
       showStart();
     },
   });
+  // The title page's one-way link to the children's game, in Italian in an Italian browser.
+  const kids = document.getElementById('for-children');
+  if (kids && langOf() === 'it') { kids.innerHTML = 'Per bambini dai quattro ai sei anni: <b>Piccole meraviglie</b>'; kids.lang = 'it'; }
   guideUi = initGuide({
     quick: () => (st && !campaignOnly() ? { engine, st, ui, online, picked: hasPicked(ui.seat), finds: !!st.setup?.finds } : null),
     campaign: () => campaign,

@@ -9,6 +9,10 @@ beside each other.
 Play: https://ingmmo.com/wunderkammer/ · Engine: [OpenCurator](https://ingmmo.com/opencurator/)
 ([sirmmo/opencurator](https://github.com/sirmmo/opencurator))
 
+For children aged four to six: [Little Wonders](https://ingmmo.com/little-wonders/) (*Piccole
+meraviglie*, [sirmmo/little-wonders](https://github.com/sirmmo/little-wonders)), a little museum of
+works from this dataset to fill, with no reading; the title page links to it.
+
 ## How to play
 
 Alone, against a target; two to four curators on one device, passing it between turns behind a
