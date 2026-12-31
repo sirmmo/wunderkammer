@@ -297,7 +297,7 @@ export function initOnline(page) {
     const what = isCampaign(p.kind) ? 'museum' : 'cabinet';
     const how = msg.started ? (seated ? 'The game is under way.' : `The game is under way: take over a ${what} the computer plays, or one whose curator is away.`)
       : msg.owner ? (people < 2 ? `Send a friend the link. Or begin now: empty ${what}s are the computer's.` : `Begin when everyone is seated; empty ${what}s are the computer's.`)
-        : seated ? 'The host begins the game.' : `Choose your ${what}.`;
+        : seated ? (act && msg.taken.some(([, w, gone]) => w === 'host' && gone) ? 'The host has left the room.' : 'The host begins the game.') : `Choose your ${what}.`;
     const link = el('input', { readonly: true, value: invite(msg.code), 'aria-label': 'Invite link', class: 'invite-link' });
     link.addEventListener('focus', () => link.select());
     // In a Discord call: everyone in the call comes to this table; each sits at a free cabinet.
@@ -343,7 +343,8 @@ export function initOnline(page) {
     if (msg.t === 'lobby') {
       net.code = msg.code;
       net.owner = msg.owner;
-      if (act && msg.owner) act.roomOpen(msg.code);
+      // The host's table is open (in a call, the call's table from now on): said once, before the game.
+      if (act && msg.owner && !msg.started) act.roomOpen(msg.code);
       // A long campaign's room: its engine, and the version of its files, before the lobby compares them.
       if (msg.params?.kind === 'long' && !net.long) {
         try { await page.longEngine(); } catch { netError('The long campaign could not be unpacked here.'); return; }
@@ -418,7 +419,7 @@ export function initOnline(page) {
     setJoin(msg.code);
     net.ctrl = camp ? campaignController() : controller();
     if (camp) page.campaign.enterOnline(net.ctrl); else page.enterOnline(net.ctrl);
-    if (table.over) { send({ t: 'over' }); if (!camp) page.showEnd(); return; }
+    if (table.over) { gameOver(); if (!camp) page.showEnd(); return; }
     sign();
     // Back in the room (a reload, the link again) while the computer picks for this curator: the seat back.
     if (!camp && net.launches === 1 && table.isAuto(net.faction)) net.claiming = request({ op: 'claim' });
@@ -456,7 +457,7 @@ export function initOnline(page) {
         if (mine) { hello(); return; }
       }
       // The host retired the museums (the long campaign): the record, for everyone.
-      if (c.op === 'retire' && r.ok && t.over) { send({ t: 'over' }); page.campaign.onlineStep(null); return; }
+      if (c.op === 'retire' && r.ok && t.over) { gameOver(); page.campaign.onlineStep(null); return; }
       after();
       return;
     }
@@ -501,7 +502,7 @@ export function initOnline(page) {
     send({ t: 'fp', seq: net.log.length, fp });
     if (t.kind === 'campaign') {
       page.campaign.onlineStep(r);
-      if (t.over) send({ t: 'over' });
+      if (t.over) gameOver();
       return;
     }
     page.refresh({ step: r });
@@ -517,8 +518,14 @@ export function initOnline(page) {
         page.toast(`Round ${roman(t.st.round + 1)}. Fresh hands, passed to the ${dir > 0 ? 'left' : 'right'}. In vogue: ${t.st.vogue.map((x) => page.label(...x.split(':'))).join(', ')}.`, 4200);
       } else page.toast(`Every work is hung. The hands pass to the ${page.engine.passDirection(t.st) > 0 ? 'left' : 'right'}.`, 1800);
     }
-    if (t.over) { send({ t: 'over' }); setTimeout(() => page.showEnd(), 1200); return; }
+    if (t.over) { gameOver(); setTimeout(() => { if (net && net.table === t) page.showEnd(); }, 1200); return; }
     maybeReady();
+  }
+
+  /** The game is over: the room is told (Lilienstern keeps it, finished); in a Discord call, the call's table is free again. */
+  function gameOver() {
+    send({ t: 'over' });
+    if (act && net) act.gameOver(net.code);
   }
 
   /** Ends the pick for this curator, once their choice is in the room's log. */
@@ -687,6 +694,7 @@ export function initOnline(page) {
     if (net) drop();
     setJoin(null);
     page.leaveOnline();
+    if (act) act.left();
   }
 
   // The buttons.

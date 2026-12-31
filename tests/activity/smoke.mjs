@@ -168,6 +168,92 @@ if (!back) {
 check(await inFrame(bob, (s) => window.__wunderkammer.online.seat === s && window.__wunderkammer.state.pick === 1, seatBob), 'at the same cabinet, at the same pick');
 check(await inFrame(bob, () => new URLSearchParams(location.search).has('frame_id') && !new URLSearchParams(location.search).has('join')), 'the frame keeps Discord\'s parameters and gets no room code');
 
+// ------------------------------------------------------------------------- the end of the call's game
+// The draft to its end (twenty picks, all three picking), then the call's table is free again: the
+// end screen offers a new table and the title page, a reload lands on the title page, the finished
+// room is never joined again, and a new table brings everyone (from the end screen and the title page).
+const playOne = () => {
+  const w = window.__wunderkammer;
+  const o = w.online;
+  if (!o || !document.getElementById('end').hidden || o.table.over) return 'over';
+  if (o.hasChosen(o.seat)) return 'wait';
+  const st = w.state;
+  w.select(st.hands[o.seat][0]);
+  w.hang(st.museums[o.seat].cells.indexOf(null));
+  return 'picked';
+};
+const room1 = await inFrame(alice, () => window.__wunderkammer.online.code);
+for (let i = 0; i < 400; i++) {
+  const r = [];
+  for (const p of [alice, bob, carla]) r.push(await inFrame(p, playOne).catch(() => 'wait'));
+  if (r.every((x) => x === 'over')) break;
+  await wait(150);
+}
+const allEnd = await Promise.all([alice, bob, carla].map((p) => until(p, () => !document.getElementById('end').hidden, null, 15000).then(() => true, () => false)));
+check(allEnd.every(Boolean), 'the draft plays to its end for all three');
+for (const p of [alice, bob, carla]) await until(p, () => !document.querySelector('#end .call-end').hidden && document.querySelector('#end .call-end [data-call=set]'), null, 10000).catch(() => {});
+check(await inFrame(alice, () => !document.querySelector('#end .call-end').hidden && !!document.querySelector('#end .call-end [data-call=set]') && !!document.querySelector('#end .call-end [data-call=title]') && !document.getElementById('end-title-btn').hidden),
+  'the end screen offers "Set a new table for this call" and "Back to the title page"');
+check(await inFrame(alice, () => document.getElementById('again-btn').hidden && document.getElementById('same-btn').hidden), 'and no local "Another game" that would leave the call behind');
+await shot(alice, 'activity-end-desktop');
+await shot(carla, 'activity-end-mobile');
+await inFrame(carla, () => document.querySelector('#end .call-end').scrollIntoView({ block: 'center' }));
+await shot(carla, 'activity-end-mobile-box');
+// The service: the call's table is free (the finished room is no longer its table).
+const asked = await inFrame(alice, async () => {
+  const a = window.__wunderkammer.activity;
+  const r = await fetch('/.proxy/wk/room', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${a.access}` }, body: JSON.stringify({ room: a.room }) });
+  return r.json();
+});
+check(!asked.code, `the call's table is free once the game is over (${JSON.stringify(asked)})`);
+check(await inFrame(alice, (c) => window.__wunderkammer.activity.over.has(c) && JSON.parse(localStorage.getItem(`wunderkammer.discord.${window.__wunderkammer.activity.room}.over`)).includes(c), room1), 'the finished room is remembered on the device');
+
+// Bob goes back to the title page from the end: "Set the table", not "Back to the call's table".
+await inFrame(bob, () => document.querySelector('#end .call-end [data-call=title]').click());
+await until(bob, () => !document.getElementById('start').hidden && document.querySelector('#call-box [data-set]'), null, 10000)
+  .then(() => check(true, '"Back to the title page": the title page offers to set the table for the call'), () => check(false, '"Back to the title page": the title page offers to set the table'));
+check(await inFrame(bob, () => !/Back to the call/.test(document.getElementById('call-box').textContent) && !window.__wunderkammer.together.net), 'and never the finished table');
+// Bob reloads: the title page again, with "Set the table", not the finished room.
+await bob.frame.evaluate(() => location.reload());
+await wait(1000);
+bob.frame = await (await bob.page.waitForSelector('iframe')).contentFrame();
+await until(bob, () => document.querySelector('#call-box [data-set]'), null, 30000).then(() => check(true, 'a reload after the end lands on the title page with "Set the table"'), () => check(false, 'a reload after the end lands on the title page with "Set the table"'));
+await wait(4500);   // a poll or more
+check(await inFrame(bob, () => !document.getElementById('start').hidden && !window.__wunderkammer.together.net && document.getElementById('end').hidden), 'and stays there (the finished room is not joined)');
+await shot(bob, 'activity-title-after-end');
+
+// Alice sets a new table from the end screen: Carla (still at the end) and Bob (title page) are brought to it.
+await inFrame(alice, () => document.querySelector('#end .call-end [data-call=set]').click());
+await until(alice, () => document.getElementById('o-setup').open, null, 10000).then(() => check(true, '"Set a new table for this call" opens the dialog'), () => check(false, '"Set a new table for this call" opens the dialog'));
+await until(carla, () => /setting a new table/.test(document.querySelector('#end .call-end .call-line').textContent), null, 10000)
+  .then(() => check(true, 'Carla, at the end, sees that Alice is setting a new table'), () => check(false, 'Carla sees that Alice is setting a new table'));
+await inFrame(alice, () => { document.getElementById('o-pace').value = 'wait'; document.getElementById('o-host').click(); });
+await until(alice, () => !document.getElementById('lobby').hidden && document.querySelector('#lobby-box .code'), null, 15000);
+const room2 = await inFrame(alice, () => window.__wunderkammer.together.net.code);
+check(room2 && room2 !== room1, `a new room for the call (${room1} → ${room2})`);
+for (const p of [bob, carla]) {
+  await until(p, (c) => !document.getElementById('lobby').hidden && window.__wunderkammer.together.net?.code === c && document.querySelector('#lobby-box .seatrow.mine'), room2, 20000)
+    .then(() => check(true, `${p.user} is brought to the new table and seated`), () => check(false, `${p.user} is brought to the new table and seated`));
+}
+check((await Promise.all([alice, bob, carla].map((p) => inFrame(p, () => window.__wunderkammer.together.net?.code)))).every((c) => c === room2), 'nobody is in the finished room');
+
+// The host leaves before beginning: the others' lobby says so and offers a new table, which brings them all.
+await alice.page.close();
+await until(bob, () => document.getElementById('call-new-table'), null, 15000).then(() => check(true, 'the host gone, the lobby offers a new table for the call'), () => check(false, 'the host gone, the lobby offers a new table'));
+await shot(carla, 'activity-lobby-host-gone-mobile');
+await inFrame(bob, () => document.getElementById('call-new-table').click());
+await until(bob, () => document.getElementById('o-setup').open, null, 10000);
+await inFrame(bob, () => { document.getElementById('o-pace').value = 'wait'; document.getElementById('o-host').click(); });
+await until(bob, () => !document.getElementById('lobby').hidden && document.querySelector('#lobby-box .code'), null, 15000);
+const room3 = await inFrame(bob, () => window.__wunderkammer.together.net.code);
+await until(carla, (c) => window.__wunderkammer.together.net?.code === c && document.querySelector('#lobby-box .seatrow.mine'), room3, 20000)
+  .then(() => check(true, `Carla is brought from the hostless lobby to Bob's new table (${room3})`), async () => {
+    check(false, 'Carla is brought to Bob\'s new table');
+    console.log(await inFrame(carla, () => ({ net: window.__wunderkammer.together.net?.code, started: window.__wunderkammer.together.net?.started, screens: [...document.querySelectorAll('.screen')].filter((x) => !x.hidden).map((x) => x.id), lobby: document.getElementById('lobby-box').textContent.slice(0, 400), line: document.getElementById('call-line').textContent })), carla.errors.slice(-5));
+    await shot(carla, 'debug-carla-room3');
+  });
+check(room3 !== room2 && room3 !== room1, 'a third room, neither of the others');
+
 const errs = [alice, bob, carla].flatMap((p) => p.errors.map((e) => `${p.user}: ${e}`)).filter((e) => !/favicon|ERR_CERT|Failed to load resource/.test(e));
 check(errs.length === 0, `no page errors${errs.length ? `: ${errs.slice(0, 5).join(' | ')}` : ''}`);
 await browser.close();

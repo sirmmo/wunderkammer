@@ -191,3 +191,19 @@ export function clientReferrer(referrer, origin, kept) {
   if (!own) return { use: referrer, keep: referrer };
   return { use: kept || referrer || '', keep: kept || null };
 }
+
+/**
+ * The call's rooms whose games are over, as this device remembers them (the latest `keep`, kept
+ * with the call's room id, so a reload or a relaunch in the same call knows them too): such a room
+ * is never the call's table again (js/activity.js; the service remembers them as well, `done`).
+ * `text` is what was kept (JSON, or nothing); `add` a room just over. Answers the list to keep.
+ */
+export function overRooms(text, add = null, keep = 8) {
+  let list = [];
+  try { const v = JSON.parse(text || '[]'); if (Array.isArray(v)) list = v.filter((c) => typeof c === 'string' && /^[A-Z0-9]{4,8}$/.test(c)); } catch { /* nothing kept */ }
+  if (add && /^[A-Z0-9]{4,8}$/.test(add)) list = [...list.filter((c) => c !== add), add];
+  return list.slice(-keep);
+}
+
+/** Whether the host of a room's lobby has gone (their seat taken and away) before the game began: the call needs another table. */
+export const hostGone = (msg) => !!msg && !msg.started && msg.taken.some(([, who, gone]) => who === 'host' && gone);

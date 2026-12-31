@@ -1614,7 +1614,8 @@ function showEnd() {
   $('c-again-btn').textContent = c.long ? 'Another museum' : 'Another century';
   $('c-record').innerHTML = c.long ? recordHTML() : '';
   $('c-again-btn').hidden = !!online;
-  $('c-title-btn').textContent = online && !online.local ? 'Leave the room' : 'The title page';
+  // In a Discord call the game's end has the call's own choices above (js/activity.js): this one is the title page's.
+  $('c-title-btn').textContent = online && !online.local && !document.body.classList.contains('is-activity') ? 'Leave the room' : 'The title page';
   const f = st.final;
   // At one table, the verdict is the best curator's; their museums all follow.
   const mine = online && online.local ? f.find((r) => r.seat < online.table.size) : f.find((r) => r.seat === SEAT);

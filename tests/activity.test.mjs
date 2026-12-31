@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   APP_ID, MAPPINGS, activityParams, launchQuery, homeHref, roomCode, isRoomCode, proxied,
-  displayName, signName, avatarUrl, seatFor, curatorFaces, seatsForCall, leavesGame, outsideHref, SITE, clientReferrer,
+  displayName, signName, avatarUrl, seatFor, curatorFaces, seatsForCall, leavesGame, outsideHref, SITE, clientReferrer, overRooms, hostGone,
 } from '../js/activity-core.js';
 import { cleanName } from '../vendor/opencurator/src/table.js';
 
@@ -146,4 +146,24 @@ test('the page loads the Activity only inside Discord, and the builds stay as th
   assert.match(readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8'), /vendor\/discord-sdk/, 'the site does');
   // No Discord logos or artwork in the game: only the name.
   for (const f of ['index.html', 'style.css', 'js/activity.js']) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /embed\/avatars|discord.*\.svg|clyde/i, f);
+});
+
+test('the call\'s finished rooms: remembered, the latest few, never anything else', () => {
+  assert.deepEqual(overRooms(null), []);
+  assert.deepEqual(overRooms('not json'), []);
+  assert.deepEqual(overRooms('{"a":1}'), []);
+  assert.deepEqual(overRooms(null, 'ABCDE'), ['ABCDE']);
+  assert.deepEqual(overRooms('["ABCDE"]', 'ABCDE'), ['ABCDE']);
+  assert.deepEqual(overRooms('["ABCDE","x<y",3]', 'QWERT'), ['ABCDE', 'QWERT']);
+  assert.deepEqual(overRooms('["ABCDE","QWERT"]', 'ABCDE'), ['QWERT', 'ABCDE']);
+  assert.deepEqual(overRooms(JSON.stringify(['AAAAA', 'BBBBB', 'CCCCC']), 'DDDDD', 3), ['BBBBB', 'CCCCC', 'DDDDD']);
+  assert.deepEqual(overRooms('[]', 'lower'), []);
+});
+
+test('a lobby whose host has gone before the game began', () => {
+  assert.equal(hostGone({ started: false, taken: [[0, 'host', true], [1, 'you', false]] }), true);
+  assert.equal(hostGone({ started: false, taken: [[0, 'host', false], [1, 'you', false]] }), false);
+  assert.equal(hostGone({ started: true, taken: [[0, 'host', true], [1, 'you', false]] }), false);
+  assert.equal(hostGone({ started: false, taken: [[0, 'you', true]] }), false);
+  assert.equal(hostGone(null), false);
 });

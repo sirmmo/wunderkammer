@@ -306,6 +306,19 @@ Anywhere else the page is as it was: no SDK, no request to Discord.
   away. Lilienstern sends a game only to seated people, so watching a game in play would need a
   watcher's seat there (not built). A curator who closes and reopens the Activity keeps their
   cabinet (their room token is kept on the device for that call).
+- **The end of the call's game.** When the game is over, every page tells the service the room is
+  `done` (with `stale`, for a service without it): the call's table is free again, and that room
+  is never the call's table again (the service remembers the call's finished rooms, and so does
+  the device: `overRooms`), so a reload or a relaunch lands on the title page with *Set the table*,
+  never back in the finished game. The end screen has the call's choices under the verdict: *Set a
+  new table for this call* (whoever sets it brings everyone along: those still at the end screen,
+  in a lobby or on the title page) and *Back to the title page* (to play alone meanwhile).
+  Discord's own button closes the Activity at any time.
+- **Dead tables.** A lobby whose host has left before beginning cannot begin: it says so and offers
+  *Set a new table for this call*, which brings the others there. A curator who left a game under
+  way sees *Back to the call's table* on the title page, or *Set a new table instead* (those still
+  playing at the old one play on); a watcher in the lobby of a game under way has that choice too.
+  A room Lilienstern has closed is forgotten (`stale`), as before.
 - **The call's faces.** Each cabinet is signed with its curator's Discord name; the bar, the
   standings and the campaign's museums show their picture on the crest (Discord's CDN; people with
   no picture of their own keep the crest: Discord's default pictures are Discord's artwork, and the
@@ -362,7 +375,11 @@ Discord. `sh tests/activity/run.sh` runs the whole Activity headless (Docker): a
 client (`tests/activity/parent.html`, the SDK's postMessage RPC: the handshake, READY, AUTHORIZE,
 AUTHENTICATE, the participants and their updates, links, invitations) and API
 (`fake_discord.py`), Discord's proxy emulated by nginx, a local Lilienstern and the service; three
-people in one call (desktop and phone) set a table, sit, pick, see one fingerprint, and one reloads.
+people in one call (desktop and phone) set a table, sit, pick, see one fingerprint, and one reloads;
+then they play the draft to its end: the call's table is free, *Back to the title page* and a reload
+after the end land on the title page with *Set the table*, a new table set from the end screen brings
+the others (from the end screen and the title page) and the finished room is never joined again;
+the new table's host leaves before beginning, and another sets a third table from the lobby.
 The test guild for trying it in Discord is `816974264108187708`.
 
 ## Exporting a collection
