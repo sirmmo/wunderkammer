@@ -43,11 +43,13 @@ jobs:
         with:
           node-version: 22
       # The same files as Wavedash and itch.io (tools/assemble.sh: the works' images and records in
-      # packs), plus the service worker.
+      # packs), plus the service worker, and Discord's SDK for the Activity (README.md, Discord: its
+      # URL mapping `/` is this site; js/activity.js loads the SDK only inside Discord).
       - name: Assemble site
         run: |
           mkdir -p _site
           sh tools/assemble.sh _site
+          mkdir -p _site/vendor/discord-sdk && cp vendor/discord-sdk/sdk.mjs vendor/discord-sdk/LICENSE.md vendor/discord-sdk/VERSION _site/vendor/discord-sdk/
           cp sw.js _site/
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/" _site/sw.js
           touch _site/.nojekyll

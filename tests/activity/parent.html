@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake Discord client (tests)</title>
+<style>
+  html, body { margin: 0; background: #1e1f22; color: #ddd; font: 13px system-ui, sans-serif; }
+  #bar { height: 24px; line-height: 24px; padding: 0 8px; background: #111214; }
+  iframe { border: 0; display: block; background: #000; }
+</style>
+</head>
+<body>
+<div id="bar">fake Discord client · <span id="who"></span></div>
+<script>
+// The Discord client's side of the Embedded App SDK's RPC (vendor/discord-sdk; its Discord.mjs):
+// the frame posts [opcode, payload] to its parent: 0 HANDSHAKE {v, encoding, client_id, frame_id},
+// 1 FRAME {cmd, args, nonce} (a command), 2 CLOSE. The client answers with FRAME messages:
+// {cmd: 'DISPATCH', evt: 'READY', data: {v, config}} once the handshake is in, and for each
+// command {cmd, evt: null, nonce, data}; events as {cmd: 'DISPATCH', evt, data, nonce: null}.
+// The SDK accepts messages from its own origin and a few of Discord's; http://localhost:3333 is one.
+const q = new URLSearchParams(location.search);
+const API = 'http://127.0.0.1:18090';
+const GAME = q.get('game') || 'https://127.0.0.1:18443/';
+const user = q.get('user') || 'alice';
+const instance = q.get('instance') || 'i-1';
+const platform = q.get('platform') || 'desktop';
+const W = Number(q.get('w') || 1024), H = Number(q.get('h') || 576);
+const APP = '1588084298362261668';
+const rpc = window.__rpc = { seen: [], links: [], subs: new Set(), invites: 0 };
+document.getElementById('who').textContent = `${user} · instance ${instance} · ${platform} ${W}×${H}`;
+
+let me = null;
+let people = [];
+const frame = document.createElement('iframe');
+frame.width = W; frame.height = H;
+frame.allow = 'autoplay; clipboard-write';
+frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals';
+frame.src = `${GAME}?frame_id=frame-${user}&instance_id=${encodeURIComponent(instance)}&platform=${platform}&guild_id=816974264108187708&channel_id=900000000000000001&location_id=gc-816974264108187708-900000000000000001`;
+document.body.append(frame);
+
+const post = (msg) => frame.contentWindow.postMessage(msg, new URL(GAME).origin);
+const reply = (cmd, nonce, data) => post([1, { cmd, nonce, evt: null, data }]);
+const dispatch = (evt, data) => post([1, { cmd: 'DISPATCH', evt, nonce: null, data }]);
+
+async function poll() {
+  const r = await fetch(`${API}/fake/${me ? 'join' : 'participants'}?instance=${encodeURIComponent(instance)}&user=${user}`).then((x) => x.json());
+  const before = JSON.stringify(people.map((p) => p.id));
+  people = r.participants;
+  if (JSON.stringify(people.map((p) => p.id)) !== before && rpc.subs.has('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE')) dispatch('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', { participants: people });
+}
+setInterval(poll, 700);
+
+addEventListener('message', async (e) => {
+  if (e.source !== frame.contentWindow || !Array.isArray(e.data)) return;
+  const [op, data] = e.data;
+  rpc.seen.push(op === 1 ? data.cmd : ['HANDSHAKE', 'FRAME', 'CLOSE'][op]);
+  if (op === 0) {
+    if (data.client_id !== APP) throw new Error(`wrong client id ${data.client_id}`);
+    dispatch('READY', { v: 1, config: { cdn_host: 'cdn.discordapp.com', api_endpoint: '//discord.com/api', environment: 'production' } });
+    return;
+  }
+  if (op !== 1) return;
+  const { cmd, args, nonce, evt } = data;
+  switch (cmd) {
+    case 'AUTHORIZE':
+      rpc.scopes = args.scope;
+      if (q.get('decline')) return post([1, { cmd, nonce, evt: 'ERROR', data: { code: 5000, message: 'OAuth2 Error: access_denied' } }]);
+      return reply(cmd, nonce, { code: `fakecode${user}` });
+    case 'AUTHENTICATE': {
+      const u = await fetch(`${API}/users/@me`, { headers: { Authorization: `Bearer ${args.access_token}` } });
+      if (!u.ok) return post([1, { cmd, nonce, evt: 'ERROR', data: { code: 4009, message: 'Invalid token' } }]);
+      me = await u.json();
+      await poll();
+      return reply(cmd, nonce, { access_token: args.access_token, user: me, scopes: ['identify'], expires: new Date(Date.now() + 6048e5).toISOString(), application: { id: APP, name: 'Wunderkammer', description: '' } });
+    }
+    case 'GET_ACTIVITY_INSTANCE_CONNECTED_PARTICIPANTS':
+      await poll();
+      return reply(cmd, nonce, { participants: people });
+    case 'SUBSCRIBE':
+      rpc.subs.add(evt);
+      return reply(cmd, nonce, { evt });
+    case 'UNSUBSCRIBE':
+      rpc.subs.delete(evt);
+      return reply(cmd, nonce, { evt });
+    case 'OPEN_EXTERNAL_LINK':
+      rpc.links.push(args.url);
+      return reply(cmd, nonce, { opened: true });
+    case 'OPEN_INVITE_DIALOG':
+      rpc.invites++;
+      return reply(cmd, nonce, null);
+    default:
+      return reply(cmd, nonce, null);   // CAPTURE_LOG and the rest
+  }
+});
+</script>
+</body>
+</html>

@@ -65,8 +65,11 @@ const ORD_RIVALS = ['None: only the curators', 'One: Dresden', 'Two: Dresden and
 export function initOnline(page) {
   let net = null;
   let inbox = Promise.resolve();
+  // Inside a Discord Activity (js/activity.js): the call's room instead of codes and links, the
+  // curator's name from Discord, the call's faces on the cabinets. Null everywhere else.
+  let act = null;
 
-  const myName = () => { try { return cleanName(localStorage.getItem(NAME)) || ''; } catch { return ''; } };
+  const myName = () => { if (act) return cleanName(act.name()); try { return cleanName(localStorage.getItem(NAME)) || ''; } catch { return ''; } };
   const keepName = (n) => { try { localStorage.setItem(NAME, cleanName(n)); } catch { /* private window */ } };
   const send = (msg) => !!net && !!net.conn && net.conn.send(msg);
   const hello = () => send({ t: 'hello', game: Net.GAME_ID, code: net.code, token: net.token, have: net.started ? net.log.length : 0 });
@@ -84,6 +87,19 @@ export function initOnline(page) {
     $('o-error').textContent = '';
     const code = new URLSearchParams(location.search).get('join');
     if (code) $('o-code').value = code;
+    // In a Discord call the room is the call's: no code to join, the name is the one Discord shows.
+    const joinHalf = document.querySelector('#o-setup .o-half:last-child');
+    if (joinHalf) joinHalf.hidden = !!act;
+    document.querySelector('#o-setup .o-name').hidden = !!act;
+    document.querySelector('#o-setup .eyebrow').textContent = act ? 'For everyone in this call' : 'Each on their own device';
+    $('o-title').textContent = act ? 'Set the table' : 'Play online';
+    if (act) {
+      const n = act.people();
+      $('o-seats').value = String(Math.max(2, Math.min(MAX_ONLINE, Math.max(n, 2))));
+      const c = document.querySelector(`input[name=o-cseats][value="${Math.max(2, Math.min(4, n))}"]`);
+      if (c) c.checked = true;
+      syncSeats();
+    }
     $('o-setup').showModal();
   }
 
@@ -125,6 +141,7 @@ export function initOnline(page) {
   function stepSeats(d) { $('o-seats').value = String(Math.max(2, Math.min(MAX_ONLINE, quickSeats() + d))); syncSeats(true); }
 
   function readName() {
+    if (act) return myName() || 'Curator';
     const n = cleanName($('o-name').value);
     if (!n) { $('o-error').textContent = 'Sign your name first: the others will see it.'; $('o-name').focus(); return null; }
     keepName(n);
@@ -140,7 +157,7 @@ export function initOnline(page) {
 
   async function netStart(code, long = false) {
     drop();
-    const n = { token: Net.token(), code, owner: false, faction: null, log: [], started: false, away: new Set(), ready: new Set(), readySent: false, pending: null, deadline: null, paused: false, table: null, ctrl: null, signed: false, fps: [] };
+    const n = { token: act?.token() || Net.token(), code, owner: false, faction: null, log: [], started: false, away: new Set(), ready: new Set(), readySent: false, pending: null, deadline: null, paused: false, table: null, ctrl: null, signed: false, fps: [] };
     net = n;
     // A long campaign's room checks the long campaign's files too.
     n.version = await (long ? longVersion() : Net.rulesVersion(RULE_FILES.map((f) => new URL(`../${f}`, import.meta.url).href)).catch(() => ''));
@@ -209,6 +226,8 @@ export function initOnline(page) {
   }
 
   function netError(msg) {
+    // The call's room is gone (Lilienstern closes rooms idle for hours): the call sets a new table.
+    if (act && /^No room with that code/.test(msg)) { const code = net?.code; drop(); act.roomGone(code); return; }
     if ($('o-setup').open) { $('o-error').textContent = msg; return; }
     lobbyMessage(net?.code || '', msg, true);
   }
@@ -224,6 +243,7 @@ export function initOnline(page) {
 
   const invite = (code) => `${location.origin}${location.pathname}?join=${code}`;
   function setJoin(code) {
+    if (act) return;   // the call is the room: no code on the frame's address
     const u = new URL(location.href);
     u.searchParams.delete('seed');
     u.searchParams.delete('campaign');
@@ -280,18 +300,20 @@ export function initOnline(page) {
         : seated ? 'The host begins the game.' : `Choose your ${what}.`;
     const link = el('input', { readonly: true, value: invite(msg.code), 'aria-label': 'Invite link', class: 'invite-link' });
     link.addEventListener('focus', () => link.select());
+    // In a Discord call: everyone in the call comes to this table; each sits at a free cabinet.
+    if (act && !seated && !msg.started) act.autoSeat(msg, pickSeat);
     $('lobby-box').replaceChildren(
       el('p', { class: 'eyebrow' }, 'A room at the Salon'),
       el('h1', { class: 'masthead small' }, 'Room ', el('span', { class: 'code' }, msg.code)),
       el('p', { class: 'lobby-sub' }, isCampaign(p.kind)
         ? `${p.kind === 'long' ? `The long campaign, from ${p.start === '2020' ? 'today' : p.start} on` : 'The campaign, 1750 to 1850'} · ${p.rivals ? `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][p.rivals]} rival museum${p.rivals > 1 ? 's' : ''}` : 'no rival museums'} · ${p.timeline === 'random' ? 'a history of chance' : 'history as it happened'} · ${p.fair ? 'with the dealers\' fair' : 'no fair'} · seed `
         : `Four rounds of five picks · the computer's curators: ${styleName(p.computer).toLowerCase()} · seed `, el('code', {}, p.seed || '')),
-      el('div', { class: 'invite' }, link, button('Copy the link', 'btn small', () => copy(invite(msg.code)))),
+      act ? act.lobbyNote(msg, seated) : el('div', { class: 'invite' }, link, button('Copy the link', 'btn small', () => copy(invite(msg.code)))),
       big ? el('p', { class: 'seat-count' }, `${people} of ${msg.families.length} cabinets have a curator${msg.started ? '' : '; the computer takes the rest'}.`) : '',
       el('div', { class: `seatlist${big ? ' seatgrid' : ''}` }, ...rows),
       pace,
       advice,
-      nameField(),
+      act ? '' : nameField(),
       el('p', { class: 'hint' }, how),
       same ? '' : el('p', { class: 'error' }, 'This room plays another version of Wunderkammer: reload the page (all of you).'),
       el('div', { class: 'actions' },
@@ -321,6 +343,7 @@ export function initOnline(page) {
     if (msg.t === 'lobby') {
       net.code = msg.code;
       net.owner = msg.owner;
+      if (act && msg.owner) act.roomOpen(msg.code);
       // A long campaign's room: its engine, and the version of its files, before the lobby compares them.
       if (msg.params?.kind === 'long' && !net.long) {
         try { await page.longEngine(); } catch { netError('The long campaign could not be unpacked here.'); return; }
@@ -359,7 +382,7 @@ export function initOnline(page) {
         net.claiming = false;
         page.toast('The computer is picking for you: choose a work to take your cabinet back.', 4200);
         maybeReady();
-      } else if (net.started) { page.toast(msg.msg, 3200); net.pending = null; page.refresh(); } else netError(msg.msg);
+      } else if (net.started) { page.toast(msg.msg, 3200); net.pending = null; page.refresh(); } else if (act && act.seatRefused(msg.msg)) hello(); else netError(msg.msg);
     }
   }
 
@@ -547,7 +570,7 @@ export function initOnline(page) {
       get owner() { return n.owner; },
       nameOf: (seat) => t.nameOf(seat),
       cabinet: (seat) => CABINETS[seat],
-      crest,
+      crest: (seat) => (act ? act.face(t.nameOf(seat), crest(seat)) : crest(seat)),
       /** This curator's own choice this turn (the others' stay private until the step). */
       chosen: (seat) => (seat === n.faction ? t.chosen[seat] || (n.pending && n.pending.turn === t.st.turn ? n.pending : null) : null),
       hasChosen: (seat) => t.hasChosen(seat) || (seat === n.faction && !!n.pending && n.pending.turn === t.st.turn),
@@ -607,7 +630,7 @@ export function initOnline(page) {
       get owner() { return n.owner; },
       nameOf: (seat) => t.nameOf(seat),
       cabinet: (seat) => CABINETS[seat],
-      crest,
+      crest: (seat) => (act ? act.face(t.nameOf(seat), crest(seat)) : crest(seat)),
       /** A museum's state this turn: done (its curator has ended the turn), working, computer, away. */
       status(seat) {
         if (t.isComputer(seat)) return 'computer';
@@ -687,5 +710,8 @@ export function initOnline(page) {
     get net() { return net; },
     get ctrl() { return net && net.ctrl; },
     myName,
+    /** Inside a Discord Activity: its hooks (js/activity.js). */
+    attachActivity(hooks) { act = hooks; },
+    get activity() { return act; },
   };
 }

@@ -1340,3 +1340,44 @@ a.od-back { text-decoration: none; }
 /* The one-way link to the children's game, Little Wonders, on the title page under the credits. */
 .for-children { margin: 14px 0 0; text-align: center; font-size: 15px; }
 .for-children a { color: var(--verdigris); text-decoration: none; border-bottom: 1px dotted currentColor; }
+
+/* ------------------------------------------------------------------ inside a Discord Activity (js/activity.js) */
+/* The frame is small on a desktop (a voice channel's stage, or a corner of it) and a phone's screen
+   on mobile: the title page tightens, the call's line comes first, and what would leave Discord
+   (the room's code and link, the files to save) is not offered. */
+.call-box { margin: 1.1rem 0 0; padding: 0.8rem 0.9rem 0.6rem; border: 1px solid var(--rule); background: var(--paper); }
+.call-box .call-line { margin: 0 0 0.5rem; color: var(--ink); }
+.call-box .call-line.error { color: var(--claret); }
+.call-box .actions { margin: 0.2rem 0 0.3rem; }
+.call-box .call-count { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-3); }
+.call-box .call-count:empty, .call-box .actions:empty { display: none; }
+.call-lobby { margin: 0.6rem 0 0.8rem; }
+.call-lobby .actions { margin-top: 0.4rem; }
+.call-people { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
+.call-people li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-size: 0.9rem; }
+.call-people li.me { border-color: var(--ink-2); }
+.call-people img, .call-initial { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.call-initial { display: inline-grid; place-items: center; background: var(--ink-2); color: var(--card); font-family: var(--caps); font-size: 0.7rem; line-height: 1; }
+.face-wrap { position: relative; display: inline-flex; flex: none; }
+.face-wrap .face { position: absolute; right: -6px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--gilt-solid); background: var(--case); }
+body.is-activity .online-call { display: none; }
+body.is-activity #end-export, body.is-activity #c-end-export, body.is-activity #c-export-btn, body.is-activity .gal-export { display: none !important; }
+body.is-activity .start { padding-top: 12px; }
+body.is-activity .frontis { padding: 1.2rem 1.2rem 1rem; }
+body.is-activity .lobby { padding-top: 12px; }
+@media (max-height: 760px) {
+  body.is-activity .frontis .lede, body.is-activity .frontis .ornament, body.is-activity .frontis .eyebrow { display: none; }
+  body.is-activity .frontis .masthead { font-size: clamp(2rem, 6vw, 3rem); }
+  body.is-activity .setup { margin-top: 0.8rem; padding-top: 0.8rem; }
+  body.is-activity .lobby-inner { padding: 1rem 1.1rem; }
+  body.is-activity .lobby .masthead.small { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+}
+/* A desktop Activity is often a wide, short frame: a lower hand leaves the plan room to show. */
+@media (max-height: 640px) and (min-width: 561px) {
+  body.is-activity .tray { padding: 0.2rem 12px 0.4rem; }
+  body.is-activity .hand { padding-top: 6px; gap: 10px; }
+  body.is-activity .card { width: 176px; padding: 5px 5px 6px; }
+  body.is-activity .card .pic { height: 54px; margin-bottom: 4px; }
+  body.is-activity .card h4 { -webkit-line-clamp: 1; min-height: 1.12em; }
+  body.is-activity .card[aria-selected="true"] { transform: translateY(-6px); }
+}

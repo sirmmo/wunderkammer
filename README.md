@@ -277,6 +277,92 @@ title page has chosen).
 `?server=ws://127.0.0.1:8080/ws` plays on another room server (a local one, for testing:
 `LIL_ADDR=127.0.0.1:8080 LIL_DATA= cargo run -p lilienstern-server` in Lilienstern).
 
+## Discord
+
+Wunderkammer is also a **Discord Activity** (application `1588084298362261668`): opened from a voice
+channel, everyone in the call plays at one table, without codes or links. Discord frames the page on
+`https://1588084298362261668.discordsays.com` with its launch parameters (`frame_id`, `instance_id`,
+`platform`...); only then does the page load `js/activity.js` and Discord's
+[Embedded App SDK](https://github.com/discord/embedded-app-sdk) (2.5.0, MIT, bundled by
+`tools/vendor-discord-sdk.sh` into `vendor/discord-sdk/`, which only the site's build carries).
+Anywhere else the page is as it was: no SDK, no request to Discord.
+
+- **Signing in.** The SDK starts (`ready`), asks Discord to authorize the game with the `identify`
+  scope only (a first time, Discord asks the player), sends the code to our small service
+  ([wunderkammer-activity](#the-service-wunderkammer-activity)), which exchanges it for a token with
+  the application's secret, and `authenticate`s with it: the curator's name (their server nickname,
+  else their display name) and picture.
+- **The call's room.** Everyone in a call shares the Activity's instance; its room id is eight
+  characters from a SHA-256 of the application and the instance (`roomCode`,
+  `js/activity-core.js`). Lilienstern makes its own room codes, so the service remembers which
+  Lilienstern room each call plays in. On the title page, *Set the table for this call* opens the
+  online dialog (the draft or the campaign, as many cabinets as the call has people, no code and no
+  name to type); the others see who is setting the table, and are brought to the lobby as soon as
+  the room is open, each sitting at a free cabinet (`seatFor`: in the order of their Discord ids,
+  the same in every browser). *Invite to the call…* opens Discord's invitations. The host begins;
+  empty cabinets are the computer's, as online.
+- **Late comers** follow the online rules: in the lobby they sit at a free cabinet; once the game is
+  under way they see the lobby, and take over a cabinet the computer plays or one whose curator is
+  away. Lilienstern sends a game only to seated people, so watching a game in play would need a
+  watcher's seat there (not built). A curator who closes and reopens the Activity keeps their
+  cabinet (their room token is kept on the device for that call).
+- **The call's faces.** Each cabinet is signed with its curator's Discord name; the bar, the
+  standings and the campaign's museums show their picture on the crest (Discord's CDN; people with
+  no picture of their own keep the crest: Discord's default pictures are Discord's artwork, and the
+  game shows no Discord logo or artwork anywhere, only the name).
+- **Leaving Discord.** A link to another site (a work's museum, Wikidata, Little Wonders...) opens
+  with the SDK's `openExternalLink`, which asks first. The exports (files to save or print) are not
+  offered inside Discord: play them from the site. Reloads keep Discord's parameters, and the
+  frame remembers the Discord client it talks to (`clientReferrer`): a page that reloads itself is
+  its own referrer, which the SDK would otherwise answer.
+- **The layout.** The title page tightens in a short frame, the call's line comes first; in a wide,
+  short desktop frame the hand is lower; on a phone the game's phone layout. In a very short desktop
+  frame (under about 600 pixels) the plan scrolls under the hand: Discord's full-screen view is better.
+
+### Discord's proxy: the URL mappings
+
+Inside an Activity every request goes through Discord's proxy, to the application's own host. The
+game asks for hosts other than its own in two places, the room server and our service, and the SDK's
+`patchUrlMappings` rewrites both (`MAPPINGS` in `js/activity-core.js`): `wss://lilienstern.fantasymaps.org/ws`
+becomes `wss://1588084298362261668.discordsays.com/.proxy/lil/ws`. Everything else (the works'
+images, the data, the fonts) is the site's own, so three mappings are all it takes. In the
+Developer Portal, *Activities → URL Mappings*:
+
+| Prefix | Target |
+|---|---|
+| `/` (the root mapping) | `ingmmo.com/wunderkammer` |
+| `/lil` | `lilienstern.fantasymaps.org` |
+| `/wk` | `wk-activity.fantasymaps.org` |
+
+The works' images are packed with the game (data/packs), so nothing is fetched from the museums at
+play. The service's image proxy (`/.proxy/wk/img/<host>/<path>`) is there for any later use of the
+originals (the hosts of the data's `image_url`: images(2).metmuseum.org, www.artic.edu/iiif,
+iiif.micr.io, upload. and thumb.wikimedia.org).
+
+Lilienstern must let the Activity's pages connect: `https://1588084298362261668.discordsays.com`
+in its `LIL_ORIGINS` (Lilienstern's `deploy/server/stack.yml`), else it refuses them (403).
+
+### The service: wunderkammer-activity
+
+A small Python service (standard library only; its own repository, local for now:
+`/srv/games/wunderkammer-activity`), at `https://wk-activity.fantasymaps.org` behind Traefik:
+`POST /token` (the OAuth2 code for an access token; the client secret is the Docker secret
+`discord_wunderkammer_secret`; the refresh token is never passed on), `POST /room` (the call's room:
+signed-in Discord users only, checked with Discord's `/users/@me`), `GET /img/...` (allowlisted
+hosts and paths, GET only, image types only and no SVG, 8 MB at most, cached), `GET /health`. Its
+DEPLOY.md has the steps.
+
+### Tests
+
+`tests/activity.test.mjs` (in `npm test`): the launch parameters, the room id, the mappings against
+the SDK's own rewriting, seating and faces, links, reloads, and that the SDK is loaded only inside
+Discord. `sh tests/activity/run.sh` runs the whole Activity headless (Docker): a fake Discord
+client (`tests/activity/parent.html`, the SDK's postMessage RPC: the handshake, READY, AUTHORIZE,
+AUTHENTICATE, the participants and their updates, links, invitations) and API
+(`fake_discord.py`), Discord's proxy emulated by nginx, a local Lilienstern and the service; three
+people in one call (desktop and phone) set a table, sit, pick, see one fingerprint, and one reloads.
+The test guild for trying it in Discord is `816974264108187708`.
+
 ## Exporting a collection
 
 At the end of a game (your cabinet, or any other at the table: each gallery, and each card of the

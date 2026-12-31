@@ -61,12 +61,12 @@ export function renderStrip(nav, p) {
   const count = el('span', { class: 'strip-count', title: online ? 'Computer curators, and curators the computer picks for, choose at the step' : '' },
     el('b', {}, String(chosen)), ` of ${n} `, el('span', { class: 'long' }, 'have '), 'chosen');
   const rank = el('button', { type: 'button', class: `strip-me${p.viewing === me ? ' on' : ''}`, 'aria-label': `${online ? 'Your cabinet' : `${p.nameOf(me)}'s cabinet`}: ${ordinal(mine.place)}, ${mine.total} points` },
-    online ? crest(me) : '', el('span', { class: 'strip-who' }, online ? 'You' : p.nameOf(me)), el('span', { class: 'strip-rank' }, ordinal(mine.place)), el('b', {}, String(mine.total)));
+    online ? online.crest(me) : '', el('span', { class: 'strip-who' }, online ? 'You' : p.nameOf(me)), el('span', { class: 'strip-rank' }, ordinal(mine.place)), el('b', {}, String(mine.total)));
   rank.addEventListener('click', () => p.visit(me));
   const top = el('span', { class: 'strip-top', 'aria-label': 'The top three' });
   for (const r of standings.slice(0, 3)) {
     const b = el('button', { type: 'button', class: `strip-seat${r.seat === p.viewing ? ' on' : ''}`, title: `${ordinal(r.place)}: ${p.nameOf(r.seat)}, ${r.total} points. See the cabinet`, 'aria-label': `${ordinal(r.place)}: ${p.nameOf(r.seat)}, ${r.total} points` },
-      online ? crest(r.seat) : el('i', { class: 'seat-no' }, String(r.seat + 1)), el('span', { class: 'strip-name' }, p.nameOf(r.seat)), el('b', {}, String(r.total)));
+      online ? online.crest(r.seat) : el('i', { class: 'seat-no' }, String(r.seat + 1)), el('span', { class: 'strip-name' }, p.nameOf(r.seat)), el('b', {}, String(r.total)));
     b.addEventListener('click', () => p.visit(r.seat));
     top.append(b);
   }
@@ -111,7 +111,7 @@ function fillStandings(p) {
     const chose = status === 'chosen' || status === 'computer' || status === 'auto' || status === 'done';
     const b = el('button', { type: 'button', class: `drawer-row o-seat ${status}${r.seat === me ? ' me' : ''}${r.seat === p.viewing ? ' on' : ''}`, 'data-seat': r.seat, style: online ? `--c:${CABINETS[r.seat].colour}` : null },
       el('span', { class: 'drawer-place' }, ordinal(r.place)),
-      online ? crest(r.seat) : el('i', { class: 'seat-no' }, String(r.seat + 1)),
+      online ? online.crest(r.seat) : el('i', { class: 'seat-no' }, String(r.seat + 1)),
       el('span', { class: 'drawer-name' }, el('b', {}, p.nameOf(r.seat)), r.seat === me ? el('small', {}, online ? ' (you)' : ' (now)') : '', online ? el('small', { class: 'cab' }, p.nameOf(r.seat) === CABINETS[r.seat].name ? CABINETS[r.seat].city : `${CABINETS[r.seat].name}, ${CABINETS[r.seat].city}`) : ''),
       el('span', { class: 'drawer-chose', title: STATUS[status] || status }, st.over ? '' : el('i', { class: 'o-mark', 'aria-hidden': 'true' }), st.over ? '' : el('small', {}, chose ? (status === 'computer' ? 'computer' : status === 'auto' ? 'away' : 'chosen') : status === 'away' ? 'away' : 'choosing')),
       el('b', { class: 'drawer-score' }, String(r.total)));

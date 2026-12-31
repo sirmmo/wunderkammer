@@ -36,6 +36,7 @@ import { titleHTML } from './titles.js';
 import { newCampaignWith, saveCampaign, loadCampaignWith, prepareCampaign, isFind, badgeHTML, say } from './finds.js';
 import { createCampaignTable, tableFrom, roomCommand } from '../vendor/opencurator/src/table.js';
 import { CABINETS, crest } from './online.js';
+import { homeHref } from './activity-core.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wunderkammer.campaign';
@@ -413,14 +414,14 @@ function drawBack() {
 function leaveTable() {
   writeTableSave();
   local = null; online = null; SEAT = 0;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', homeHref());
   toTitle();
 }
 
 /** Back to the title page, the mode this campaign was in chosen. */
 function toTitle() {
   eraLook(null);
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', homeHref());
   P.show('start');
   document.querySelector(`input[name=mode][value=${c.long ? 'long' : 'campaign'}]`).checked = true;
   document.querySelector('input[name=mode]').dispatchEvent(new Event('change'));
@@ -628,7 +629,7 @@ function bind() {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Abandon it: the save is lost'; return; }
     b.dataset.sure = ''; b.textContent = 'Abandon this campaign';
     try { localStorage.removeItem(online && online.local ? (c.long ? SAVE_LONG_TABLE : SAVE_TABLE) : c.long ? SAVE_LONG : SAVE); } catch { /* */ }
-    $('c-menu').close(); location.href = location.pathname;
+    $('c-menu').close(); location.href = homeHref();
   });
   $('c-rules-btn').addEventListener('click', () => { $('c-menu').close(); eraLook(null); P.show('start'); const leaf = $(c.long ? 'long-rules' : 'campaign-rules'); leaf.open = true; leaf.scrollIntoView(); });
   $('c-news-ok').addEventListener('click', () => $('c-news').close());

@@ -13,6 +13,7 @@ import { el, esc, roman, fmtDate } from './util.js';
 import { initAssets, imageUrl, rawRecord, assetUrls, noImageHTML } from './assets.js';
 import { initCampaign } from './campaign.js';
 import { initOnline } from './online.js';
+import { activityParams, homeHref } from './activity-core.js';
 import { BIG_TABLE, MAX_LOCAL, crestHtml } from './cabinets.js';
 import { renderStrip, refreshStandings, scores, isBig, ordinal } from './table-ui.js';
 import { initExport } from './export.js';
@@ -32,6 +33,7 @@ let longEngine = null;   // the long campaign's engine (game/long.toml: the work
 let longLoading = null;
 let campaign = null;
 let together = null;   // online play (js/online.js)
+let activity = null;   // inside a Discord Activity (js/activity.js)
 let exporter = null;   // the export menu (js/export.js)
 let digs = null;       // the excavated finds' import and switches (js/finds-ui.js)
 let guideUi = null;    // the in-line guide (js/guide-ui.js): it reads the state, never moves
@@ -913,10 +915,10 @@ async function boot() {
     $('menu').close();
     if (online) { online.leave(); return; }
     try { localStorage.removeItem(SAVE); } catch { /* */ }
-    location.href = location.pathname;
+    location.href = homeHref();
   });
   $('end-title-btn').addEventListener('click', () => { if (online) online.leave(); else showStart(); });
-  $('rules-btn').addEventListener('click', () => { $('menu').close(); location.href = `${location.pathname}#rules`; showStart(); document.querySelector('.leaf').open = true; });
+  $('rules-btn').addEventListener('click', () => { $('menu').close(); location.href = homeHref(location, '#rules'); showStart(); document.querySelector('.leaf').open = true; });
   // Another game, or the same seed again: with the finds of the game just played, if it had them.
   const sameFinds = () => (st.setup.finds && gameFinds ? { records: gameFinds, mode: st.setup.finds.mode } : null);
   $('again-btn').addEventListener('click', () => { $('seed').value = `cabinet-${Math.floor(1000 + Math.random() * 9000)}`; begin({ seed: $('seed').value, players: st.players.map((p) => p.name) }, sameFinds()); });
@@ -986,6 +988,13 @@ async function boot() {
   const saved = readSave();
   $('resume').hidden = !saved;
   const q = new URLSearchParams(location.search);
+  // Inside Discord (an Activity's frame): the SDK, the call's room and its people (js/activity.js,
+  // loaded only there). Its failure leaves the game as it is, to play on this device.
+  if (activityParams(location.search)) {
+    import('./activity.js').then((m) => m.startActivity({ together, toast, show, isTitle: () => !$('start').hidden && !together.net }))
+      .then((a) => { activity = a; }).catch((e) => { console.error(e); toast(`Discord: ${e.message}`, 6000); });
+    return;
+  }
   if (q.get('join')) { together.join(q.get('join'), true); return; }
   if (q.get('seed')) $('seed').value = q.get('seed');
   if (q.get('players')) {
@@ -1054,6 +1063,7 @@ window.__wunderkammer = {
   get state() { return st; },
   get online() { return online; },
   get together() { return together; },
+  get activity() { return activity; },
   get ui() { return ui; },
   get campaign() { return campaign; },
   get longEngine() { return longEngine; },
