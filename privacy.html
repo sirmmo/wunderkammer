@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wunderkammer · Privacy policy</title>
+<meta name="description" content="Wunderkammer's privacy policy: what the game keeps in your browser, what online play and the Discord Activity send, and for how long.">
+<meta name="theme-color" content="#2a1a12">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc-body">
+<!--
+  The privacy policy, at https://ingmmo.com/wunderkammer/privacy.html (English) and
+  https://ingmmo.com/wunderkammer/privacy.html?lang=it (Italian). Written from the code: README.md,
+  *Terms and privacy*, says which file each statement comes from. Change it when they change.
+-->
+<main class="doc-page">
+  <nav class="doc-head" aria-label="Wunderkammer">
+    <a href="index.html" data-say-en="← Back to the game" data-say-it="← Torna al gioco">← Back to the game · Torna al gioco</a>
+    <span class="langs"><a href="?lang=en#en" hreflang="en" lang="en" data-switch="en">English</a> · <a href="?lang=it#it" hreflang="it" lang="it" data-switch="it">Italiano</a></span>
+  </nav>
+
+  <!-- ============================================================== English -->
+  <article class="doc" id="en" lang="en" data-lang="en" data-title="Wunderkammer · Privacy policy">
+    <p class="eyebrow">Wunderkammer</p>
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated 31 December 2026</p>
+
+    <div class="short">
+      <p><b>In short.</b> Wunderkammer has no accounts, no advertising, no analytics, no tracking and no cookies. Your games are saved in your own browser and stay there. Only when you play online does anything leave your device: the name you sign and your moves go to the room server, which deletes the room fourteen days after its last move. Inside Discord the game also uses your Discord name and picture, to show them to the people in your call. Nothing is sold or shared for marketing.</p>
+    </div>
+
+    <h2 id="en-who">Who is responsible</h2>
+    <p>Wunderkammer is a free game made and run by <b>Marco Montanari</b>, in Italy, who is the data controller under the EU's General Data Protection Regulation (GDPR) for the little the game's own servers handle.</p>
+    <p>Contact: open an issue at <a href="https://github.com/sirmmo/wunderkammer/issues">github.com/sirmmo/wunderkammer/issues</a>. Issues are public: write what you need without personal details or room codes, and you will get an answer there and a private way to send the rest.</p>
+    <!-- CONTACT ADDRESS (to fill in): a private contact address for privacy requests, e.g.
+    <p>Or write to: <a href="mailto:ADDRESS">ADDRESS</a></p>
+    (and the same in the Italian text below). -->
+
+    <h2 id="en-browser">What stays in your browser</h2>
+    <p>The game saves in your browser's own storage (localStorage), on your device. None of it is sent to the author: it is what lets you close the page and carry on later.</p>
+    <dl>
+      <dt>wunderkammer.game</dt><dd>the game in progress: its seed, the picks, and the curators' names typed at the table.</dd>
+      <dt>wunderkammer.campaign, wunderkammer.campaign.table, wunderkammer.long, wunderkammer.long.table</dt><dd>a campaign in progress, alone or at one table, with the museums' names.</dd>
+      <dt>wunderkammer.name</dt><dd>the name you last signed for online play, to fill it in next time.</dd>
+      <dt>wunderkammer.guide</dt><dd>whether the guide is on, and which walkthroughs you have seen.</dd>
+      <dt>wunderkammer.finds</dt><dd>find registers you imported from ArchaeoDig: read from your file in the page, never uploaded. The game also reads <code>opendorf.finds</code>, which ArchaeoDig, on the same site, writes.</dd>
+      <dt>wunderkammer.discord.&lt;room&gt;</dt><dd>inside Discord only: a random code that gives you back your cabinet in that call's room if you reopen the Activity.</dd>
+      <dt>wunderkammer.token, wunderkammer.discord.client</dt><dd>for this tab only (sessionStorage), gone when you close it: a random code for your seat in an online room, and, inside Discord, which Discord window the game talks to.</dd>
+    </dl>
+    <p>On ingmmo.com the game also keeps its own files and the works' images in the browser's cache (a service worker), so that it plays offline.</p>
+    <p>Keeping these is strictly necessary for the game you asked to play (EU ePrivacy Directive, Art. 5(3)), so the game asks no consent and shows no cookie banner; it sets no cookies at all. <b>To delete them:</b> leave or abandon the game in its menu, remove imported registers in their dialog, or clear this site's data in your browser's settings. Played on Wavedash or itch.io, the same keys live under those sites' addresses.</p>
+
+    <h2 id="en-none">No analytics, no ads, no tracking</h2>
+    <p>The game has no analytics, telemetry, advertising, tracking pixels, social buttons or third-party scripts. Its fonts (IM Fell) and every work's image are part of the game's own files: nothing is fetched from the museums while you play. Links to museums, Wikidata, Wikimedia Commons and other sites are followed only when you click one, and then that site's own policy applies. An exported IIIF collection names the museums' image addresses, which an image viewer you open it in will fetch.</p>
+
+    <h2 id="en-online">Online play</h2>
+    <p>With <i>Play online…</i> (and inside Discord) the game plays through the <b>Lilienstern room server</b> at <code>lilienstern.fantasymaps.org</code>, run by the author on a server rented from Scaleway SAS in Paris, France (in the EU).</p>
+    <ul>
+      <li><b>What a room keeps:</b> its code, settings and seed; the name each curator signs (at most 24 letters); every move in order (picks, bids, turns); and for each seat a random code that your browser makes up, so that you get your seat back after a reload. It keeps no account, e-mail or device details.</li>
+      <li><b>Who sees it:</b> everyone in the room sees the names and the hung works. Anyone with the room's code or link can join it.</li>
+      <li><b>Not kept:</b> the room server does not record IP addresses, and the proxy in front of it keeps no access log. The server's own log notes only that a room was opened (its code) and how many rooms and connections there are.</li>
+      <li><b>How long:</b> a room is deleted from the server's disk fourteen days after its last move (the server checks every hour), and leaves its memory after six hours with nobody connected.</li>
+      <li><b>Why:</b> to run the online game you asked to play (GDPR Art. 6(1)(b)). Sign a nickname if you prefer: any name will do.</li>
+    </ul>
+
+    <h2 id="en-discord">Inside Discord (the Activity)</h2>
+    <p>Wunderkammer also runs as a Discord Activity, opened from a voice channel. There:</p>
+    <ul>
+      <li><b>Signing in.</b> Discord asks you to let Wunderkammer know who you are, with the <code>identify</code> permission only: your Discord user id, username, display name and picture. Not your e-mail, servers, friends or messages.</li>
+      <li><b>The game's small service</b> (<code>wk-activity.fantasymaps.org</code>, on the same Scaleway server) exchanges Discord's sign-in code for an access token and hands it back to your game without storing it (the longer-lived refresh token is thrown away). The game keeps the token in the page's memory, for that session only.</li>
+      <li><b>The call's table.</b> So that everyone in a call plays at one table, the service remembers, in memory only, which Lilienstern room each call plays in (by an id made from the Activity's instance, not from you) and the Discord id and display name of the person who set the table, so the others can see whose table it is. It forgets them twelve hours after the call last used them, or when it restarts. To check a token it asks Discord who it belongs to, and remembers the answer (id and name) for ten minutes, filed under a hash of the token, not the token.</li>
+      <li><b>Your address.</b> The service sees the address each request comes from (behind Discord's proxy, the one the proxy passes on) and uses it, in memory only, to limit how many requests are made in a minute (GDPR Art. 6(1)(f): keeping the service up against abuse). Its log lists only the paths asked for, never a code, a token, a name or an address.</li>
+      <li><b>In the game,</b> your Discord name (your server nickname, else your display name, else your username) signs your cabinet, so it goes to the room server as any online name does (above: fourteen days). Your Discord picture is shown to the others in the call beside your cabinet; it is loaded from Discord's own servers and is not sent to the author's. The list of people in the call, which Discord gives the game, is used in the page to seat everyone and is not sent anywhere.</li>
+      <li><b>Discord itself</b> handles your data under <a href="https://discord.com/privacy">Discord's Privacy Policy</a>, and the Activity's traffic goes through Discord's proxy. To withdraw the sign-in: Discord's <i>User Settings → Authorized Apps</i>, Wunderkammer, <i>Deauthorize</i>.</li>
+    </ul>
+    <p>Why: to sign you in and seat you at the call's table, which you asked for by opening the Activity (GDPR Art. 6(1)(b)).</p>
+
+    <h2 id="en-hosting">Where the game is hosted</h2>
+    <ul>
+      <li><b>ingmmo.com</b> is served by GitHub Pages (GitHub, Inc., USA). GitHub records visitors' IP addresses for security, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a> (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub Pages: data collection</a>); the author does not receive them.</li>
+      <li><b>Wavedash and itch.io</b> show the game in their own pages, under their own terms and privacy policies (<a href="https://wavedash.com">wavedash.com</a>, <a href="https://itch.io/docs/legal/privacy-policy">itch.io's privacy policy</a>). The game tells Wavedash only how far it has loaded and that it is ready: no achievements, scores, names or saves. It tells itch.io nothing.</li>
+      <li><b>The room server and the service</b> run on a server of Scaleway SAS, Paris, France.</li>
+    </ul>
+
+    <h2 id="en-sharing">Selling and sharing</h2>
+    <p>Nothing is sold, rented or shared for marketing, and there are no ads. Data goes only where this page says: to Discord for the sign-in, and to Scaleway as the servers' host.</p>
+
+    <h2 id="en-children">Children</h2>
+    <p>The game asks no age and has no accounts. The only thing anyone types that others see is a name in an online room: children should sign a nickname, never their real name. Discord's own age rules apply inside Discord (at least 13, older in some countries). If you think a child's details are in a room, ask (see <a href="#en-who">contact</a>) and the room will be deleted; it goes by itself within fourteen days anyway. For younger children there is <a href="https://ingmmo.com/little-wonders/">Little Wonders</a>, which plays entirely on the device.</p>
+
+    <h2 id="en-rights">Your rights</h2>
+    <p>Under the GDPR you may ask for access to your data, its correction or deletion, to restrict or object to its use, and for a copy. With no accounts, a room can be found only by its code or a name signed in it: say which, privately. What your browser keeps, you can delete yourself (<a href="#en-browser">above</a>). You may also complain to the Italian supervisory authority, the <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>, or to the one where you live.</p>
+
+    <h2 id="en-changes">Changes</h2>
+    <p>If what the game does with data changes, this page changes with it, and the date above. Every version is kept in the game's public repository (<a href="https://github.com/sirmmo/wunderkammer/commits/main/privacy.html">the history of this page</a>). See also the <a href="terms.html?lang=en">terms of service</a>.</p>
+  </article>
+
+  <!-- ============================================================== Italiano -->
+  <article class="doc" id="it" lang="it" data-lang="it" data-title="Wunderkammer · Informativa sulla privacy">
+    <p class="eyebrow">Wunderkammer</p>
+    <h1>Informativa sulla privacy</h1>
+    <p class="updated">Ultimo aggiornamento: 31 dicembre 2026</p>
+
+    <div class="short">
+      <p><b>In breve.</b> Wunderkammer non ha account, pubblicità, statistiche, tracciamento né cookie. Le partite si salvano nel tuo browser e lì restano. Solo quando giochi online qualcosa esce dal tuo dispositivo: il nome con cui firmi e le tue mosse vanno al server delle stanze, che cancella la stanza quattordici giorni dopo l'ultima mossa. Dentro Discord il gioco usa anche il tuo nome e la tua immagine di Discord, per mostrarli a chi è nella tua chiamata. Nulla viene venduto o ceduto a fini commerciali.</p>
+    </div>
+
+    <h2 id="it-who">Chi è il titolare</h2>
+    <p>Wunderkammer è un gioco gratuito, creato e gestito da <b>Marco Montanari</b>, in Italia, titolare del trattamento ai sensi del Regolamento generale sulla protezione dei dati (GDPR) per il poco che passa dai server del gioco.</p>
+    <p>Contatti: apri una segnalazione su <a href="https://github.com/sirmmo/wunderkammer/issues">github.com/sirmmo/wunderkammer/issues</a>. Le segnalazioni sono pubbliche: scrivi di che cosa hai bisogno senza dati personali né codici di stanza, e riceverai lì una risposta e un modo riservato per mandare il resto.</p>
+    <!-- INDIRIZZO DI CONTATTO (da completare): un indirizzo riservato per le richieste sulla privacy, ad es.
+    <p>Oppure scrivi a: <a href="mailto:INDIRIZZO">INDIRIZZO</a></p>
+    (e lo stesso nel testo inglese sopra). -->
+
+    <h2 id="it-browser">Che cosa resta nel tuo browser</h2>
+    <p>Il gioco salva nella memoria del browser (localStorage), sul tuo dispositivo. Nulla di questo viene inviato all'autore: serve a chiudere la pagina e riprendere più tardi.</p>
+    <dl>
+      <dt>wunderkammer.game</dt><dd>la partita in corso: il seme, le scelte e i nomi dei curatori scritti al tavolo.</dd>
+      <dt>wunderkammer.campaign, wunderkammer.campaign.table, wunderkammer.long, wunderkammer.long.table</dt><dd>una campagna in corso, da soli o a un solo tavolo, con i nomi dei musei.</dd>
+      <dt>wunderkammer.name</dt><dd>l'ultimo nome con cui hai firmato online, per proportelo la volta dopo.</dd>
+      <dt>wunderkammer.guide</dt><dd>se la guida è attiva e quali percorsi hai già visto.</dd>
+      <dt>wunderkammer.finds</dt><dd>i registri dei reperti importati da ArchaeoDig: letti dal tuo file nella pagina, mai caricati. Il gioco legge anche <code>opendorf.finds</code>, scritto da ArchaeoDig sullo stesso sito.</dd>
+      <dt>wunderkammer.discord.&lt;stanza&gt;</dt><dd>solo dentro Discord: un codice casuale che ti restituisce il tuo posto nella stanza di quella chiamata se riapri l'Activity.</dd>
+      <dt>wunderkammer.token, wunderkammer.discord.client</dt><dd>solo per questa scheda (sessionStorage), cancellati alla chiusura: un codice casuale per il tuo posto in una stanza online e, dentro Discord, con quale finestra di Discord parla il gioco.</dd>
+    </dl>
+    <p>Su ingmmo.com il gioco conserva anche i propri file e le immagini delle opere nella cache del browser (un service worker), per funzionare offline.</p>
+    <p>Conservarli è strettamente necessario al gioco che hai chiesto di usare (direttiva ePrivacy, art. 5, par. 3): per questo il gioco non chiede consenso e non mostra banner; non usa alcun cookie. <b>Per cancellarli:</b> lascia o abbandona la partita dal menu, togli i registri importati nella loro finestra, oppure cancella i dati di questo sito nelle impostazioni del browser. Se giochi su Wavedash o itch.io, le stesse chiavi stanno sotto gli indirizzi di quei siti.</p>
+
+    <h2 id="it-none">Niente statistiche, pubblicità o tracciamento</h2>
+    <p>Il gioco non contiene statistiche, telemetria, pubblicità, pixel di tracciamento, pulsanti social né script di terzi. I caratteri (IM Fell) e le immagini di tutte le opere fanno parte dei file del gioco: mentre giochi non si scarica nulla dai musei. I link ai musei, a Wikidata, a Wikimedia Commons e ad altri siti si aprono solo se li clicchi, e da lì vale l'informativa di quel sito. Una collezione IIIF esportata contiene gli indirizzi delle immagini dei musei, che il visualizzatore in cui la apri scaricherà.</p>
+
+    <h2 id="it-online">Il gioco online</h2>
+    <p>Con <i>Play online…</i> (e dentro Discord) si gioca attraverso il <b>server delle stanze Lilienstern</b>, su <code>lilienstern.fantasymaps.org</code>, gestito dall'autore su un server noleggiato da Scaleway SAS a Parigi, in Francia (nell'UE).</p>
+    <ul>
+      <li><b>Che cosa conserva una stanza:</b> il codice, le impostazioni e il seme; il nome con cui firma ciascun curatore (al massimo 24 lettere); tutte le mosse in ordine (scelte, offerte, turni); e per ogni posto un codice casuale generato dal tuo browser, per ridarti il posto dopo un ricaricamento. Nessun account, indirizzo e-mail o dato del dispositivo.</li>
+      <li><b>Chi lo vede:</b> chiunque sia nella stanza vede i nomi e le opere appese. Chi ha il codice o il link della stanza può entrarci.</li>
+      <li><b>Che cosa non si conserva:</b> il server delle stanze non registra gli indirizzi IP e il proxy davanti a esso non tiene registri degli accessi. Il registro del server annota solo che una stanza è stata aperta (il suo codice) e quante stanze e connessioni ci sono.</li>
+      <li><b>Per quanto:</b> una stanza viene cancellata dal disco del server quattordici giorni dopo l'ultima mossa (il server controlla ogni ora), e lascia la sua memoria dopo sei ore senza nessuno collegato.</li>
+      <li><b>Perché:</b> per far funzionare il gioco online che hai chiesto di usare (GDPR, art. 6, par. 1, lett. b). Puoi firmare con un soprannome: va bene qualunque nome.</li>
+    </ul>
+
+    <h2 id="it-discord">Dentro Discord (l'Activity)</h2>
+    <p>Wunderkammer funziona anche come Activity di Discord, aperta da un canale vocale. Lì:</p>
+    <ul>
+      <li><b>L'accesso.</b> Discord ti chiede di far sapere a Wunderkammer chi sei, con il solo permesso <code>identify</code>: id utente, nome utente, nome visualizzato e immagine di Discord. Non la tua e-mail, i server, gli amici o i messaggi.</li>
+      <li><b>Il piccolo servizio del gioco</b> (<code>wk-activity.fantasymaps.org</code>, sullo stesso server Scaleway) scambia il codice di accesso di Discord con un token di accesso e lo restituisce al gioco senza conservarlo (il token di rinnovo, più duraturo, viene scartato). Il gioco tiene il token nella memoria della pagina, solo per quella sessione.</li>
+      <li><b>Il tavolo della chiamata.</b> Perché tutti in una chiamata giochino allo stesso tavolo, il servizio ricorda, solo in memoria, in quale stanza di Lilienstern gioca ogni chiamata (con un identificativo ricavato dall'istanza dell'Activity, non da te) e l'id e il nome visualizzato di Discord di chi ha apparecchiato il tavolo, perché gli altri vedano di chi è. Li dimentica dodici ore dopo l'ultimo uso da parte della chiamata, o quando si riavvia. Per verificare un token chiede a Discord a chi appartiene e ricorda la risposta (id e nome) per dieci minuti, archiviata sotto un hash del token, non sotto il token.</li>
+      <li><b>Il tuo indirizzo.</b> Il servizio vede l'indirizzo da cui arriva ogni richiesta (dietro il proxy di Discord, quello che il proxy inoltra) e lo usa, solo in memoria, per limitare quante richieste arrivano in un minuto (GDPR, art. 6, par. 1, lett. f: tenere in piedi il servizio contro gli abusi). Il suo registro elenca solo i percorsi richiesti, mai un codice, un token, un nome o un indirizzo.</li>
+      <li><b>Nel gioco,</b> il tuo nome di Discord (il soprannome nel server, altrimenti il nome visualizzato, altrimenti il nome utente) firma la tua collezione, e quindi va al server delle stanze come ogni nome online (sopra: quattordici giorni). La tua immagine di Discord è mostrata agli altri nella chiamata accanto alla tua collezione; viene caricata dai server di Discord e non è inviata a quelli dell'autore. L'elenco delle persone nella chiamata, che Discord fornisce al gioco, serve nella pagina a far sedere tutti e non viene inviato altrove.</li>
+      <li><b>Discord stessa</b> tratta i tuoi dati secondo la propria <a href="https://discord.com/privacy">informativa sulla privacy</a>, e il traffico dell'Activity passa dal proxy di Discord. Per revocare l'accesso: in Discord, <i>Impostazioni utente → App autorizzate</i>, poi togli l'autorizzazione a Wunderkammer.</li>
+    </ul>
+    <p>Perché: per farti accedere e sedere al tavolo della chiamata, come hai chiesto aprendo l'Activity (GDPR, art. 6, par. 1, lett. b).</p>
+
+    <h2 id="it-hosting">Dove è ospitato il gioco</h2>
+    <ul>
+      <li><b>ingmmo.com</b> è servito da GitHub Pages (GitHub, Inc., USA). GitHub registra gli indirizzi IP dei visitatori per sicurezza, secondo la propria <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">informativa generale sulla privacy</a> (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub Pages: raccolta dei dati</a>); l'autore non li riceve.</li>
+      <li><b>Wavedash e itch.io</b> mostrano il gioco nelle loro pagine, secondo i loro termini e le loro informative (<a href="https://wavedash.com">wavedash.com</a>, <a href="https://itch.io/docs/legal/privacy-policy">informativa di itch.io</a>). A Wavedash il gioco dice solo a che punto è il caricamento e quando è pronto: niente obiettivi, punteggi, nomi o salvataggi. A itch.io non dice nulla.</li>
+      <li><b>Il server delle stanze e il servizio</b> girano su un server di Scaleway SAS, Parigi, Francia.</li>
+    </ul>
+
+    <h2 id="it-sharing">Vendita e cessione</h2>
+    <p>Nulla viene venduto, affittato o ceduto a fini commerciali, e non c'è pubblicità. I dati vanno solo dove dice questa pagina: a Discord per l'accesso e a Scaleway come fornitore dei server.</p>
+
+    <h2 id="it-children">Minori</h2>
+    <p>Il gioco non chiede l'età e non ha account. L'unica cosa che si scrive e che altri vedono è un nome in una stanza online: i bambini e i ragazzi dovrebbero firmare con un soprannome, mai con il loro vero nome. Dentro Discord valgono i limiti di età di Discord (almeno 13 anni, di più in alcuni Paesi). Se pensi che in una stanza ci siano dati di un minore, chiedi (vedi <a href="#it-who">contatti</a>) e la stanza sarà cancellata; comunque sparisce da sola entro quattordici giorni. Per i più piccoli c'è <a href="https://ingmmo.com/little-wonders/">Piccole meraviglie</a>, che funziona tutto sul dispositivo.</p>
+
+    <h2 id="it-rights">I tuoi diritti</h2>
+    <p>Il GDPR ti dà diritto di chiedere l'accesso ai tuoi dati, la rettifica o la cancellazione, la limitazione del trattamento o di opporti, e di averne una copia. Senza account, una stanza si trova solo dal suo codice o da un nome firmato in essa: indicali in modo riservato. Ciò che conserva il tuo browser puoi cancellarlo da te (<a href="#it-browser">sopra</a>). Puoi anche proporre reclamo al <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a> o all'autorità del Paese in cui vivi.</p>
+
+    <h2 id="it-changes">Modifiche</h2>
+    <p>Se cambia ciò che il gioco fa con i dati, cambia anche questa pagina, con la data qui sopra. Ogni versione resta nell'archivio pubblico del gioco (<a href="https://github.com/sirmmo/wunderkammer/commits/main/privacy.html">la storia di questa pagina</a>). Vedi anche i <a href="terms.html?lang=it">termini di servizio</a>.</p>
+  </article>
+
+  <p class="doc-foot"><a href="index.html" data-say-en="Back to the game" data-say-it="Torna al gioco">Back to the game · Torna al gioco</a></p>
+</main>
+<script src="js/legal.js"></script>
+</body>
+</html>

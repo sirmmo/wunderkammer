@@ -311,7 +311,9 @@ Anywhere else the page is as it was: no SDK, no request to Discord.
   no picture of their own keep the crest: Discord's default pictures are Discord's artwork, and the
   game shows no Discord logo or artwork anywhere, only the name).
 - **Leaving Discord.** A link to another site (a work's museum, Wikidata, Little Wonders...) opens
-  with the SDK's `openExternalLink`, which asks first. The exports (files to save or print) are not
+  with the SDK's `openExternalLink`, which asks first; so do the terms and the privacy policy, at
+  their address on the site ([Terms and privacy](#terms-and-privacy): their URLs are the ones for the
+  Developer Portal). The exports (files to save or print) are not
   offered inside Discord: play them from the site. Reloads keep Discord's parameters, and the
   frame remembers the Discord client it talks to (`clientReferrer`): a page that reloads itself is
   its own referrer, which the SDK would otherwise answer.
@@ -552,6 +554,46 @@ Three phases, all built ([OpenCurator's roadmap](https://ingmmo.com/opencurator/
 3. **Online play** on the Lilienstern room server (this too): the quick game and the campaign,
    each curator's commands replayed by everyone; see *Playing together*. Then the campaign on one
    device, and the dealers' fair.
+
+## Terms and privacy
+
+Two plain pages, at lasting addresses (Discord's Developer Portal asks for both: *General
+Information → Terms of Service URL* and *Privacy Policy URL*):
+
+- **Terms of service**: <https://ingmmo.com/wunderkammer/terms.html> (Italian:
+  <https://ingmmo.com/wunderkammer/terms.html?lang=it>)
+- **Privacy policy**: <https://ingmmo.com/wunderkammer/privacy.html> (Italian:
+  <https://ingmmo.com/wunderkammer/privacy.html?lang=it>)
+
+Each file holds both languages; `js/legal.js` shows one (`?lang=en`, `?lang=it`, else the browser's
+language, as the game's Italian words do); without scripts both show, English first. They are linked
+from the title page (under *Little Wonders*, and in *The works and their credits*), from the menus
+of the game and the campaign, and from the online dialog; inside Discord they open through
+`openExternalLink` at their address on the site (`outsideHref`, `js/activity-core.js`), not in the
+Activity's frame. Every build carries them (`tools/assemble.sh`), and the offline copy keeps them
+(`sw.js`). `tests/legal.test.mjs` checks the two languages match section for section, the links, the
+builds, and that the policy names the keys and hosts the code uses.
+
+The privacy policy is written from the code; when one of these changes, change it too:
+
+- **In the browser** (localStorage): `wunderkammer.game` (`js/main.js`), `wunderkammer.campaign`,
+  `.campaign.table`, `wunderkammer.long`, `.long.table` (`js/campaign.js`), `wunderkammer.name`
+  (`js/online.js`), `wunderkammer.guide` (`js/guide.js`), `wunderkammer.finds` and ArchaeoDig's
+  `opendorf.finds` (`js/finds.js`), `wunderkammer.discord.<room>` (`js/activity.js`); per tab
+  (sessionStorage) `wunderkammer.token` (`js/net.js`) and `wunderkammer.discord.client`; the service
+  worker's caches (`sw.js`). No cookies, no analytics, no third-party scripts or fonts; the works'
+  images are packed with the game (only the IIIF export names the museums' image addresses).
+- **Wavedash** hears only the loading progress and `init` (`js/wavedash.js`); itch.io nothing.
+- **Online rooms** (Lilienstern, `crates/lilienstern-server`: `store.rs`, `main.rs`): the room's
+  settings, seats (random tokens), signed names and command log, on the `data` volume, deleted 14
+  days after the last change (pruned hourly), out of memory after 6 idle hours; no IP addresses
+  logged; Traefik runs without an access log.
+- **The Activity's service** (`wunderkammer-activity`, `server.py`): the access token passed back and
+  never stored (no refresh token), call → room and the host's Discord id and name in memory (12 h
+  after last use), token → user cached in memory 10 minutes under a SHA-256, rate limits by address in
+  memory per minute, a log of methods and paths only.
+- **Hosting**: GitHub Pages for ingmmo.com; the room server and the service on a Scaleway server in
+  Paris (51.15.160.236).
 
 ## Licence
 

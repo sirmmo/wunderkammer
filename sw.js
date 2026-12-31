@@ -15,6 +15,8 @@ const CACHE = `wunderkammer-${BUILD}`;
 const IMAGES = 'wunderkammer-images'; // kept across builds: the images do not change with the code
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
+  // The terms and the privacy policy, readable offline too (js/legal.js picks their language).
+  'terms.html', 'privacy.html', 'js/legal.js',
   'js/main.js', 'js/util.js', 'js/install.js', 'js/wavedash.js', 'js/assets.js', 'js/campaign.js', 'js/online.js', 'js/net.js',
   'js/cabinets.js', 'js/table-ui.js', 'js/export.js', 'js/finds.js', 'js/finds-ui.js', 'js/guide.js', 'js/guide-ui.js', 'js/titles.js', 'vendor/opencurator/src/export.js',
   'vendor/opencurator/src/browser.js', 'vendor/opencurator/src/index.js', 'vendor/opencurator/src/engine.js',

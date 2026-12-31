@@ -2,7 +2,7 @@
 # Builds Wunderkammer for Wavedash (https://wavedash.com) and uploads it as a new build:
 #   sh tools/wavedash.sh [wunderkammer]
 # wavedash.toml (at the root) says where: _wavedash/, filled here the way the Pages workflow
-# assembles the site (index.html, style.css, the manifest and icons, js/, vendor/opencurator/src, game/, data/, fonts/; no
+# assembles the site (index.html, terms.html, privacy.html, style.css, the manifest and icons, js/, vendor/opencurator/src, game/, data/, fonts/; no
 # tests, tools or docs, nor sw.js: there the game is not installed as an app). The works' images and
 # raw records go in packs (tools/pack-assets.mjs, with Node), not one file each: itch.io takes at
 # most 1,000 files, and the build must stay under MAX_FILES (900).

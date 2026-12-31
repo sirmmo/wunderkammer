@@ -13,8 +13,9 @@
 //   others are brought to its lobby as they open the game, each sitting at a free cabinet
 //   (seatFor); late comers take over a cabinet the computer plays, as anyone online can.
 // - The call's faces (their Discord pictures) on the cabinets of the curators signed with their names.
-// - A link to another site opens through Discord (openExternalLink), which asks first.
-import { APP_ID, MAPPINGS, SERVICE, activityParams, roomCode, seatFor, curatorFaces, displayName, avatarUrl, leavesGame, clientReferrer } from './activity-core.js';
+// - A link to another site opens through Discord (openExternalLink), which asks first; so do the
+//   terms and the privacy policy, at their address on the site (outsideHref).
+import { APP_ID, MAPPINGS, SERVICE, activityParams, roomCode, seatFor, curatorFaces, displayName, avatarUrl, leavesGame, outsideHref, clientReferrer } from './activity-core.js';
 import { el } from './util.js';
 
 const SDK_URL = new URL('../vendor/discord-sdk/sdk.mjs', import.meta.url).href;
@@ -226,14 +227,15 @@ function callBox() {
   };
 }
 
-/** Links to other sites leave Discord only through Discord's own dialog; files from the page are not opened from the frame. */
+/** Links to other sites (and the terms and privacy pages) leave Discord only through Discord's own dialog; files from the page are not opened from the frame. */
 function guardLinks(sdk, toast) {
   const open = (url) => sdk.commands.openExternalLink({ url }).catch(() => toast('Discord did not open the link.'));
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || !leavesGame(a.getAttribute('href'), location.origin)) return;
+    const to = a && outsideHref(a.href, location.origin);
+    if (!to) return;
     e.preventDefault();
-    open(new URL(a.getAttribute('href'), location.href).href);
+    open(to);
   }, true);
   const native = window.open.bind(window);
   window.open = (url, ...rest) => {

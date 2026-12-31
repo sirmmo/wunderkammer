@@ -159,6 +159,25 @@ export function leavesGame(href, origin) {
   } catch { return false; }
 }
 
+/** The game's public site, where its pages have their lasting addresses. */
+export const SITE = 'https://ingmmo.com/wunderkammer/';
+/** The game's own pages that are read, not played: the terms and the privacy policy. */
+const PAGES = /(^|\/)(terms|privacy)\.html$/;
+
+/**
+ * Where a link opens outside the game, or null when it stays inside: another site as it is; the
+ * terms and the privacy policy at their public address on the site (in the Activity's frame they
+ * would replace the game, and their way back would lose Discord's parameters).
+ */
+export function outsideHref(href, origin) {
+  if (leavesGame(href, origin)) return new URL(href, origin).href;
+  try {
+    const u = new URL(href, `${origin}/`);
+    const m = u.origin === origin && PAGES.exec(u.pathname);
+    return m ? `${SITE}${m[2]}.html${u.search}${u.hash}` : null;
+  } catch { return null; }
+}
+
 /**
  * The Discord client the SDK answers. The SDK posts to `document.referrer`, the page that framed
  * the game; but a page that reloads itself (back to the title page, a reload) has itself as its

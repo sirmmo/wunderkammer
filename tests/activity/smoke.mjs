@@ -89,6 +89,11 @@ await inFrame(alice, () => document.getElementById('for-children').click());
 await wait(400);
 check((await alice.page.evaluate(() => window.__rpc.links)).some((u) => u.startsWith('https://ingmmo.com/little-wonders')), 'a link to another site opens with openExternalLink');
 check(await inFrame(alice, () => !document.getElementById('start').hidden), 'and the game stays where it was');
+// The terms and the privacy policy open outside too, at their address on the site.
+await inFrame(alice, () => document.querySelector('.fine-print a[href="privacy.html"]').click());
+await wait(400);
+check((await alice.page.evaluate(() => window.__rpc.links)).includes('https://ingmmo.com/wunderkammer/privacy.html'), 'the privacy policy opens at ingmmo.com with openExternalLink');
+check(await inFrame(alice, () => !document.getElementById('start').hidden && !/(terms|privacy)\.html$/.test(location.pathname)), 'and the frame keeps the game');
 
 // The image proxy, through the emulated Discord proxy.
 const img = await inFrame(alice, async () => {

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   APP_ID, MAPPINGS, activityParams, launchQuery, homeHref, roomCode, isRoomCode, proxied,
-  displayName, signName, avatarUrl, seatFor, curatorFaces, seatsForCall, leavesGame, clientReferrer,
+  displayName, signName, avatarUrl, seatFor, curatorFaces, seatsForCall, leavesGame, outsideHref, SITE, clientReferrer,
 } from '../js/activity-core.js';
 import { cleanName } from '../vendor/opencurator/src/table.js';
 
@@ -119,6 +119,16 @@ test('links that leave the game, and the Discord client kept across the frame\'s
   assert.equal(leavesGame(`${o}/x`, o), false);
   assert.equal(leavesGame('blob:https://x/1', o), false);
   assert.equal(leavesGame('mailto:x@example.org', o), false);
+  // What opens outside: other sites as they are, the terms and the privacy policy at the site's address.
+  assert.equal(SITE, 'https://ingmmo.com/wunderkammer/');
+  assert.equal(outsideHref('https://www.wikidata.org/wiki/Q1', o), 'https://www.wikidata.org/wiki/Q1');
+  assert.equal(outsideHref(`${o}/terms.html`, o), 'https://ingmmo.com/wunderkammer/terms.html');
+  assert.equal(outsideHref(`${o}/privacy.html?lang=it#it-online`, o), 'https://ingmmo.com/wunderkammer/privacy.html?lang=it#it-online');
+  assert.equal(outsideHref('privacy.html', o), 'https://ingmmo.com/wunderkammer/privacy.html');
+  assert.equal(outsideHref(`${o}/index.html`, o), null);
+  assert.equal(outsideHref(`${o}/data/export/`, o), null);
+  assert.equal(outsideHref('#rules', o), null);
+  assert.equal(outsideHref('mailto:x@example.org', o), null);
   assert.deepEqual(clientReferrer('https://discord.com/', o, null), { use: 'https://discord.com/', keep: 'https://discord.com/' });
   assert.deepEqual(clientReferrer(`${o}/?frame_id=1`, o, 'https://discord.com/'), { use: 'https://discord.com/', keep: 'https://discord.com/' });
   assert.deepEqual(clientReferrer('', o, 'https://ptb.discord.com/'), { use: 'https://ptb.discord.com/', keep: 'https://ptb.discord.com/' });

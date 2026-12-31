@@ -1381,3 +1381,52 @@ body.is-activity .lobby { padding-top: 12px; }
   body.is-activity .card h4 { -webkit-line-clamp: 1; min-height: 1.12em; }
   body.is-activity .card[aria-selected="true"] { transform: translateY(-6px); }
 }
+
+/* ------------------------------------------------------------------ the terms and the privacy policy
+   terms.html and privacy.html: plain pages to read, each in English and Italian (js/legal.js shows
+   one; without scripts both show, English first). */
+.fine-print { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--ink-3); }
+.fine-print a { color: var(--ink-2); }
+.menu-legal { text-align: center; }
+.o-privacy { margin-top: 0.9rem; }
+.menu-legal a { color: var(--ink-2); }
+/* The page scrolls as a document (the game's body is a fixed-height screen). */
+html:has(.doc-body), body.doc-body { height: auto; min-height: 100%; }
+body.doc-body { overflow-x: visible; }
+.doc-page { position: relative; z-index: 1; min-height: 100%; padding: 4vh 16px 3rem; display: flex; flex-direction: column; align-items: center; }
+.doc-head { width: min(720px, 100%); display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: space-between; align-items: baseline; margin-bottom: 14px; font-family: var(--caps); letter-spacing: 0.05em; }
+.doc-head a { text-decoration: none; border-bottom: 1px dotted currentColor; }
+.doc-head .langs a[aria-current] { color: var(--ink); border-bottom-style: solid; }
+.doc {
+  width: min(720px, 100%);
+  background: var(--card);
+  border: 1px solid var(--ink-2);
+  outline: 1px solid var(--ink-2); outline-offset: 5px;
+  box-shadow: 0 0 0 9px var(--card), 0 0 0 10px var(--rule), 0 18px 40px rgba(60, 35, 15, 0.25);
+  padding: 2rem 2rem 1.6rem; margin: 10px 0 30px;
+  overflow-wrap: break-word;
+}
+.doc h1 { font-size: clamp(2rem, 7vw, 3rem); line-height: 1.05; margin: 0.2rem 0 0.3rem; text-align: center; }
+.doc .eyebrow, .doc .updated { text-align: center; }
+.doc .updated { color: var(--ink-3); margin: 0 0 1rem; font-style: italic; }
+.doc h2 { font-size: 1.45rem; margin: 1.6rem 0 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); }
+.doc h3 { font-family: var(--caps); font-size: 1rem; letter-spacing: 0.06em; color: var(--ink-2); margin: 1rem 0 0.2rem; }
+.doc p, .doc li { max-width: 40em; }
+.doc ul, .doc ol { padding-left: 1.3rem; }
+.doc li { margin: 0.3rem 0; }
+.doc .short { background: var(--paper); border: 1px solid var(--rule); padding: 0.7rem 1rem; }
+.doc dl { margin: 0.4rem 0; }
+.doc dt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; color: var(--ink-2); margin-top: 0.5rem; }
+.doc dd { margin: 0.1rem 0 0 1.2rem; }
+.doc code { font-size: 0.85em; }
+.doc-foot { width: min(720px, 100%); text-align: center; font-family: var(--caps); letter-spacing: 0.05em; }
+.doc + .doc { margin-top: 20px; }
+@media (max-width: 560px) {
+  .doc { padding: 1.3rem 1.05rem 1.1rem; outline-offset: 3px; box-shadow: 0 0 0 5px var(--card), 0 0 0 6px var(--rule), 0 10px 24px rgba(60, 35, 15, 0.22); }
+  .doc h2 { font-size: 1.25rem; }
+}
+@media print {
+  body::before { display: none; }
+  .doc-head, .doc-foot { display: none; }
+  .doc { box-shadow: none; outline: none; border: none; padding: 0; }
+}
